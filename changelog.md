@@ -26,6 +26,7 @@
 - [mpm] Pass the test suite on hosts that lack `apt`, `cargo` or every `--xkcd` manager, or that `extra-platforms` does not recognize, like Omarchy.
 - [paru,pikaur,trizen,yay] Fix `mpm install` and `mpm search --exact`, which found no package that only the AUR provides.
 - [cpan] Report a module that `cpan` cannot find as not found instead of installed, so `mpm install` tries the next manager.
+- [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

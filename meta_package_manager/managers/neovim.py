@@ -81,6 +81,13 @@ look: unlike the plugin's own checkout this path does not move with whichever
 plugin manager installed mason.
 """
 
+MASON_SETTLE_WAIT_MS = 2_147_483_647
+"""Longest wait, in milliseconds, for a mason package to end its installation.
+
+The timeout of the operation in `mpm` stops Neovim long before: this bound only
+keeps `vim.wait()` finite.
+"""
+
 VIM_PACK_PLUGINS = "vim.pack.get(nil, {info = false})"
 """Lua expression listing every plugin `vim.pack` manages.
 
@@ -108,6 +115,55 @@ def lua_string(value: str) -> str:
     verbatim UTF-8.
     """
     return json.dumps(value, ensure_ascii=False)
+
+
+def mason_args(
+    command: str,
+    package_id: str | None = None,
+    *,
+    installed: bool = True,
+) -> tuple[str, ...]:
+    """The `-c` arguments running a mason user `command`, failing when it fails.
+
+    The `command` gets `package_id` as its argument, when one is given. It runs
+    as an Ex command of its own, so the messages of mason reach the output.
+
+    mason defines its user commands in its `setup()`. A configuration that loads
+    mason on demand runs no `setup()` in a headless process: LazyVim loads it on
+    `:Mason` alone, as Omarchy `4.5.0` ships it. Neovim then reports `E492: Not
+    an editor command`, and still exits `0` through `qall`. So a first argument
+    requires the `mason` module, which loads the plugin under lazy.nvim and runs
+    `setup()`, then ends the run through `cquit 1` if the command is still
+    missing.
+
+    With a `package_id`, a last argument waits for the package to settle, then
+    ends the run through `cquit 1` unless the package is installed, or absent
+    when `installed` is false. A configuration can install a package on its own
+    as mason loads, like the `ensure_installed` list of LazyVim. `MasonInstall`
+    returns at once for a package that installs already, and the `qall` that
+    follows would abort that installation.
+    """
+    message = lua_string(f"mason is not loaded: Neovim has no {command} command.\n")
+    load = (
+        f'lua pcall(require, "mason") if vim.fn.exists(":{command}") ~= 2 then'
+        f' io.stderr:write({message}) vim.cmd("cquit 1") end'
+    )
+    if package_id is None:
+        return ("-c", load, "-c", command, "-c", "qall")
+    name = lua_string(package_id)
+    outcome = "is not installed" if installed else "is still installed"
+    error = lua_string(f"{package_id} {outcome}.")
+    settle = (
+        "lua local ok, err = pcall(function()"
+        f' local p = require("mason-registry").get_package({name})'
+        f" vim.wait({MASON_SETTLE_WAIT_MS}, function()"
+        " return not (p:is_installing() or p:is_uninstalling()) end, 200)"
+        f" if {'not ' if installed else ''}p:is_installed() then"
+        f" error({error}, 0) end end)"
+        ' if not ok then io.stderr:write(tostring(err), "\\n")'
+        ' vim.cmd("cquit 1") end'
+    )
+    return ("-c", load, "-c", f"{command} {package_id}", "-c", settle, "-c", "qall")
 
 
 def vim_pack_resolve(package_id: str, action: str) -> str:
@@ -336,17 +392,19 @@ class Mason(PackageManager):
     # `MasonInstall` and its siblings are user commands that exist only once
     # mason is loaded, so those run without `--clean` and let the
     # configuration supply them. That is mason's own documented recipe for
-    # unattended use.
+    # unattended use. `mason_args` loads mason first, for a configuration that
+    # loads it on demand, and fails the run on any error.
     #
     # The visibility note above is enabled by mason redirecting every backend
     # it shells out to into the package's own directory: a local `npm install`
     # rather than a global one, a `venv` per package, `cargo install --root
     # .`, `GOBIN` and `GEM_HOME` pointed inside.
     #
-    # Every mutating command blocks in headless mode rather than returning
-    # while work continues in the background: mason branches on
-    # `#vim.api.nvim_list_uis() == 0` and runs the transaction synchronously,
-    # refusing an unknown package name up front instead of failing silently.
+    # `MasonInstall` blocks in headless mode: mason branches on
+    # `#vim.api.nvim_list_uis() == 0`, runs the transaction synchronously and
+    # refuses an unknown package name up front. It still returns at once for a
+    # package that installs already, and `MasonUninstall` does not block at
+    # all, so `mason_args` waits for the package to settle and checks the result.
     #
     # The install root is assumed to be mason's default because finding a
     # moved `install_root_dir` would mean loading the very plugin the read
@@ -486,18 +544,23 @@ class Mason(PackageManager):
 
     @version_not_implemented
     def install(self, package_id: str, version: str | None = None) -> str:
-        """Install one package.
+        r"""Install one package.
 
         Runs without `--clean` so the user's configuration supplies the
         `MasonInstall` command, which mason documents as the way to drive it
-        unattended.
+        unattended. {func}`mason_args` loads mason first, and fails the run
+        unless the package ends up installed.
 
         ```{code-block} shell-session
 
-        $ nvim --headless -c 'MasonInstall stylua' -c 'qall' -c 'cquit'
+        $ nvim --headless \
+        > -c 'lua pcall(require, "mason") if vim.fn.exists(":MasonInstall") ~= 2 then io.stderr:write("mason is not loaded: Neovim has no MasonInstall command.\n") vim.cmd("cquit 1") end' \
+        > -c 'MasonInstall stylua' \
+        > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if not p:is_installed() then error("stylua is not installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
+        > -c 'qall' -c 'cquit'
         ```
-        """
-        return self.run_cli("-c", f"MasonInstall {package_id}", "-c", "qall")
+        """  # noqa: E501
+        return self.run_cli(*mason_args("MasonInstall", package_id))
 
     @version_not_implemented
     def upgrade_one_cli(
@@ -505,7 +568,7 @@ class Mason(PackageManager):
         package_id: str,
         version: str | None = None,
     ) -> tuple[str, ...]:
-        """Generates the CLI to upgrade the package provided as parameter.
+        r"""Generates the CLI to upgrade the package provided as parameter.
 
         mason has no upgrade verb of its own: installing a package that is
         already present fetches whatever the registry currently offers, which is
@@ -513,23 +576,33 @@ class Mason(PackageManager):
 
         ```{code-block} shell-session
 
-        $ nvim --headless -c 'MasonInstall stylua' -c 'qall' -c 'cquit'
+        $ nvim --headless \
+        > -c 'lua pcall(require, "mason") if vim.fn.exists(":MasonInstall") ~= 2 then io.stderr:write("mason is not loaded: Neovim has no MasonInstall command.\n") vim.cmd("cquit 1") end' \
+        > -c 'MasonInstall stylua' \
+        > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if not p:is_installed() then error("stylua is not installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
+        > -c 'qall' -c 'cquit'
         ```
-        """
-        return self.build_cli("-c", f"MasonInstall {package_id}", "-c", "qall")
+        """  # noqa: E501
+        return self.build_cli(*mason_args("MasonInstall", package_id))
 
     def remove(self, package_id: str) -> str:
-        """Removes a package.
+        r"""Removes a package.
+
+        {func}`mason_args` fails the run unless the package ends up absent.
 
         ```{code-block} shell-session
 
-        $ nvim --headless -c 'MasonUninstall stylua' -c 'qall' -c 'cquit'
+        $ nvim --headless \
+        > -c 'lua pcall(require, "mason") if vim.fn.exists(":MasonUninstall") ~= 2 then io.stderr:write("mason is not loaded: Neovim has no MasonUninstall command.\n") vim.cmd("cquit 1") end' \
+        > -c 'MasonUninstall stylua' \
+        > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if p:is_installed() then error("stylua is still installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
+        > -c 'qall' -c 'cquit'
         ```
-        """
-        return self.run_cli("-c", f"MasonUninstall {package_id}", "-c", "qall")
+        """  # noqa: E501
+        return self.run_cli(*mason_args("MasonUninstall", package_id, installed=False))
 
     def sync(self) -> None:
-        """Sync package metadata.
+        r"""Sync package metadata.
 
         `MasonUpdate` refreshes the registry index and upgrades nothing, which is
         exactly this operation. Its own description says so, and its body calls
@@ -537,10 +610,13 @@ class Mason(PackageManager):
 
         ```{code-block} shell-session
 
-        $ nvim --headless -c 'MasonUpdate' -c 'qall' -c 'cquit'
+        $ nvim --headless \
+        > -c 'lua pcall(require, "mason") if vim.fn.exists(":MasonUpdate") ~= 2 then io.stderr:write("mason is not loaded: Neovim has no MasonUpdate command.\n") vim.cmd("cquit 1") end' \
+        > -c 'MasonUpdate' \
+        > -c 'qall' -c 'cquit'
         ```
-        """
-        self.run_cli("-c", "MasonUpdate", "-c", "qall")
+        """  # noqa: E501
+        self.run_cli(*mason_args("MasonUpdate"))
 
 
 class Vim_Pack(PackageManager):

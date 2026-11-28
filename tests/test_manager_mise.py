@@ -30,6 +30,8 @@ from meta_package_manager import execution
 from meta_package_manager.execution import CLIExecutor
 from meta_package_manager.managers.mise import Mise
 
+from .fake_manager import FakeManager
+
 
 @pytest.fixture
 def manager():
@@ -269,3 +271,50 @@ def test_search_all_cli_keeps_mise_shim_when_probe_cannot_run(tmp_path):
 def test_mise_owns_its_shims():
     """`search_all_cli` asks mise about each candidate, as mise defines the hook."""
     assert Mise in execution._SHIM_OWNERS
+
+
+MISE_ERROR_TRAILER = (
+    "mise ERROR Version: 2026.11.14 linux-arm64 (2026-11-24)\n"
+    "mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information\n"
+)
+"""The two lines mise `2026.11.14` closes each error with."""
+
+
+@pytest.mark.parametrize(
+    ("stderr", "error"),
+    (
+        pytest.param(
+            "mise ERROR tool nyancat not found in registry or installed backend "
+            "catalogs\n" + MISE_ERROR_TRAILER,
+            None,
+            id="no-match",
+        ),
+        pytest.param(
+            "mise ERROR tool nyancat not found in registry\n" + MISE_ERROR_TRAILER,
+            None,
+            id="no-match-before-2026.10.0",
+        ),
+        pytest.param(
+            "mise ERROR Failed to install nyancat-git@latest: nyancat-git not found "
+            "in mise tool registry\n\nDid you mean?\n  aqua:toshimaru/nyan\n"
+            + MISE_ERROR_TRAILER,
+            "mise ERROR Failed to install nyancat-git@latest: nyancat-git not found "
+            "in mise tool registry\n\nDid you mean?\n  aqua:toshimaru/nyan",
+            id="failure",
+        ),
+    ),
+)
+def test_stderr_noise_tells_no_match_from_failure(monkeypatch, stderr, error):
+    """`mise search` exits `1` when no tool matches, which is no failure.
+
+    The runs are captures of mise `2026.11.14` on Omarchy `4.5.0`, sent through
+    the failure gate of the executor by a stand-in command that exits `1`.
+    """
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "stderr_noise", Mise.stderr_noise)
+    script = f"import sys; sys.stderr.write({stderr!r}); sys.exit(1)"
+
+    assert manager.run_cli("-c", script) == ""
+    assert [failure.error for failure in manager.cli_errors] == (
+        [] if error is None else [error]
+    )

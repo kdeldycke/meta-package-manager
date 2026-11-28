@@ -107,6 +107,29 @@ class Mise(PackageManager):
     ```
     """
 
+    stderr_noise = re.compile(
+        r"^mise ERROR (?:"
+        r"tool \S+ not found in registry(?: or installed backend catalogs)?"
+        r"|Version: .+"
+        r"|Run with --verbose or MISE_VERBOSE=1 for more information"
+        r")$",
+    )
+    """The lines `mise search` prints when no tool matches, before it exits `1`.
+
+    An empty result is no failure. The line naming the query reads `not found in
+    registry` alone before mise `2026.10.0`. The last two lines close every mise
+    error, so a real failure keeps only the lines that explain it. With mise
+    `2026.11.14`:
+
+    ```{code-block} console
+
+    $ mise search --no-header --match-type contains nyancat
+    mise ERROR tool nyancat not found in registry or installed backend catalogs
+    mise ERROR Version: 2026.11.14 linux-arm64 (2026-11-24)
+    mise ERROR Run with --verbose or MISE_VERBOSE=1 for more information
+    ```
+    """
+
     _SEARCH_REGEXP = re.compile(
         r"^(?P<package_id>\S+)\s{2,}(?P<description>.+)$",
         re.MULTILINE,
@@ -236,7 +259,9 @@ class Mise(PackageManager):
         `mise search` returns a two-column `Tool  Description` table.
         `--match-type contains` keeps the candidate set wide; the framework's
         {meth}`meta_package_manager.manager.PackageManager.refiltered_search`
-        narrows it down to honor `extended` and `exact` flags.
+        narrows it down to honor `extended` and `exact` flags. A query that no
+        tool matches makes mise exit `1`, which {attr}`stderr_noise` reads as no
+        result.
 
         ```{code-block} shell-session
 

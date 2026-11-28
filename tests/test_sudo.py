@@ -591,6 +591,48 @@ def test_passwordless_probe_asks_about_escalated_binaries_alone(tmp_path):
     ]
 
 
+@pytest.mark.parametrize(
+    ("stdout", "passwordless"),
+    (
+        pytest.param(
+            "Sudoers entry: /etc/sudoers.d/07_user\n"
+            "    RunAsUsers: ALL\n"
+            "    Commands:\n"
+            "\tALL\n"
+            "    Matched: /usr/bin/pacman\n",
+            False,
+            id="rule-asks-a-password",
+        ),
+        pytest.param(
+            "Sudoers entry: /etc/sudoers.d/zz-mpm-probe\n"
+            "    RunAsUsers: root\n"
+            "    Options: !authenticate\n"
+            "    Commands:\n"
+            "\t/usr/bin/pacman\n"
+            "    Matched: /usr/bin/pacman\n",
+            True,
+            id="nopasswd-rule",
+        ),
+        pytest.param("/usr/bin/pacman\n", True, id="no-rule-printed"),
+    ),
+)
+def test_passwordless_probe_reads_the_matched_rule(stdout, passwordless):
+    """The policy probe reads the rule that runs the command, where sudo prints it.
+
+    Each probe exits `0`: `sudo` lists without a password as soon as one rule of
+    the user carries `NOPASSWD`. The first two outputs are those of `sudo`
+    `1.9.17p2` on Omarchy `4.5.0`, whose stock policy asks a password for
+    `pacman`, then with a `NOPASSWD` drop-in for `pacman`. `sudo` before
+    `1.9.15` and `sudo-rs` print the path of the command alone.
+    """
+    sudo = next(e for e in ESCALATORS if e.id == "sudo")
+    with patch("meta_package_manager.sudo.subprocess.run") as run:
+        run.return_value = subprocess.CompletedProcess((), 0, stdout.encode(), b"")
+        assert (
+            _escalation_is_passwordless(sudo, [_escalating_manager()]) is passwordless
+        )
+
+
 @pytest.mark.skipif(is_any_windows(), reason="Windows forces no locale.")
 @pytest.mark.parametrize("probe", ("release", "credentials", "policy"))
 def test_escalation_probes_run_in_the_forced_locale(monkeypatch, probe):

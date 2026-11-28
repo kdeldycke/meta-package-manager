@@ -280,10 +280,11 @@ class Escalator:
     passwordless_probe_args: tuple[str, ...] | None
     """Argv asking whether *one named command* runs without a password, or `None`.
 
-    Completed with the command's path by `_escalation_is_passwordless`.
-    `sudo --list -- <command>` answers precisely, reporting the command when the
-    policy grants it unauthenticated and failing under `--non-interactive` when a
-    password would be wanted. `doas` has no such query and gets `None`.
+    Completed with the command's path by `_escalation_is_passwordless`, and read
+    by {meth}`probe_says_passwordless`. `sudo --list --list -- <command>` exits
+    `0` when the policy permits the command, and from `sudo 1.9.15` prints the
+    rule that permits it, with `!authenticate` among its options when the rule
+    is tagged `NOPASSWD`. `doas` has no such query and gets `None`.
 
     Needed because {attr}`probe_args` answers a *different* question. `sudo
     --validate` refuses whenever any matching `sudoers` entry requires a
@@ -453,6 +454,32 @@ class Escalator:
     without raising a UAC dialog.
     """
 
+    rule_markers: tuple[re.Pattern[str], re.Pattern[str]] | None = None
+    """Patterns reading the rule that {attr}`passwordless_probe_args` prints, or
+    `None` to read its exit code alone.
+
+    The first pattern finds the rule in `<stdout>`. The second proves that the
+    rule runs the command with no password. The exit code alone cannot tell:
+    `sudo` lists without a password as soon as one entry of the user carries
+    `NOPASSWD`, which is the `listpw=any` default of `sudoers(5)`. Omarchy
+    `4.5.0` installs such entries for its own helpers. So `--list` exits `0` for
+    `pacman`, which its `(ALL) ALL` entry still asks a password for (`sudo`
+    `1.9.17p2`):
+
+    ```{code-block} console
+
+    $ sudo --non-interactive --list --list -- /usr/bin/pacman
+    Sudoers entry: /etc/sudoers.d/07_user
+        RunAsUsers: ALL
+        Commands:
+            ALL
+        Matched: /usr/bin/pacman
+    ```
+
+    `sudo` before `1.9.15` and `sudo-rs` print the path of the command alone.
+    There, the exit code stays the whole answer.
+    """
+
     env_forward_template: str | None = None
     """Argument forwarding one environment variable across the escalation, or
     `None` for an escalator the variables survive on their own.
@@ -570,6 +597,25 @@ class Escalator:
         stdout = (probe.stdout or b"").decode("UTF-8", errors="replace")
         return any(marker in stdout for marker in self.probe_success_markers)
 
+    def probe_says_passwordless(
+        self, probe: subprocess.CompletedProcess[bytes]
+    ) -> bool:
+        """Whether the policy probe found its command cleared with no password.
+
+        Reads the answer to {attr}`passwordless_probe_args` through
+        {attr}`rule_markers`. An answer that prints no rule leaves the exit code
+        as the only evidence.
+        """
+        if probe.returncode != 0:
+            return False
+        if not self.rule_markers:
+            return True
+        rule, nopasswd = self.rule_markers
+        stdout = (probe.stdout or b"").decode("UTF-8", errors="replace")
+        if not rule.search(stdout):
+            return True
+        return nopasswd.search(stdout) is not None
+
     def resolved_probe_args(self) -> tuple[str, ...]:
         """{attr}`probe_args`, with any `{pid}` token replaced by mpm's own id.
 
@@ -657,7 +703,13 @@ ESCALATORS: Final[tuple[Escalator, ...]] = (
         id="sudo",
         escalate_args=("sudo", "--non-interactive"),
         probe_args=("sudo", "--non-interactive", "--validate"),
-        passwordless_probe_args=("sudo", "--non-interactive", "--list", "--"),
+        passwordless_probe_args=(
+            "sudo",
+            "--non-interactive",
+            "--list",
+            "--list",
+            "--",
+        ),
         prompt_args=("sudo", "--validate"),
         refreshable=True,
         brands_prompt=True,
@@ -668,6 +720,10 @@ ESCALATORS: Final[tuple[Escalator, ...]] = (
         ),
         identity_args=("sudo", "--version"),
         identity_markers=("Sudo version", "sudo-rs"),
+        rule_markers=(
+            re.compile(r"^\s*Matched:", re.MULTILINE),
+            re.compile(r"^\s*Options:.*!authenticate\b", re.MULTILINE),
+        ),
     ),
     Escalator(
         id="doas",
@@ -1489,7 +1545,7 @@ def _escalation_is_passwordless(
             )
         except OSError:
             return False
-        if probe.returncode != 0:
+        if not escalator.probe_says_passwordless(probe):
             return False
     return True
 

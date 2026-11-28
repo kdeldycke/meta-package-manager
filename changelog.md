@@ -22,6 +22,7 @@
 - [mise,mpm] Stop running the mise shim of a tool that is not installed yet, which installed that tool during manager detection.
 - [cpan] Skip the manager while CPAN.pm has no configuration, and read its version without starting the first-run setup that installs local::lib.
 - [mpm] End a timed-out command that `mpm` runs with `sudo` when it exits on `SIGTERM`, instead of leaving it running with its locks.
+- [mpm] Ask for the `sudo` password up front when `sudoers` waives it only for other commands, like on Omarchy, instead of failing each escalated command.
 - [mpm] Pass the test suite on hosts that lack `apt`, `cargo` or every `--xkcd` manager, or that `extra-platforms` does not recognize, like Omarchy.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)

@@ -624,6 +624,9 @@ class Pacaur(Pacman):
     Inherits every operation, parser and forced argument from `Pacman`; only
     the binary and version probe differ. Routing through `pacaur` is what lets
     `--query --upgrades` report AUR updates on top of the official repositories.
+    Its search keeps the `^query$` pattern of {meth}`Pacman.search`: pacaur
+    searches the AUR through auracle, which reads each term as a regular
+    expression.
 
     Unlike `pacman`, the helper must run as the regular user: it aborts under
     root (`you cannot perform this operation as root`) because `makepkg`
@@ -671,10 +674,11 @@ class Paru(Pacman):
     """AUR helper wrapping `pacman`, driven through the `paru` binary.
 
     Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe and the per-package cooldown probe below are what
-    differ. Its own `--query --upgrades` reports AUR updates on top of the
-    official repositories. The `>=1.9.3` floor is the first `paru` release to
-    implement `--sysupgrade`, the flag the inherited `upgrade_all_cli` builds.
+    binary, the version probe, the search query and the per-package cooldown
+    probe below are what differ. Its own `--query --upgrades` reports AUR
+    updates on top of the official repositories. The `>=1.9.3` floor is the
+    first `paru` release to implement `--sysupgrade`, the flag the inherited
+    `upgrade_all_cli` builds.
 
     Unlike `pacman`, the helper must run as the regular user: any transaction
     building AUR packages aborts under root (`can't install AUR package as
@@ -781,6 +785,24 @@ class Paru(Pacman):
             return parsed.replace(tzinfo=UTC)
         return None
 
+    @search_capabilities(extended_support=False, exact_support=False)
+    def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
+        """Fetch matching packages, from the repositories and the AUR alike.
+
+        ```{caution}
+        Search does not support extended or exact matching.
+        ```
+
+        The query goes to paru unchanged, for the reason {meth}`Yay.search`
+        gives: paru matches the AUR as plain text.
+
+        ```{code-block} shell-session
+
+        $ paru --noconfirm --color never --sync --search nyancat-git
+        ```
+        """
+        yield from super().search(query, extended, exact=False)
+
     def upgrade_all_cli_excluding(
         self,
         package_ids: tuple[str, ...],
@@ -810,9 +832,9 @@ class Pikaur(Pacman):
     """AUR helper wrapping `pacman`, driven through the `pikaur` binary.
 
     Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe and the release floor are what differ. Its own
-    `--query --upgrades` reports AUR updates on top of the official
-    repositories.
+    binary, the version probe, the release floor and the search query are what
+    differ. Its own `--query --upgrades` reports AUR updates on top of the
+    official repositories.
 
     Like the other helpers, pikaur must run as the regular user: `makepkg`
     refuses to build as root, and pikaur drives `sudo pacman` itself for the
@@ -874,14 +896,32 @@ class Pikaur(Pacman):
     `print_version()` of `pikaur/print_department.py`, the quiet one verbatim.
     """
 
+    @search_capabilities(extended_support=False, exact_support=False)
+    def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
+        """Fetch matching packages, from the repositories and the AUR alike.
+
+        ```{caution}
+        Search does not support extended or exact matching.
+        ```
+
+        The query goes to pikaur unchanged, for the reason {meth}`Yay.search`
+        gives: pikaur matches the AUR as plain text.
+
+        ```{code-block} shell-session
+
+        $ pikaur --noconfirm --color never --sync --search nyancat-git
+        ```
+        """
+        yield from super().search(query, extended, exact=False)
+
 
 class Trizen(Pacman):
     """AUR helper wrapping `pacman`, driven through the `trizen` binary.
 
     Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe and the release floor are what differ. Its own
-    `--query --upgrades` reports AUR updates on top of the official
-    repositories.
+    binary, the version probe, the release floor and the search query are what
+    differ. Its own `--query --upgrades` reports AUR updates on top of the
+    official repositories.
 
     Like the other helpers, trizen must run as the regular user: `makepkg`
     refuses to build as root, and trizen calls `sudo pacman` itself for the
@@ -928,14 +968,32 @@ class Trizen(Pacman):
     ```
     """
 
+    @search_capabilities(extended_support=False, exact_support=False)
+    def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
+        """Fetch matching packages, from the repositories and the AUR alike.
+
+        ```{caution}
+        Search does not support extended or exact matching.
+        ```
+
+        The query goes to trizen unchanged, for the reason {meth}`Yay.search`
+        gives: trizen matches the AUR as plain text.
+
+        ```{code-block} shell-session
+
+        $ trizen --noconfirm --color never --sync --search nyancat-git
+        ```
+        """
+        yield from super().search(query, extended, exact=False)
+
 
 class Yay(Pacman):
     """AUR helper wrapping `pacman`, driven through the `yay` binary.
 
     Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, version probe and the release-age cooldown below are what differ. Its
-    own `--query --upgrades` reports AUR updates on top of the official
-    repositories.
+    binary, version probe, search query and the release-age cooldown below are
+    what differ. Its own `--query --upgrades` reports AUR updates on top of the
+    official repositories.
 
     Unlike `pacman`, the helper must run as the regular user: yay warns under
     root (`Avoid running yay as root/sudo.`) and any AUR build then dies in
@@ -1182,6 +1240,45 @@ class Yay(Pacman):
             yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)
         else:
             yield from super().outdated
+
+    @search_capabilities(extended_support=False, exact_support=False)
+    def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
+        """Fetch matching packages, from the repositories and the AUR alike.
+
+        ```{caution}
+        Search does not support extended or exact matching.
+        ```
+
+        The query goes to yay unchanged. pacman reads it as a regular
+        expression, but yay matches the AUR as plain text, so the `^query$`
+        pattern of {meth}`Pacman.search` finds no AUR package.
+        {meth}`~meta_package_manager.manager.PackageManager.refiltered_search`
+        keeps the exact matches instead. With yay `13.0.1`:
+
+        ```{code-block} console
+
+        $ yay --noconfirm --color never --sync --search '^nyancat-git$'
+        $ yay --noconfirm --color never --sync --search nyancat-git
+        aur/nyancat-git 1.5.2.r5.g5ffb6c5-2 (+31 0.00) [1084d5h]
+            Nyancat rendered in your terminal
+        ```
+
+        ```{code-block} shell-session
+
+        $ yay --noconfirm --color never --sync --search nyancat
+        aur/plymouth-theme-nyancat 1.1-1 (+0 0.00) [278d14h]
+            Plymouth Theme for Nyancat
+        aur/minetest-labyrinthus 2.13.0-1 (+1 0.00) [1048d18h] (Orphaned)
+            Can you help the nyancat to find her rainbow block??
+        aur/nyancat-console-git 0.0.8.224.0be8282-1 (+0 0.00) [3857d1h] (Orphaned) (Out-of-date: 2024-01-13)
+            lightweight port of 'nyancat lost in space'
+        aur/nyancat-git 1.5.2.r5.g5ffb6c5-2 (+31 0.00) [1084d5h]
+            Nyancat rendered in your terminal
+        extra/nyancat 1.5.2-3 (12.5 KiB 73.6 KiB)
+            Nyancat rendered in your terminal.
+        ```
+        """  # noqa: E501
+        yield from super().search(query, extended, exact=False)
 
     def upgrade_all_cli(self) -> tuple[str, ...]:
         """Generates the CLI of a full upgrade, AUR-only under Omarchy's update guard.

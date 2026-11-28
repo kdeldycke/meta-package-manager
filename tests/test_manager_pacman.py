@@ -143,3 +143,54 @@ def test_yay_lists_the_aur_alone_under_the_guard(yay, guard, capture_run_cli):
     assert [package.id for package in packages] == ["pfetch"]
     assert str(packages[0].installed_version) == "1.10.0-1"
     assert str(packages[0].latest_version) == "1.11.0-1"
+
+
+PLAIN_TEXT_AUR_SEARCHES = (Paru, Pikaur, Trizen, Yay)
+"""The AUR helpers that match the AUR as plain text when they search."""
+
+REGEX_SEARCHES = (Aura, DkpPacman, Pacaur, Pacman)
+"""The managers of the family whose search reads the query as a regular expression.
+
+`Aura` and `DkpPacman` search their repositories alone, through `pacman`.
+`Pacaur` searches the AUR through auracle, which reads regular expressions too.
+"""
+
+
+def test_every_pacman_manager_reads_its_query_one_way():
+    """Each manager of the family is in one of the two search groups."""
+    family = {Pacman, *Pacman.__subclasses__()}
+    assert family == {*PLAIN_TEXT_AUR_SEARCHES, *REGEX_SEARCHES}
+    assert not set(PLAIN_TEXT_AUR_SEARCHES) & set(REGEX_SEARCHES)
+
+
+@pytest.mark.parametrize("manager_class", PLAIN_TEXT_AUR_SEARCHES)
+def test_exact_search_finds_an_aur_package(manager_class, capture_run_cli):
+    """The query goes unchanged, and `mpm` keeps the exact match itself.
+
+    The output is a capture of yay `13.0.1`, which answers nothing to the
+    `^nyancat-git$` pattern of `Pacman.search`.
+    """
+    manager = manager_class()
+    calls = capture_run_cli(
+        manager,
+        "aur/nyancat-git 1.5.2.r5.g5ffb6c5-2 (+31 0.00) [1084d5h]\n"
+        "    Nyancat rendered in your terminal\n",
+    )
+
+    packages = list(
+        manager.refiltered_search("nyancat-git", extended=False, exact=True)
+    )
+
+    assert calls == [("--sync", "--search", "nyancat-git")]
+    assert [package.id for package in packages] == ["nyancat-git"]
+
+
+@pytest.mark.parametrize("manager_class", REGEX_SEARCHES)
+def test_exact_search_anchors_the_regular_expression(manager_class, capture_run_cli):
+    """An exact search asks for the whole name."""
+    manager = manager_class()
+    calls = capture_run_cli(manager)
+
+    list(manager.refiltered_search("nyancat", extended=False, exact=True))
+
+    assert calls == [("--sync", "--search", "^nyancat$")]

@@ -70,9 +70,9 @@ print(augmentations_table())
 | [`pacman`](managers/pacman.md)             |                      |      ✅      |        ✅        |              |       ✅        |               |
 | [`pacstall`](managers/pacstall.md)         |                      |              |                  |      ✅      |       ✅        |               |
 | [`pamac`](managers/pamac.md)               |                      |              |        ✅        |      ✅      |       ✅        |               |
-| [`paru`](managers/paru.md)                 |                      |      ✅      |        ✅        |              |       ✅        |      ✅       |
+| [`paru`](managers/paru.md)                 |                      |      ✅      |        ✅        |      ✅      |       ✅        |      ✅       |
 | [`pearl`](managers/pearl.md)               |                      |              |                  |      ✅      |       ✅        |               |
-| [`pikaur`](managers/pikaur.md)             |                      |      ✅      |        ✅        |              |       ✅        |               |
+| [`pikaur`](managers/pikaur.md)             |                      |      ✅      |        ✅        |      ✅      |       ✅        |               |
 | [`pip`](managers/pip.md)                   |          ✅          |              |                  |              |                 |               |
 | [`pkcon`](managers/pkcon.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`pkg`](managers/pkg.md)                   |                      |              |        ✅        |              |                 |               |
@@ -95,7 +95,7 @@ print(augmentations_table())
 | [`swupd`](managers/swupd.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`tazpkg`](managers/tazpkg.md)             |                      |              |                  |      ✅      |       ✅        |               |
 | [`tlmgr`](managers/tlmgr.md)               |                      |              |                  |      ✅      |       ✅        |               |
-| [`trizen`](managers/trizen.md)             |                      |      ✅      |        ✅        |              |       ✅        |               |
+| [`trizen`](managers/trizen.md)             |                      |      ✅      |        ✅        |      ✅      |       ✅        |               |
 | [`urpmi`](managers/urpmi.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`uv`](managers/uv.md)                     |          ✅          |              |                  |              |                 |               |
 | [`vagrant`](managers/vagrant.md)           |          ✅          |              |                  |      ✅      |       ✅        |               |
@@ -104,7 +104,7 @@ print(augmentations_table())
 | [`xbps`](managers/xbps.md)                 |                      |              |        ✅        |      ✅      |       ✅        |               |
 | [`yarn`](managers/yarn.md)                 |                      |              |                  |      ✅      |       ✅        |               |
 | [`yarn-berry`](managers/yarn-berry.md)     |                      |              |                  |      ✅      |       ✅        |               |
-| [`yay`](managers/yay.md)                   |                      |      ✅      |        ✅        |              |       ✅        |               |
+| [`yay`](managers/yay.md)                   |                      |      ✅      |        ✅        |      ✅      |       ✅        |               |
 | [`yum`](managers/yum.md)                   |                      |              |        ✅        |      ✅      |       ✅        |               |
 | [`zef`](managers/zef.md)                   |                      |              |                  |      ✅      |       ✅        |               |
 | [`zeroinstall`](managers/zeroinstall.md)   |                      |              |                  |      ✅      |       ✅        |               |

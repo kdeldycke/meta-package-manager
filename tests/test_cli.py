@@ -56,6 +56,7 @@ from click_extra import (
 from extra_platforms import is_any_windows
 
 from meta_package_manager import __version__, bar_plugin
+from meta_package_manager.capabilities import Operations, implements
 from meta_package_manager.cli import (
     UNMAINTAINED_MARKER,
     XKCD_MANAGER_ORDER,
@@ -210,15 +211,30 @@ def test_executable_module():
 
     Use the current Python executable so we don't have to worry about missing
     dependencies.
+
+    `<stderr>` holds what `extra-platforms` prints by itself on this host, and
+    nothing more. That is nothing, except on a Linux distribution that
+    `extra-platforms` does not recognize, like Omarchy with `extra-platforms`
+    `14.0.1`: each run then prints a request to report it.
     """
     process = subprocess.run(
         (sys.executable, "-m", "meta_package_manager", "--version"),
         capture_output=True,
-        encoding="utf-8",
+        encoding="UTF-8",
+        check=False,
+    )
+    detection = subprocess.run(
+        (
+            sys.executable,
+            "-c",
+            "import extra_platforms; extra_platforms.current_platform()",
+        ),
+        capture_output=True,
+        encoding="UTF-8",
         check=False,
     )
     assert process.returncode == 0
-    assert not process.stderr
+    assert process.stderr == detection.stderr
     # click_extra appends `+<git_short_hash>` to `.dev` versions at
     # runtime, so accept the optional local version identifier suffix.
     # Newer versions of click_extra also append a Python version/platform
@@ -623,7 +639,14 @@ def test_selector_precedence(invoke, args, expected):
         # are stripped because color presence depends on the runner.
         assert "critical: No manager selected." in strip_ansi(result.stderr)
     else:
-        assert result.exit_code == 0
+        # The selection reaches each manager it names, then ends on `No manager
+        # selected.` when none of them lists packages on this host, like the
+        # XKCD managers on Omarchy.
+        listing = any(
+            pool[mid].available and implements(pool[mid], Operations.installed)
+            for mid in expected
+        )
+        assert result.exit_code == (0 if listing else 2)
         check_reached_selection(result, expected)
 
 

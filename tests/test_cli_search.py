@@ -141,11 +141,14 @@ class TestSearch(CLITableTests):
         assert " \x1b[32m钉钉\x1b[0m " in result.stdout
 
     def test_search_highlight(self, invoke):
-        """We search on cargo as it is available on all platforms.
+        """We search on cargo, which every CI runner provides.
 
         The search on the small `co` string is producing all variations of multiple
         `co` substring matches and highlights.
         """
+        # A desktop distribution may not ship cargo, like Omarchy.
+        if not pool["cargo"].available:
+            pytest.skip("cargo is not available on this host.")
         # `--verbosity INFO` keeps the selection narration in the captured
         # stderr, so a failure names the reason cargo was dropped (probe
         # failure, version parse, timeout) instead of a bare exit 2.

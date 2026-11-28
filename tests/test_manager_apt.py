@@ -22,6 +22,8 @@ import subprocess
 import pytest
 from extra_platforms.pytest import unless_linux
 
+from meta_package_manager.pool import pool
+
 
 @pytest.fixture
 def exact_search():
@@ -40,6 +42,10 @@ def exact_search():
 
 @unless_linux
 def test_nonempty_exact_search_results(invoke, exact_search):
+    # A distribution of another family, like Arch Linux, has no apt.
+    if not pool["apt"].available:
+        pytest.skip("apt is not available on this host.")
+
     # Search for a package by the exact name, and check that apt finds it.
     output = exact_search("snapd")
     assert "snapd/" in output

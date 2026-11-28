@@ -28,6 +28,7 @@
 - [cpan] Report a module that `cpan` cannot find as not found instead of installed, so `mpm install` tries the next manager.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
+- [mpm] Recognize Omarchy through the unreleased `extra-platforms` `15.0.0`, which stops the report of an unrecognized Linux distribution on each command.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

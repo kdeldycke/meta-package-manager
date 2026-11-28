@@ -609,7 +609,7 @@ default.extend-identifiers = { Github = "GitHub", IOS = "iOS", Javascript = "Jav
 # `extend-identifiers`, but it rewrites their comments. To keep the reason for
 # an entry, use an `extend-ignore-identifiers-re` item anchored on it instead.
 # `repomatic init` keeps the comment above each of its items.
-default.extend-words = { astroid = "astroid", certifi = "certifi", oject = "oject", sur = "sur", mis = "mis", uncatalogued = "uncatalogued", unparseable = "unparseable" }
+default.extend-words = { astroid = "astroid", certifi = "certifi", oject = "oject", sur = "sur" }
 # Skip content between <!-- typos:off --> and <!-- typos:on --> markers.
 default.extend-ignore-re = [
   "(?s)<!-- typos:off -->.*?<!-- typos:on -->",
@@ -623,7 +623,7 @@ default.extend-ignore-re = [
   # `meged` is AppMan's own typo, quoted verbatim on the unsupported page.
   # Correcting it would misquote the source, and the autofix job rewrites it
   # unprompted rather than reporting it, `merged` being an unambiguous
-  # suggestion where `mis` above merely errors out.
+  # suggestion where `mis` below merely errors out.
   "meged to share the same code",
   # `conecpt` is the Octave Packages index's own typo, in the description of its
   # `pkg` entry, which the search sample of octave.toml quotes verbatim.
@@ -694,13 +694,13 @@ default.extend-ignore-identifiers-re = [
   # `HashiCorp` is a company name; typos splits it on the camel-case boundary and
   # reads the first half as a misspelling of `Hash`.
   "HashiCorp",
-  # error: `ist` should be `is`, `it`, `its`, `sit`, `list`
-  #     ╭▸ ./AGENTS.md
-  #     │
-  #     │ - [chalk.ist](https://chalk.ist)
-  #     ╰╴         ━━━
-  #
-  "ist",
+  # `mis` is the prefix of `mis-split` and `mis-parsed`. typos cannot correct
+  # it, `miss` and `mist` being equally likely, so the autofix job fails on it.
+  "(?i)^mis$",
+  # British spellings, which typos knows only in their American form, so the
+  # autofix job rewrites them without a report.
+  "(?i)^uncatalogued$",
+  "(?i)^unparseable$",
 ]
 # Check hidden files and directories too, which typos skips by default: the
 # `.github/` workflows and the `.claude/` agents and skills live there.
@@ -988,7 +988,7 @@ workflow.paths."tests.yaml" = [
 # edit to the skill alone never redeploys the page that renders it.
 workflow.paths."docs.yaml" = [
   ".claude/skills/add-manager/SKILL.md",
-  ".github/code-of-conduct.md",
+  ".github/*.md",
   ".github/workflows/docs.yaml",
   "AGENTS.md",
   "changelog.md",

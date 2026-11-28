@@ -772,7 +772,7 @@ jobs:
 
   once-tests:
     name: 1️⃣ Run-once tests
-    # `needs: metadata` is not for its outputs but for its skip gate: the
+    # `needs: metadata` gives the Python version and the skip gate: the
     # version-bump branches it filters out must skip this job too.
     needs:
       - metadata
@@ -789,7 +789,9 @@ jobs:
           # uv release clears the cooldown window.
           version: "0.13.6"
       - name: Install Python
-        run: uv --no-progress venv --python 3.14
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
       - name: Install project
         run: uv --no-progress sync --frozen --all-extras --group test
       - name: Run-once unittests
@@ -842,7 +844,7 @@ jobs:
   # suffices: the heavier cases (`installed`, `outdated`, `search`) would query every manager the `tests` job installs.
   cli-test-plan:
     name: 📋 CLI test plan
-    # `needs: metadata` is for its skip gate, as in `once-tests` above.
+    # `needs: metadata` gives the Python version and the skip gate, as in `once-tests` above.
     needs:
       - metadata
     runs-on: ubuntu-26.04
@@ -854,7 +856,9 @@ jobs:
           # Pin what CI downloads, as in `once-tests` above.
           version: "0.13.6"
       - name: Install Python
-        run: uv --no-progress venv --python 3.14
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
       - name: Install project
         # Every extra: the plan validates a config file in each format, and renders both SBOM flavors.
         run: uv --no-progress sync --frozen --all-extras
@@ -870,7 +874,7 @@ jobs:
 
   dnf5-container:
     name: 🎩 Drive mpm against dnf5
-    # `needs: metadata` is not for its outputs but for its skip gate: the
+    # `needs: metadata` gives the Python version and the skip gate: the
     # version-bump branches it filters out must skip this job too.
     needs:
       - metadata
@@ -898,7 +902,9 @@ jobs:
           # uv release clears the cooldown window.
           version: "0.13.6"
       - name: Install Python
-        run: uv --no-progress venv --python 3.14
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
       - name: Install project
         run: uv --no-progress sync --frozen --all-extras
       # `dnf` and `yum` are symlinks to dnf5 on this image, so all three of
@@ -952,7 +958,7 @@ jobs:
 
   microdnf-container:
     name: 🎩 Drive mpm against microdnf
-    # `needs: metadata` is for its skip gate, as in `dnf5-container` above.
+    # `needs: metadata` gives the Python version and the skip gate, as in `dnf5-container` above.
     needs:
       - metadata
     runs-on: ubuntu-26.04
@@ -972,7 +978,9 @@ jobs:
           # Pin what CI downloads, as in `dnf5-container` above.
           version: "0.13.6"
       - name: Install Python
-        run: uv --no-progress venv --python 3.14
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
       - name: Install project
         run: uv --no-progress sync --frozen --all-extras
       - name: Report the RPM front-ends

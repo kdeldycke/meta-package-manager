@@ -35,6 +35,7 @@ from unittest.mock import patch
 import pytest
 from extra_platforms import is_any_windows
 
+from meta_package_manager.execution import CLIError
 from meta_package_manager.managers.cpan import CPAN
 from meta_package_manager.version import parse_version
 
@@ -535,3 +536,52 @@ def test_availability_never_runs_cpan(monkeypatch, tmp_path):
     assert manager.available is False
     assert str(manager.version) == "2.38"
     assert cli_paths == [perl, perl]
+
+
+@pytest.mark.parametrize(
+    ("stdout", "stderr", "found"),
+    (
+        pytest.param(
+            ">(error): Could not expand [nyancat-git]. Check the module name.\n"
+            ">(error): Skipping nyancat-git because I couldn't find a matching "
+            "namespace.",
+            "",
+            False,
+            id="internal-logger",
+        ),
+        pytest.param(
+            "",
+            "Could not expand [nyancat-git]. Check the module name.\n"
+            "Skipping nyancat-git because I couldn't find a matching namespace.",
+            False,
+            id="log4perl",
+        ),
+        pytest.param(
+            "  RJBS/Acme-Cow-0.2.tar.gz\n  /usr/bin/make install  -- OK",
+            "",
+            True,
+            id="installed",
+        ),
+    ),
+)
+def test_install_fails_on_an_unknown_module(monkeypatch, stdout, stderr, found):
+    """`cpan` exits `0` when no module matches the name, which installs nothing.
+
+    App::Cpan `1.678` logs the skip to `<stdout>` through its own logger, and to
+    `<stderr>` through Log::Log4perl.
+    """
+    manager = CPAN()
+
+    def run_cli(*args, **kwargs):
+        manager._last_run = (0, stdout, stderr)
+        return stdout
+
+    monkeypatch.setattr(manager, "run_cli", run_cli)
+    if found:
+        assert manager.install("Acme::Cow") == stdout
+        assert not manager.cli_errors
+        return
+    with pytest.raises(CLIError) as raised:
+        manager.install("nyancat-git")
+    assert raised.value.detail == "not found"
+    assert manager.cli_errors == [raised.value]

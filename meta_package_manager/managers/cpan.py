@@ -25,6 +25,7 @@ from typing import ClassVar
 from extra_platforms import ALL_PLATFORMS
 
 from ..capabilities import version_not_implemented
+from ..execution import CLIError
 from ..manager import PackageManager
 
 TYPE_CHECKING = False
@@ -189,6 +190,12 @@ class CPAN(PackageManager):
     `Database was generated` line, the column header and the dashed separator
     fail on the same two counts.
     """
+
+    _UNKNOWN_MODULE_REGEXP = re.compile(
+        r"Skipping \S+ because I couldn't find a matching namespace\.",
+    )
+    """The line App::Cpan logs for a name that no module matches, before it
+    exits `0`."""
 
     _INC_PROBE = 'print "$_\\n" for @INC'
     """Perl one-liner printing `@INC`, one directory per line."""
@@ -498,8 +505,32 @@ class CPAN(PackageManager):
 
         $ cpan Try::Tiny
         ```
+
+        `cpan` exits `0` when no module matches the name: it logs that it skips
+        the name, and goes on. That exit would report an installed module, so
+        the skip raises a failure instead, which lets `mpm install` try the next
+        manager. The log goes to `<stdout>`, or to `<stderr>` when
+        Log::Log4perl is installed. With App::Cpan `1.678`:
+
+        ```{code-block} console
+
+        $ cpan nyancat-git
+        (...)
+        >(error): Could not expand [nyancat-git]. Check the module name.
+        (...)
+        >(error): Skipping nyancat-git because I couldn't find a matching namespace.
+        ```
         """
-        return self.run_cli(package_id, sudo=True)
+        output = self.run_cli(package_id, sudo=True)
+        if self._last_run is not None:
+            code, stdout, stderr = self._last_run
+            skipped = self._UNKNOWN_MODULE_REGEXP.search(f"{stdout}\n{stderr}")
+            if skipped:
+                exception = CLIError(code, stdout, skipped.group(), "not found")
+                self._relay_failure(exception)
+                self.cli_errors.append(exception)
+                raise exception
+        return output
 
     def upgrade_all_cli(self) -> tuple[str, ...]:
         """Generates the CLI to upgrade all modules.

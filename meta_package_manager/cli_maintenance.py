@@ -493,13 +493,12 @@ def install(ctx, packages_specs):
     This subcommand is sensible to the order of the package managers selected by the
     user.
 
-    Installation will first proceed for all the packages found to be tied to a specific
-    manager. Which is the case for packages provided with precise package specifiers
-    (like purl). This will also happens in situations in which a tighter selection of
-    managers is provided by the user.
+    Installation will first proceed for all the packages tied to a specific manager,
+    which is the case for packages provided with precise package specifiers (like
+    purl).
 
-    For packages whose manager is not known, or if multiple managers are candidates for
-    the installation, mpm will try to find the best manager to install it with.
+    For every other package, mpm will try to find the best manager to install it with,
+    even when a single manager is selected.
 
     Installation will be attempted with each manager, in the order they were selected.
     If a search for the package ID returns no result from the highest-priority manager,
@@ -538,11 +537,11 @@ def install(ctx, packages_specs):
     # Frames each manager's installs with two inventory readings (see ChangeReport).
     report = ChangeReport()
 
-    # Packages tied to a manager (purls, or a single-manager selection) install
-    # concurrently across managers, serial within each (see collect_per_package). An
-    # untied package needs a priority search (install with the first manager that has
-    # it, skip the rest), which is cross-manager-sequential; its presence drops the
-    # whole command onto the sequential path below.
+    # Packages tied to a manager (purls) install concurrently across managers, serial
+    # within each (see collect_per_package). An untied package needs a priority search
+    # (install with the first manager that has it, skip the rest), which is
+    # cross-manager-sequential; its presence drops the whole command onto the
+    # sequential path below.
     if not unmatched_packages:
         collect_per_package(
             "Installing",

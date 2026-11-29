@@ -30,6 +30,7 @@
 - [flatpak,mas,paru] Under a cooldown, fail a package its registry does not list, instead of holding it and exiting `0`.
 - [mas] Fix `mpm install` and `mpm search`, which found no Mac App Store app by its ID.
 - [vcpkg] Fix `mpm install` and `mpm search`, which found no package by its `name:triplet` ID.
+- [mpm] Fix the `mpm install` help, which claimed that selecting one manager skips the search.
 - [emerge] Skip the orphan sweep of `cleanup --orphans` under an enforced cooldown, since it upgrades `@world` first.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.

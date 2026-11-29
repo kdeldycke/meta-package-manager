@@ -1029,6 +1029,9 @@ def cleanup(ctx, orphans, cache, repair):
     a native orphan listing gets the sweep synthesized: list the orphans, remove them
     one by one, and repeat until none are left. Managers supporting none of the
     selected categories are skipped.
+
+    A sweep that upgrades packages first, like the one of emerge, is skipped
+    under a cooldown the manager cannot enforce.
     """
     flags = {"orphans": orphans, "cache": cache, "repair": repair}
     # The cache and repair pairs default to True so --help renders their default as
@@ -1084,6 +1087,16 @@ def cleanup(ctx, orphans, cache, repair):
         # (`✓ brew.cleanup (cache)`).
         steps = _cleanup_steps(manager, selected, explicit_orphans)
         categories = [category for category, _step in steps]
+        # A sweep that upgrades packages first passes the gate of an upgrade.
+        if (
+            "orphans" in categories
+            and manager.cleanup_orphan_upgrades
+            and not cooldown_permits(manager)
+        ):
+            steps = [step for step in steps if step[0] != "orphans"]
+            if not steps:
+                return manager.id, {"skipped": True, "detail": "cooldown"}
+            categories[categories.index("orphans")] = "orphans: cooldown"
         # The orphan sweep is the one category removing packages, so two
         # inventory readings frame the run to report what it removed (see
         # ChangeReport). Its count joins the category on the trail line.

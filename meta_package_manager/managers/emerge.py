@@ -80,6 +80,8 @@ class Emerge(PackageManager):
 
     requirement = ">=3.0.0"
 
+    cleanup_orphan_upgrades = True
+
     pre_args = ("--quiet", "--color", "n", "--nospinner")
 
     _PARSED_PRE_ARGS = tuple(arg for arg in pre_args if arg != "--quiet")

@@ -895,6 +895,7 @@ CANONICAL_ATTRS = (
     # Version gate and native cooldown marker.
     "requirement",
     "cooldown_env_var",
+    "cleanup_orphan_upgrades",
     # CLI plumbing.
     "cli_names",
     "cli_search_path",

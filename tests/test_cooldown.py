@@ -42,6 +42,7 @@ from meta_package_manager.cooldown import (
 )
 from meta_package_manager.execution import CLIError
 from meta_package_manager.manager import COOLDOWN_EXEMPT, CooldownHold
+from meta_package_manager.managers.emerge import Emerge
 from meta_package_manager.managers.flatpak import Flatpak
 from meta_package_manager.managers.gem import Gem
 from meta_package_manager.managers.homebrew import Homebrew
@@ -1044,6 +1045,42 @@ def test_release_introducing_commands_skip_an_ungateable_manager(
     # The control: without a window, the same command changes the inventory.
     assert invoke(*command).exit_code == 0
     assert changing_fake_pool.inventory != before
+
+
+class CannedEmerge(Emerge):
+    """`emerge` found on any host."""
+
+    @cached_property
+    def cli_path(self) -> Path:
+        return Path(sys.executable)
+
+
+@pytest.mark.parametrize(
+    ("cooldown_args", "swept", "trail"),
+    (
+        pytest.param((), True, "✓ cannedemerge.cleanup (orphans)", id="no-window"),
+        pytest.param(
+            ("--cooldown", "7 days"),
+            False,
+            "⊘ cannedemerge.cleanup (cooldown)",
+            id="enforced-window",
+        ),
+    ),
+)
+def test_cleanup_skips_sweep_that_upgrades(
+    invoke, patch_pool_with, cooldown_args, swept, trail
+):
+    """`emerge` upgrades the world before a sweep, so the cooldown gates it."""
+    patch_pool_with(CannedEmerge())
+
+    result = invoke(
+        *cooldown_args, "--plan", "--no-sudo", "cleanup", "--orphans", color=False
+    )
+
+    assert result.exit_code == 0
+    assert ("--update --newuse --deep @world" in result.stdout) is swept
+    assert ("--depclean" in result.stdout) is swept
+    assert trail in result.stderr
 
 
 def test_off_policy_suppresses_env_injection():

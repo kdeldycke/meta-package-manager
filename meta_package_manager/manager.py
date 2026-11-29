@@ -607,6 +607,14 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
     Defaults to `None`, which deactivates version check entirely.
     """
 
+    cleanup_orphan_upgrades: ClassVar[bool] = False
+    """Whether {meth}`~meta_package_manager.manager.PackageManager.cleanup_orphan`
+    upgrades packages before it removes the orphans.
+
+    Such a sweep brings new releases in, so `cleanup --orphans` gates it on the
+    cooldown like an upgrade.
+    """
+
     virtual: bool
     """Should we expose the package manager to the user?
 

@@ -385,6 +385,17 @@ def test_upgrade_outcomes_undated_hold():
     ]
 
 
+def test_upgrade_outcomes_unlisted_package():
+    """A package its registry does not list is left behind, not cooling down."""
+    rows = package_outcomes(
+        {"plum": _package("plum", "1.0")},
+        {"plum": _package("plum", "1.0")},
+        {"plum": _package("plum", "1.0", "1.1")},
+        hold=lambda _: CooldownHold(unlisted=True),
+    )
+    assert [row["status"] for row in rows] == ["still outdated"]
+
+
 @pytest.mark.parametrize(
     ("after", "unanswered", "held", "status"),
     (

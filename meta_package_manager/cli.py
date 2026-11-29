@@ -1291,7 +1291,8 @@ def package_task(
     `(ok, message)` for the `✓`/`✘`/`⊘` trail. On failure it appends the spec to
     a caller-owned list through `record_failure` (under `lock`, since the list is
     shared across the concurrent lanes) and reports `✘`. A package the cooldown
-    holds reports `None`, which the trail draws `⊘`. Shared by `install`,
+    holds reports `None`, which the trail draws `⊘`. One its registry does not
+    list fails instead, without running the action. Shared by `install`,
     `remove`, `upgrade <packages>` and `restore`, whose tasks differ only in
     the action, the verb, and which failure list they feed. Each outcome reads
     `brew.install: jq` on the trail (see
@@ -1310,9 +1311,18 @@ def package_task(
         # A release-introducing attempt first passes the per-package cooldown
         # hold (a no-op unless the manager runs an active probe-backed gate).
         # A held package is ⊘ and never recorded as a failure, matching the
-        # manager-level cooldown skip: it must not force a non-zero exit.
+        # manager-level cooldown skip: it must not force a non-zero exit. No
+        # wait clears a package its registry does not list, so that one fails.
         if operation in RELEASE_INTRODUCING_OPERATIONS:
             hold = manager.cooldown_hold(spec.package_id)
+            if hold and hold.unlisted:
+                logging.info(
+                    f"Could not {verb} {item}: {hold.reason}.",
+                    extra={"label": subject},
+                )
+                with lock:
+                    record_failure(spec)
+                return False, trail_label(subject, item, "not listed")
             if hold:
                 logging.warning(
                     f"Hold {item}: {hold.reason}.", extra={"label": subject}
@@ -1476,11 +1486,11 @@ def package_outcomes(
       `removed`;
     - an expected package whose version did not move is `cooldown` when the
       cooldown still holds it back, `no password` when `unanswered`, and
-      `still outdated` otherwise: a failed build, a pinned package, or one the
-      native command leaves alone. Its `to_version` is the one still
-      available. A `cooldown` row also dates that version when the hold could:
-      `released` is its publication, `eligible` the instant it clears the
-      cooldown window.
+      `still outdated` otherwise: a failed build, a pinned package, one its
+      registry does not list, or one the native command leaves alone. Its
+      `to_version` is the one still available. A `cooldown` row also dates that
+      version when the hold could: `released` is its publication, `eligible` the
+      instant it clears the cooldown window.
 
     An expected package neither reading lists cannot be told moved from
     unmoved, so it gets no row rather than a guess. Rows come sorted by package
@@ -1521,7 +1531,7 @@ def package_outcomes(
         elif expected is not None and package_id in expected:
             held = hold(package_id)
             # The cooldown would hold the package back whatever the prompt.
-            if held:
+            if held and not held.unlisted:
                 status = PackageOutcome.COOLDOWN
             elif unanswered:
                 status = PackageOutcome.NO_PASSWORD

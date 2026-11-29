@@ -24,7 +24,7 @@ from extra_platforms import UNIX_WITHOUT_MACOS
 
 from ..capabilities import search_capabilities, version_not_implemented
 from ..execution import CLIError
-from ..manager import PackageManager
+from ..manager import PackageManager, UnlistedPackageError
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -131,6 +131,13 @@ class Flatpak(PackageManager):
     in English. Passed as `override_extra_env`, this mapping also replaces any
     `extra_env` override, so another locale a user sets for flatpak never reaches
     the probes.
+    """
+
+    _UNKNOWN_REF_ERROR = "Can't find ref"
+    """What `flatpak remote-info` prints for an app the remote does not serve.
+
+    The same in flatpak `1.9.1` and `1.18.6`: see
+    [`flatpak-dir.c`](https://github.com/flatpak/flatpak/blob/1.18.6/common/flatpak-dir.c#L15098).
     """
 
     version_regexes = (r"Flatpak\s+(?P<version>\S+)",)
@@ -244,7 +251,8 @@ class Flatpak(PackageManager):
         origin, and falls back to trying every configured remote for an app
         not installed yet (an `install` gated before its first installation).
         On a host with several remotes, that fallback logs one error per
-        remote not serving the app.
+        remote not serving the app. When every remote asked answers that it
+        does not serve the app, the probe raises `UnlistedPackageError`.
 
         ```{code-block} console
 
@@ -290,6 +298,7 @@ class Flatpak(PackageManager):
                 override_extra_env=self._C_LOCALE_ENV,
                 auto_extra_args=False,
             ).split()
+        refusals = 0
         for remote in remotes:
             try:
                 output = self.run_cli(
@@ -299,13 +308,19 @@ class Flatpak(PackageManager):
                     package_id,
                     override_extra_env=self._C_LOCALE_ENV,
                     auto_extra_args=False,
+                    must_succeed=True,
                 )
-            except CLIError:
-                # The app is not served by this remote: try the next one.
+            except CLIError as ex:
+                # The remote does not serve the app, or did not answer: try the
+                # next one.
+                if self._UNKNOWN_REF_ERROR in ex.error:
+                    refusals += 1
                 continue
             match = self._REMOTE_DATE_REGEXP.search(output)
             if match:
                 return datetime.strptime(match.group("date"), "%Y-%m-%d %H:%M:%S %z")
+        if remotes and refusals == len(remotes):
+            raise UnlistedPackageError
         return None
 
     @search_capabilities(extended_support=False, exact_support=False)

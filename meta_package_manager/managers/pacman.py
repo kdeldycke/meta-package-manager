@@ -30,7 +30,8 @@ from typing import ClassVar
 from extra_platforms import LINUX_LIKE, MACOS, UNIX_WITHOUT_MACOS
 
 from ..capabilities import search_capabilities, version_not_implemented
-from ..manager import COOLDOWN_EXEMPT, PackageManager
+from ..execution import CLIError
+from ..manager import COOLDOWN_EXEMPT, PackageManager, UnlistedPackageError
 from ..version import VersionRange
 
 TYPE_CHECKING = False
@@ -730,6 +731,13 @@ class Paru(Pacman):
     _LAST_MODIFIED_REGEXP = re.compile(
         r"^Last Modified\s*:\s*(?P<date>.+?)\s*$", re.MULTILINE
     )
+    _NOT_FOUND_REGEXP = re.compile(r"package '[^']+' was not found")
+    """What `paru --sync --info` prints for a name that neither its repositories
+    nor the AUR carry.
+
+    The same in paru `1.9.3` and `2.2.1`: see
+    [`info.rs`](https://github.com/Morganamilo/paru/blob/v2.2.1/src/info.rs#L60).
+    """
 
     def release_date(self, package_id: str) -> datetime | None:
         """Publication timestamp of the latest release of an AUR package.
@@ -744,6 +752,8 @@ class Paru(Pacman):
         Arch's archive stages releases on its own, so it reads as
         {data}`~meta_package_manager.manager.COOLDOWN_EXEMPT` and always
         passes.
+
+        A name that neither carries raises `UnlistedPackageError`.
 
         ```{code-block} console
 
@@ -762,13 +772,19 @@ class Paru(Pacman):
         Out Of Date     : No
         ```
         """
-        output = self.run_cli(
-            "--sync",
-            "--info",
-            package_id,
-            override_extra_env=self._AUR_INFO_ENV,
-            auto_extra_args=False,
-        )
+        try:
+            output = self.run_cli(
+                "--sync",
+                "--info",
+                package_id,
+                override_extra_env=self._AUR_INFO_ENV,
+                auto_extra_args=False,
+                must_succeed=True,
+            )
+        except CLIError as ex:
+            if self._NOT_FOUND_REGEXP.search(ex.error):
+                raise UnlistedPackageError from ex
+            raise
         repository = self._REPOSITORY_REGEXP.search(output)
         if repository and repository.group("repo") != "aur":
             return COOLDOWN_EXEMPT

@@ -375,14 +375,22 @@ def _attempt_install(manager: PackageManager, spec: Specifier) -> str:
     """Try installing one `spec` with one `manager`, returning the trail status.
 
     Thin adapter of {func}`run_manager_action` for the sequential install
-    paths, whose callers map the returned status (`installed`, `failed` or
-    `cooldown`) onto their `✓`/`✘`/`⊘` ledger and decide the retry/stop
-    semantics (the tied loop records every miss; the untied priority search
-    falls through to the next manager). The `cooldown` status reports a package
-    held back by the per-package release-age probe: `⊘` on the trail, and never
-    a recorded failure, so it cannot force a non-zero exit on its own.
+    paths, whose callers map the returned status (`installed`, `failed`,
+    `not_listed` or `cooldown`) onto their `✓`/`✘`/`⊘` ledger and decide the
+    retry/stop semantics (the tied loop records every miss; the untied priority
+    search falls through to the next manager). The `cooldown` status reports a
+    package held back by the per-package release-age probe: `⊘` on the trail,
+    and never a recorded failure, so it cannot force a non-zero exit on its own.
+    The `not_listed` status reports a package the registry does not list, which
+    counts as a miss.
     """
     hold = manager.cooldown_hold(spec.package_id)
+    if hold and hold.unlisted:
+        logging.info(
+            f"Could not install {package_label(spec)}: {hold.reason}.",
+            extra={"label": manager.subject},
+        )
+        return "not_listed"
     if hold:
         logging.warning(
             f"Hold {package_label(spec)}: {hold.reason}.",
@@ -575,13 +583,14 @@ def install(ctx, packages_specs):
         """Map an install attempt to a `✓`/`✘`/`⊘` ledger line through `op`.
 
         `status` is `installed` (✓), `cooldown` (⊘), or `not_found` /
-        `simulated` / `failed` (✘). `seconds` is how long the attempt took,
-        closing the line the way every other trail line closes. `cause` is what a
-        `failed` attempt died of, when
+        `not_listed` / `simulated` / `failed` (✘). `seconds` is how long the
+        attempt took, closing the line the way every other trail line closes.
+        `cause` is what a `failed` attempt died of, when
         {func}`~meta_package_manager.cli.failure_detail` knows it.
         """
         detail = {
             "not_found": "not found",
+            "not_listed": "not listed",
             "simulated": "dry-run",
             "cooldown": "cooldown",
         }.get(status, cause)
@@ -662,12 +671,12 @@ def install(ctx, packages_specs):
                 held = True
                 trail(spec, manager.id, "cooldown", time.monotonic() - start)
                 break
-            # On a failed install, fall through to the next manager in priority order.
-            if status == "failed":
+            # On a miss, fall through to the next manager in priority order.
+            if status in ("failed", "not_listed"):
                 trail(
                     spec,
                     manager.id,
-                    "failed",
+                    status,
                     time.monotonic() - start,
                     failure_detail(errors),
                 )

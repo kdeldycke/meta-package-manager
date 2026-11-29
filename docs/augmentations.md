@@ -207,15 +207,15 @@ $ mpm --brew upgrade --all
 
 The table follows on stdout, one row per package with its `From` and `To` versions and its `Status`:
 
-| Status            | Meaning                                                                                                             |
-| :---------------- | :------------------------------------------------------------------------------------------------------------------ |
-| 🆙 upgraded       | The installed version moved to a newer one.                                                                         |
-| ⏪ downgraded     | The installed version moved back to an older one.                                                                   |
-| 🆕 installed      | A package the command installed, or a dependency it pulled in.                                                      |
-| 🗑️ removed        | A package the command removed, or one it dropped along the way.                                                     |
-| ⏸️ cooldown       | Still outdated: the [cooldown](cooldown.md) holds it back.                                                          |
-| 🔑 no password    | Still outdated: the command stopped on a [password prompt](sudo.md#managers-escalating-internally) nobody answered. |
-| ⏳ still outdated | Still outdated for another reason: a failed build, a pinned package, or one the native command leaves alone.        |
+| Status            | Meaning                                                                                                                      |
+| :---------------- | :--------------------------------------------------------------------------------------------------------------------------- |
+| 🆙 upgraded       | The installed version moved to a newer one.                                                                                  |
+| ⏪ downgraded     | The installed version moved back to an older one.                                                                            |
+| 🆕 installed      | A package the command installed, or a dependency it pulled in.                                                               |
+| 🗑️ removed        | A package the command removed, or one it dropped along the way.                                                              |
+| ⏸️ cooldown       | Still outdated: the [cooldown](cooldown.md) holds it back.                                                                   |
+| 🔑 no password    | Still outdated: the command stopped on a [password prompt](sudo.md#managers-escalating-internally) nobody answered.          |
+| ⏳ still outdated | Still outdated for another reason: a failed build, a pinned package, a delisted one, or one the native command leaves alone. |
 
 Only an upgrade names the packages it expects to move, so only an upgrade reports `cooldown`, `no password` and `still outdated` rows.
 

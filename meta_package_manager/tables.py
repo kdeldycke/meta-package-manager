@@ -113,8 +113,8 @@ class PackageOutcome(StrEnum):
     `cooldown`."""
 
     STILL_OUTDATED = "still outdated"
-    """Still outdated for any other reason: a failed build, a pinned package, or
-    one the native command leaves alone."""
+    """Still outdated for any other reason: a failed build, a pinned or delisted
+    package, or one the native command leaves alone."""
 
     @property
     def label(self) -> str:

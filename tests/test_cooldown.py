@@ -18,8 +18,10 @@ from __future__ import annotations
 
 import gc
 import logging
+import sys
 import threading
 from datetime import UTC, datetime, timedelta
+from functools import cached_property
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -789,6 +791,164 @@ def test_mas_release_date(capture_run_cli, output, expected):
     calls = capture_run_cli(manager, output)
     assert manager.release_date("999999999") == expected
     assert calls == [("lookup", "999999999", "--json")]
+
+
+_FLATPAK_UNKNOWN_REF = (
+    "error: Error searching remote flathub: Can't find ref org.example.Plum"
+)
+_MAS_UNLISTED = "Error: No apps found in the App Store for ADAM ID 999999999"
+_UNDATED = "its latest release cannot be dated (fail-closed)"
+_UNLISTED = "its registry does not list it"
+
+
+def _failing_probe(monkeypatch, manager_class, answers):
+    """A probe-backed manager whose commands fail with the `<stderr>` of `answers`.
+
+    `answers` is keyed by a word of the command line. `flatpak remotes` succeeds,
+    and lists two remotes.
+    """
+    manager = manager_class()
+    manager.cooldown = timedelta(days=7)
+    monkeypatch.setitem(manager.__dict__, "cli_path", Path(sys.executable))
+    monkeypatch.setitem(manager.__dict__, "installed_ids", frozenset())
+
+    def spawn(args, *_, **__):
+        if "remotes" in args:
+            return 0, "fedora\nflathub\n", ""
+        return 1, "", next(stderr for word, stderr in answers.items() if word in args)
+
+    # Below the error gate, which decides whether the probe hears of the failure.
+    monkeypatch.setattr(manager, "_spawn", spawn)
+    return manager
+
+
+@pytest.mark.parametrize(
+    ("manager_class", "package_id", "answers", "reason"),
+    (
+        pytest.param(
+            Flatpak,
+            "org.example.Plum",
+            dict.fromkeys(("fedora", "flathub"), _FLATPAK_UNKNOWN_REF),
+            _UNLISTED,
+            id="flatpak-unlisted",
+        ),
+        pytest.param(
+            Flatpak,
+            "org.example.Plum",
+            {
+                "fedora": _FLATPAK_UNKNOWN_REF,
+                "flathub": "error: Unable to load summary from remote flathub",
+            },
+            _UNDATED,
+            id="flatpak-one-remote-unreachable",
+        ),
+        pytest.param(
+            MAS, "999999999", {"lookup": _MAS_UNLISTED}, _UNLISTED, id="mas-unlisted"
+        ),
+        pytest.param(
+            MAS,
+            "999999999",
+            {"lookup": "Error: Failed to lookup app for ADAM ID 999999999"},
+            _UNDATED,
+            id="mas-lookup-failed",
+        ),
+        pytest.param(
+            Paru,
+            "plum",
+            {"plum": "error: package 'plum' was not found"},
+            _UNLISTED,
+            id="paru-unlisted",
+        ),
+        pytest.param(
+            Paru,
+            "plum",
+            {"plum": "error: error sending request"},
+            _UNDATED,
+            id="paru-unreachable",
+        ),
+    ),
+)
+def test_hold_tells_unlisted_from_unanswered(
+    monkeypatch, manager_class, package_id, answers, reason
+):
+    """Only a registry saying it does not list a package marks it unlisted."""
+    manager = _failing_probe(monkeypatch, manager_class, answers)
+    hold = manager.cooldown_hold(package_id)
+    assert hold is not None
+    assert hold.reason == reason
+
+
+def test_hold_best_effort_hands_unlisted_to_manager(monkeypatch):
+    """A `best-effort` run lets the manager report on an unlisted package."""
+    manager = _failing_probe(monkeypatch, MAS, {"lookup": _MAS_UNLISTED})
+    manager.cooldown_policy = CooldownPolicy.best_effort
+    assert manager.cooldown_hold("999999999") is None
+
+
+class CannedMAS(MAS):
+    """`mas` found on any host."""
+
+    @cached_property
+    def cli_path(self) -> Path:
+        return Path(sys.executable)
+
+
+def _canned_app_store(args, *_, **__):
+    """Answer `mas` for an App Store that lists `111111111` alone.
+
+    `999999999` is installed and still turns up in a search, but its lookup
+    finds nothing.
+    """
+    command, *operands = args[1:]
+    if command == "lookup":
+        if operands[0] == "111111111":
+            return 0, '{"currentVersionReleaseDate": "2024-04-02T17:19:42Z"}', ""
+        return 1, "", _MAS_UNLISTED
+    if command in ("list", "search"):
+        return 0, '{"adamID": 999999999, "name": "Plum", "version": "1.0"}', ""
+    return 0, "", ""
+
+
+@pytest.mark.parametrize(
+    ("args", "trails"),
+    (
+        pytest.param(
+            ("install", "999999999"),
+            ("✘ cannedmas.install: 999999999 (not listed)",),
+            id="install",
+        ),
+        pytest.param(
+            ("restore", "{manifest}"),
+            (
+                "✓ cannedmas.install: 111111111@1.0",
+                "✘ cannedmas.install: 999999999@1.0 (not listed)",
+            ),
+            id="restore",
+        ),
+        pytest.param(
+            ("upgrade", "999999999"),
+            ("✘ cannedmas.upgrade: 999999999 (not listed)",),
+            id="upgrade",
+        ),
+    ),
+)
+def test_unlisted_package_fails_command(
+    invoke, patch_pool_with, monkeypatch, tmp_path, args, trails
+):
+    """A package its registry does not list fails the command asking for it."""
+    manager = patch_pool_with(CannedMAS())
+    monkeypatch.setattr(manager, "_spawn", _canned_app_store)
+    manifest = tmp_path / "packages.toml"
+    manifest.write_text(
+        '[cannedmas]\n111111111 = "1.0"\n999999999 = "1.0"\n', encoding="UTF-8"
+    )
+    command = tuple(arg.format(manifest=manifest) for arg in args)
+
+    result = invoke("--cooldown", "7 days", *command, color=False)
+
+    assert result.exit_code == 1
+    for trail in trails:
+        assert trail in result.stderr
 
 
 def test_attempt_install_reports_cooldown_status(monkeypatch):

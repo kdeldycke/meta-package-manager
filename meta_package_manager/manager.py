@@ -192,6 +192,13 @@ def _json_field(item: dict, selector: str) -> Any:
     return value[position] if position < len(value) else None
 
 
+class UnlistedPackageError(Exception):
+    """The registry answered that it does not list the package.
+
+    A {meth}`PackageManager.release_date` probe raises it.
+    """
+
+
 @dataclass(frozen=True)
 class CooldownHold:
     """A package the release-age cooldown holds back.
@@ -199,7 +206,7 @@ class CooldownHold:
     {meth}`PackageManager.cooldown_hold` reports it.
 
     Both timestamps are `None` for a release the probe could not date, which
-    the gate holds fail-closed.
+    the gate holds fail-closed, and for a package the registry does not list.
     """
 
     released: datetime | None = None
@@ -210,9 +217,15 @@ class CooldownHold:
     """Instant that release clears the cooldown window: {attr}`released` plus
     the window."""
 
+    unlisted: bool = False
+    """Whether the registry does not list the package. A command asking for it
+    then records a failure, where it skips a held package."""
+
     @property
     def reason(self) -> str:
-        """Why the package is held, as the clause closing a `Hold {package}:` line."""
+        """Why the gate stops the package, as the clause closing a log line."""
+        if self.unlisted:
+            return "its registry does not list it"
         if self.released is None:
             return "its latest release cannot be dated (fail-closed)"
         return (
@@ -1152,6 +1165,10 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         - Returns a timezone-aware {class}`~datetime.datetime`, or `None` when
           the registry answers but carries no date (the gate then fails
           closed under the default `enforce` posture).
+        - Raises {class}`~meta_package_manager.manager.UnlistedPackageError`
+          when the registry answers that it does not list the package. Only
+          that answer counts: an unreachable registry, or any other failure of
+          the query, leaves the release undated.
         - The timestamp must be **server-set**: stamped by the registry, store
           or build service at publication. A client-set or package-embedded
           date (a git commit date, an archive metadata field the author
@@ -1209,7 +1226,9 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         The probe is fail-closed: a publication date that cannot be read
         (probe failure, or a registry carrying no date) holds the package
         under the default `enforce` posture, and only a `best-effort` policy
-        lets it through, unguarded.
+        lets it through, unguarded. A package the registry does not list
+        follows the same posture, and its hold is flagged
+        {attr}`~meta_package_manager.manager.CooldownHold.unlisted`.
 
         A package is probed once per invocation, and its verdict reused after
         that: the command that acts on a verdict and the report that closes it
@@ -1240,11 +1259,14 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         The half of {meth}`cooldown_hold` that costs a query.
         """
         published = None
+        unlisted = False
         try:
             # The probe is a read-only query: stamp it as such so it resolves
             # the read-only timeout and executes for real under --plan.
             with self.acting_as("outdated"):
                 published = self.release_date(package_id)
+        except UnlistedPackageError:
+            unlisted = True
         except CLIError:
             pass
         assert self.cooldown is not None
@@ -1258,7 +1280,7 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
                     extra={"label": self.subject},
                 )
                 return None
-            return CooldownHold()
+            return CooldownHold(unlisted=unlisted)
         # The contract wants an aware datetime; absorb a naive one as UTC
         # rather than crash the comparison below on a misimplemented probe.
         if published.tzinfo is None:

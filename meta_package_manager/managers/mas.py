@@ -22,7 +22,8 @@ from datetime import datetime
 from extra_platforms import MACOS
 
 from ..capabilities import search_capabilities, version_not_implemented
-from ..manager import PackageManager
+from ..execution import CLIError
+from ..manager import PackageManager, UnlistedPackageError
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -179,6 +180,13 @@ class MAS(PackageManager):
                 latest_version=app["newVersion"],
             )
 
+    _UNLISTED_ERROR = "No apps found in the App Store for"
+    """What `mas lookup` prints for an ID the store does not list.
+
+    A lookup that fails to reach the store reads `Failed to lookup app for`
+    instead. See [`MASError`](https://github.com/mas-cli/mas/blob/v7.0.0/Sources/mas/Models/MASError.swift#L41-L42).
+    """
+
     def release_date(self, package_id: str) -> datetime | None:
         """Publication timestamp of the latest release of an app, from the App Store.
 
@@ -194,8 +202,22 @@ class MAS(PackageManager):
         $ mas lookup 409183694 --json
         {"adamID":409183694,"bundleID":"com.apple.iWork.Keynote","currentVersionReleaseDate":"2024-04-02T17:19:42Z","name":"Keynote","version":"14.0"}
         ```
+
+        A lookup of an ID the store does not list fails, and the probe raises
+        `UnlistedPackageError`.
         """
-        output = self.run_cli("lookup", package_id, "--json", auto_extra_args=False)
+        try:
+            output = self.run_cli(
+                "lookup",
+                package_id,
+                "--json",
+                auto_extra_args=False,
+                must_succeed=True,
+            )
+        except CLIError as ex:
+            if self._UNLISTED_ERROR in ex.error:
+                raise UnlistedPackageError from ex
+            raise
         for record in self._parse_json_stream(output):
             raw_date = record.get("currentVersionReleaseDate")
             if raw_date:

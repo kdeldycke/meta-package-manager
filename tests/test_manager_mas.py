@@ -13,17 +13,80 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-"""Mac App Store parsing tests.
+"""Mac App Store tests.
 
-These tests cover the pure-Python JSON-stream parser. They do not invoke
-`mas` and are platform-agnostic.
+They answer every `mas` call with canned output: they invoke no `mas` and are
+platform-agnostic.
 """
 
 from __future__ import annotations
 
+import sys
+from functools import cached_property
+from pathlib import Path
+
 import pytest
 
 from meta_package_manager.managers.mas import MAS
+
+
+class CannedMAS(MAS):
+    """`mas` found on any host."""
+
+    @cached_property
+    def cli_path(self) -> Path:
+        return Path(sys.executable)
+
+
+def _app_store(args, *_, **__):
+    """Answer `mas` like an App Store whose search matches app names alone.
+
+    `111111111` is the ID of `Plum`, and `365` is the name of `222222222`.
+    """
+    command, *operands = args[1:]
+    if command == "lookup":
+        if operands[0] == "111111111":
+            return 0, '{"adamID": 111111111, "name": "Plum", "version": "1.0"}', ""
+        return 1, "", f"Error: No apps found in the App Store for ADAM ID {operands[0]}"
+    if command == "search":
+        if operands[0] == "365":
+            return 0, '{"adamID": 222222222, "name": "365", "version": "2.0"}', ""
+        message = "Error: No apps found in the App Store for search term: "
+        return 1, "", message + operands[0]
+    return 0, "", ""
+
+
+@pytest.mark.parametrize(
+    ("query", "exact", "found"),
+    (
+        pytest.param("111111111", True, ["111111111"], id="adam-id"),
+        pytest.param("111111111", False, ["111111111"], id="adam-id-fuzzy"),
+        pytest.param("365", True, ["222222222"], id="name-made-of-digits"),
+        pytest.param("999999999", True, [], id="unlisted"),
+    ),
+)
+def test_search_by_adam_id(monkeypatch, query, exact, found):
+    """A search finds an app by its adamID, which `mas search` cannot."""
+    manager = CannedMAS()
+    monkeypatch.setattr(manager, "_spawn", _app_store)
+
+    with manager.new_errors() as errors:
+        matches = manager.refiltered_search(query, extended=False, exact=exact)
+        assert [package.id for package in matches] == found
+
+    # A name made of digits is no failed lookup to report.
+    if found:
+        assert not errors
+
+
+def test_install_by_adam_id(invoke, patch_pool_with, monkeypatch):
+    manager = patch_pool_with(CannedMAS())
+    monkeypatch.setattr(manager, "_spawn", _app_store)
+
+    result = invoke("--plan", "install", "111111111", color=False)
+
+    assert result.exit_code == 0, result.stderr
+    assert "install 111111111" in result.stdout
 
 
 @pytest.mark.parametrize(

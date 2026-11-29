@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime
+from typing import ClassVar
 
 from extra_platforms import MACOS
 
@@ -63,6 +64,13 @@ class MAS(PackageManager):
     # own closing brace instead of splitting on those bytes. The bug is
     # fixed upstream for the (still unreleased) `7.1.0`: retire this
     # workaround once the `requirement` floor rises to `>=7.1.0`.
+
+    operation_notes: ClassVar = {
+        "search": (
+            "App IDs are resolved with `mas lookup`, since `mas search` does not "
+            "find them."
+        ),
+    }
 
     name = "Mac App Store"
 
@@ -187,6 +195,26 @@ class MAS(PackageManager):
     instead. See [`MASError`](https://github.com/mas-cli/mas/blob/v7.0.0/Sources/mas/Models/MASError.swift#L41-L42).
     """
 
+    def _lookup(self, adam_id: str) -> Iterator[dict]:
+        """Read the App Store record of an app from `mas lookup --json`.
+
+        :raises UnlistedPackageError: if the store does not list the ID.
+        :raises CLIError: if the lookup fails for any other reason.
+        """
+        try:
+            output = self.run_cli(
+                "lookup",
+                adam_id,
+                "--json",
+                auto_extra_args=False,
+                must_succeed=True,
+            )
+        except CLIError as ex:
+            if self._UNLISTED_ERROR in ex.error:
+                raise UnlistedPackageError from ex
+            raise
+        return self._parse_json_stream(output)
+
     def release_date(self, package_id: str) -> datetime | None:
         """Publication timestamp of the latest release of an app, from the App Store.
 
@@ -206,19 +234,7 @@ class MAS(PackageManager):
         A lookup of an ID the store does not list fails, and the probe raises
         `UnlistedPackageError`.
         """
-        try:
-            output = self.run_cli(
-                "lookup",
-                package_id,
-                "--json",
-                auto_extra_args=False,
-                must_succeed=True,
-            )
-        except CLIError as ex:
-            if self._UNLISTED_ERROR in ex.error:
-                raise UnlistedPackageError from ex
-            raise
-        for record in self._parse_json_stream(output):
+        for record in self._lookup(package_id):
             raw_date = record.get("currentVersionReleaseDate")
             if raw_date:
                 try:
@@ -230,6 +246,10 @@ class MAS(PackageManager):
     @search_capabilities(extended_support=False, exact_support=False)
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
         """Fetch matching packages.
+
+        `mas search` does not find an app by its adamID. So a query made of
+        digits is first looked up as an adamID, and searched as a name when the
+        store lists no app under it.
 
         ```{caution}
         Search does not support extended or exact matching. So we return the best
@@ -248,9 +268,19 @@ class MAS(PackageManager):
         {"adamID":1400050251,"name":"Pythonic","version":"1.0.0"}
         ```
         """
-        output = self.run_cli("search", query, "--json")
+        apps: tuple[dict, ...] = ()
+        if query.isascii() and query.isdigit():
+            before = len(self.cli_errors)
+            try:
+                apps = tuple(self._lookup(query))
+            except UnlistedPackageError:
+                # The digits may still name an app, so this miss is no failure.
+                del self.cli_errors[before:]
+        if not apps:
+            output = self.run_cli("search", query, "--json")
+            apps = tuple(self._parse_json_stream(output))
 
-        for app in self._parse_json_stream(output):
+        for app in apps:
             yield self.package(
                 id=str(app["adamID"]),
                 name=app["name"],

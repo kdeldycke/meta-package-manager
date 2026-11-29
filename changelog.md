@@ -26,6 +26,7 @@
 - [mpm] Pass the test suite on hosts that lack `apt`, `cargo` or every `--xkcd` manager, or that `extra-platforms` does not recognize, like Omarchy.
 - [paru,pikaur,trizen,yay] Fix `mpm install` and `mpm search --exact`, which found no package that only the AUR provides.
 - [cpan] Report a module that `cpan` cannot find as not found instead of installed, so `mpm install` tries the next manager.
+- [mpm] Fix `restore`, which installed packages of managers that cannot enforce an active cooldown. To install them anyway, pass `--cooldown best-effort`.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
 - [mpm] Recognize Omarchy through the unreleased `extra-platforms` `15.0.0`, which stops the report of an unrecognized Linux distribution on each command.

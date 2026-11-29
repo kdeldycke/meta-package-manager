@@ -203,6 +203,27 @@ def test_empty_manager(invoke, create_config):
     assert ":uv.install: " not in result.stderr
 
 
+def test_restore_warns_once_per_skipped_manager(
+    invoke, create_config, changing_fake_pool
+):
+    """A manager the cooldown skips is named once, and fails nothing.
+
+    Each of its packages still gets its own `⊘` line, from every manifest.
+    """
+    mid = changing_fake_pool.id
+    manifests = tuple(
+        str(create_config(f"{fruit}.toml", f'[{mid}]\n{fruit} = "1.0.0"\n'))
+        for fruit in ("apple", "banana")
+    )
+
+    result = invoke("--cooldown", "7 days", "restore", *manifests, color=False)
+
+    assert result.exit_code == 0
+    assert result.stderr.count("Skipped: cannot enforce") == 1
+    for fruit in ("apple", "banana"):
+        assert f"⊘ {mid}.install: {fruit}@1.0.0 (cooldown)" in result.stderr
+
+
 @pytest.mark.parametrize("from_stdin", (False, True), ids=("file", "stdin"))
 def test_restore_reports_what_moved(
     invoke, create_config, changing_fake_pool, from_stdin

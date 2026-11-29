@@ -84,6 +84,10 @@ You used to work on macOS. Now you'd like to move to Linux. To reduce friction d
    $ mpm restore packages.toml
    ```
 
+```{important}
+`restore` applies the [release-age cooldown](cooldown.md) like `install` does. With an active window and the default `enforce` policy, it skips the packages of each manager that cannot enforce the window, and still exits `0`. To install them anyway, pass `--cooldown best-effort`.
+```
+
 ```{todo}
 Implement a best matching strategy, across package managers of different kinds.
 ```

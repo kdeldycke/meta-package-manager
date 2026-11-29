@@ -16,12 +16,13 @@
 """The maintenance subcommands: the state changers and diagnostics.
 
 `install`, `upgrade`, `remove`, `sync`, `cleanup` and `doctor`, plus
-the machinery only they need: the cooldown gate, the sourced-operation
-dispatch that resolves each package spec to its source managers, and the
-cleanup category selection.
+their machinery: the cooldown gate, the sourced-operation dispatch that
+resolves each package spec to its source managers, and the cleanup
+category selection.
 
 The `mpm` group itself, and the per-package action engine `restore` also
-drives, live in {mod}`meta_package_manager.cli`.
+drives, live in {mod}`meta_package_manager.cli`. `restore` builds its tasks
+through {func}`tied_install_tasks`, cooldown gate included.
 
 ```{todo}
 Add a `--force`/`--reinstall` flag to `install`.
@@ -84,7 +85,7 @@ from .tables import CHANGE_REPORT_COLUMNS, PackageOutcome, column_specs
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection
+    from collections.abc import Callable, Collection, Iterable, Mapping
 
     from click_extra import Context
 
@@ -418,18 +419,22 @@ def _cooldown_skip_task(
     return task
 
 
-def _tied_install_tasks(
-    packages_per_managers: dict[str | None, set[Specifier]],
+def tied_install_tasks(
+    packages_per_managers: Mapping[str | None, Iterable[Specifier]],
     failures_lock: threading.Lock,
     unresolved_labels: list[str],
 ) -> list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]]:
-    """Build one install task per package the solver tied to a manager.
+    """Build one install task per package tied to a manager.
+
+    The solver ties the specs of `install`, and the section of a manifest ties
+    those of `restore`. The specs tied to no manager, under the `None` key, get
+    no task.
 
     A tied package has exactly one candidate manager, so a miss is final: the
     task records it in `unresolved_labels` (forcing a non-zero exit) and marks
     the `✘` trail. A package held by the cooldown is `⊘`, and never
     unresolved. A manager that cannot honor an active cooldown gets its tied
-    packages dropped once, through {func}`_cooldown_skip_task`.
+    packages dropped once, through `_cooldown_skip_task`.
     """
     tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
     for manager_id, package_specs in packages_per_managers.items():
@@ -521,7 +526,7 @@ def install(ctx, packages_specs):
     # raise a non-zero exit code at the end of the command.
     unresolved_labels: list[str] = []
     failures_lock = threading.Lock()
-    tasks = _tied_install_tasks(packages_per_managers, failures_lock, unresolved_labels)
+    tasks = tied_install_tasks(packages_per_managers, failures_lock, unresolved_labels)
     # Frames each manager's installs with two inventory readings (see ChangeReport).
     report = ChangeReport()
 

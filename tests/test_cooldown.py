@@ -857,6 +857,35 @@ def test_cooldown_permits_allows_off(caplog):
     assert cooldown_permits(manager) is True
 
 
+@pytest.mark.parametrize(
+    "args",
+    (
+        pytest.param(("install", "fake-pkg-theta"), id="install"),
+        pytest.param(("restore", "{manifest}"), id="restore"),
+        pytest.param(("upgrade", "fake-pkg-alpha"), id="upgrade-packages"),
+        pytest.param(("upgrade", "--all"), id="upgrade-all"),
+    ),
+)
+def test_release_introducing_commands_skip_an_ungateable_manager(
+    invoke, changing_fake_pool, tmp_path, args
+):
+    """`install`, `upgrade` and `restore` never act on a manager the gate skips."""
+    manifest = tmp_path / "packages.toml"
+    manifest.write_text(
+        f'[{changing_fake_pool.id}]\nfake-pkg-theta = "2.0.0"\n', encoding="UTF-8"
+    )
+    command = tuple(arg.format(manifest=manifest) for arg in args)
+    before = dict(changing_fake_pool.inventory)
+
+    result = invoke("--cooldown", "7 days", *command)
+    assert "Skipped: cannot enforce the release-age cooldown." in result.stderr
+    assert changing_fake_pool.inventory == before
+
+    # The control: without a window, the same command changes the inventory.
+    assert invoke(*command).exit_code == 0
+    assert changing_fake_pool.inventory != before
+
+
 def test_off_policy_suppresses_env_injection():
     """An `off` policy holds back the cutoff even where a manager could honor it."""
     manager = UV()

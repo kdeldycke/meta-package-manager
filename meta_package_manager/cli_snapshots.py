@@ -47,7 +47,9 @@ from click_extra import (
 )
 from extra_platforms import current_platform
 
-from . import __version__
+# Import cli_maintenance as a module, not its functions: when it is the first CLI
+# module imported, it is still half-initialized while this one loads.
+from . import __version__, cli_maintenance
 from .brewfile import build_brewfile
 from .capabilities import Operations
 from .cli import (
@@ -55,11 +57,8 @@ from .cli import (
     ChangeReport,
     exit_on_failures,
     guard_existing_output,
-    install_action,
     mpm,
     overwrite_option,
-    package_label,
-    package_task,
     query_exact_option,
     query_option,
     serialized_errors,
@@ -75,8 +74,6 @@ from .tables import CHANGE_REPORT_COLUMNS, column_specs
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Callable
-
     from .manager import PackageManager
 
 
@@ -431,8 +428,8 @@ def restore(ctx, toml_files):
     restore_failures: list[str] = []
     failures_lock = threading.Lock()
 
-    # Gather one task per referenced (package, manager) across all the input files.
-    tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
+    # Gather the specs of each manager across all the input files.
+    packages_per_managers: dict[str | None, list[Specifier]] = {}
     for toml_input in toml_files:
         # `File` hands over a text stream for a path and for `-` alike. Nothing has
         # read it yet, so its encoding can still change to the one TOML mandates.
@@ -462,27 +459,20 @@ def restore(ctx, toml_files):
                     f"No package in [{theme().invoked_command(manager.id)}] section.",
                 )
                 continue
-            for package_id, version in doc[manager.id].items():
-                spec = Specifier(
+            packages_per_managers.setdefault(manager.id, []).extend(
+                Specifier(
                     raw_spec=f"pkg:{manager.id}/{package_id}{VERSION_SEP}{version}",
                     package_id=package_id,
                     manager_id=manager.id,
                     version=str(version),
                 )
-                tasks.append((
-                    manager,
-                    package_task(
-                        manager,
-                        spec,
-                        failures_lock,
-                        action=install_action,
-                        verb="install",
-                        operation=Operations.install.name,
-                        record_failure=lambda s: restore_failures.append(
-                            package_label(s)
-                        ),
-                    ),
-                ))
+                for package_id, version in doc[manager.id].items()
+            )
+
+    # The tasks `install` builds for its tied packages, cooldown gate included.
+    tasks = cli_maintenance.tied_install_tasks(
+        packages_per_managers, failures_lock, restore_failures
+    )
 
     # Two inventory readings frame each manager's installs (see ChangeReport).
     report = ChangeReport()

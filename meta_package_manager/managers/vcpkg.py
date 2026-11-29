@@ -75,11 +75,11 @@ class VCPKG(PackageManager):
     #
     # Search results are named without a triplet, since nothing is installed
     # yet and a bare name resolves against the default triplet at install
-    # time.
+    # time. A query naming a triplet gets the port under it: see `search`.
     operation_notes: ClassVar = {
         "search": (
-            "Results are named without a triplet; a bare name resolves "
-            "against the default triplet at install time."
+            "Results are named without a triplet, unless the query names one; "
+            "a bare name resolves against the default triplet at install time."
         ),
     }
 
@@ -241,6 +241,13 @@ class VCPKG(PackageManager):
         [`commands.find.cpp`](https://github.com/microsoft/vcpkg-tool/blob/73afc2038fbc10bf807963e69326edb77ef36fbd/src/vcpkg/commands.find.cpp#L145-L188)
         shows.
 
+        A query naming a triplet, like `zlib:x64-linux`, reports the port of
+        that exact name under the full specification. That is the form
+        `installed` reports, and `mpm install` searches for a package before it
+        installs it. A suffix with no `-` is no triplet: every
+        [triplet vcpkg ships](https://github.com/microsoft/vcpkg/tree/master/triplets)
+        holds one.
+
         ```{caution}
         Search does not support extended or exact matching.
         ```
@@ -254,7 +261,16 @@ class VCPKG(PackageManager):
         freexl                   2.0.0#2          FreeXL is an open source library to extract valid data
         ```
         """  # noqa: E501
-        yield from self._parse_column_listing(self.run_cli("search", query))
+        name, _, triplet = query.partition(":")
+        full_specification = "-" in triplet
+        listing = self.run_cli("search", name if full_specification else query)
+        for package in self._parse_column_listing(listing):
+            if full_specification:
+                # `vcpkg search` matches substrings: keep the port of that name.
+                if package.id != name:
+                    continue
+                package.id = query
+            yield package
 
     @version_not_implemented
     def install(self, package_id: str, version: str | None = None) -> str:

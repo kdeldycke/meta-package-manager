@@ -148,6 +148,31 @@ def test_search_reads_the_column_listing(capture_run_cli, query, output, expecte
     assert calls == [("search", query)]
 
 
+@pytest.mark.parametrize(
+    ("query", "searched", "found"),
+    (
+        pytest.param(
+            "freexl:x64-linux",
+            "freexl",
+            ["freexl:x64-linux"],
+            id="full-specification",
+        ),
+        pytest.param("excel:x64-linux", "excel", [], id="no-port-of-that-name"),
+        pytest.param("freexl:bin", "freexl:bin", [], id="no-triplet"),
+    ),
+)
+def test_search_full_specification(capture_run_cli, query, searched, found):
+    """A full specification, the form `installed` reports, finds its port.
+
+    This is the search `mpm install` runs before it installs.
+    """
+    manager = VCPKG()
+    calls = capture_run_cli(manager, SEARCH_COLUMN_OUTPUT)
+    matches = manager.refiltered_search(query, extended=False, exact=True)
+    assert [package.id for package in matches] == found
+    assert calls == [("search", searched)]
+
+
 def test_search_empty_answer(stub_run_cli):
     """An empty answer is no match."""
     manager = VCPKG()

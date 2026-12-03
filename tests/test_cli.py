@@ -214,8 +214,8 @@ def test_executable_module():
 
     `<stderr>` holds what `extra-platforms` prints by itself on this host, and
     nothing more. That is nothing, except on a Linux distribution that
-    `extra-platforms` does not recognize, like Omarchy with `extra-platforms`
-    `14.0.1`: each run then prints a request to report it.
+    `extra-platforms` does not recognize: each run then prints a request to
+    report it.
     """
     process = subprocess.run(
         (sys.executable, "-m", "meta_package_manager", "--version"),

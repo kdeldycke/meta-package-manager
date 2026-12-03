@@ -12,6 +12,7 @@
 - [cpan] Limit `outdated` and `upgrade --all` to the modules of the local::lib directory when cpan installs there by default, like with the system Perl of Arch Linux and macOS.
 - [mpm] Mark a package or manager that the cooldown or its host skips with `⊘` on the trail, and leave it out of the finisher's count.
 - [mpm] Raise the `click-extra` floor to `10.4.0`, which adds the `⊘` skip state of the trail: below it, every batch command fails.
+- [mpm] Raise the `extra-platforms` floor to `15.0.0`, which recognizes Omarchy: below it, each command on Omarchy reports an unrecognized Linux distribution.
 - [mpm] Raise the docs floor of `myst-parser` to `5.2`, below which the docs build fails.
 - [mpm] Refresh the benchmark against `topgrade` `17.17.0`: 13 tools it drives get a row, and `pkg-tools` gets its `topgrade` support.
 - [mpm] Record `bootc`, `freebsd-update`, `pkgbase`, `syspatch` and `sysupgrade` as unsupported operating system updaters, and `lucidlink` and `tailscale` as self-updating applications.
@@ -34,7 +35,6 @@
 - [emerge] Skip the orphan sweep of `cleanup --orphans` under an enforced cooldown, since it upgrades `@world` first.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
-- [mpm] Recognize Omarchy through the unreleased `extra-platforms` `15.0.0`, which stops the report of an unrecognized Linux distribution on each command.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

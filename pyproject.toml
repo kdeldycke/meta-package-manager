@@ -335,7 +335,7 @@ dependencies = [
   "click-extra>=10.4.0",
   # extra-platforms 15.0.0 detects Omarchy. Below it, every mpm command on
   # Omarchy prints a report of an unrecognized Linux distribution.
-  "extra-platforms>=15.0.0.dev0",
+  "extra-platforms>=15",
   # config.py and cli.py serialize config and installed-package TOML via
   # tomli_w.dumps(), an API stable since 1.0.
   "tomli-w>=1",
@@ -534,16 +534,13 @@ required-version = ">=0.12.22"
 # marker split holding a second, older resolution alive for an interpreter that
 # never renders a page.
 dependency-groups.docs = { requires-python = ">= 3.14" }
-# Omarchy detection is on the main branch of extra-platforms alone. Paired with
-# the `.dev` floor, this source is what `sync-dep-sources` swaps for the 15.0.0
-# release once it ships.
-sources.extra-platforms = { git = "https://github.com/kdeldycke/extra-platforms", branch = "main" }
 # Cooldown period.
 exclude-newer = "1 week"
-# click-extra is published by this repository's own maintainer: the cooldown
-# guards against a compromised upstream, which does not apply here, and it
-# otherwise holds each release back a week from the projects that consume it.
-exclude-newer-package = { click-extra = "2026-11-29T00:00:00Z" }
+# click-extra and extra-platforms are published by this repository's own
+# maintainer: the cooldown guards against a compromised upstream, which does not
+# apply here, and it otherwise holds each release back a week from the projects
+# that consume it.
+exclude-newer-package = { click-extra = "2026-11-29T00:00:00Z", extra-platforms = "2026-12-05T00:00:00Z" }
 # Package is at root level, not in "./src/".
 build-backend.module-root = ""
 # source-include does not honor .gitignore, so prune the build output and caches

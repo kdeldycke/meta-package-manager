@@ -8,6 +8,6 @@ name: 📈 Forge metrics
 jobs:
 
   metrics:
-    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@c9369ca3b456a1f3ec5a24c251de52473a1d25fd # v8.3.0
+    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
     secrets:
       REPOMATIC_PAT: ${{ secrets.REPOMATIC_PAT }}

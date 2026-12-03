@@ -51,8 +51,9 @@ env:
 jobs:
 
   build:
-    uses: kdeldycke/repomatic/.github/workflows/_release-build.yaml@c9369ca3b456a1f3ec5a24c251de52473a1d25fd # v8.3.0
+    uses: kdeldycke/repomatic/.github/workflows/_release-build.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
     permissions:
+      contents: read
       id-token: write
       issues: write
 
@@ -75,17 +76,19 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
-      # OIDC only: the PyPI Trusted Publishing token. The GitHub release notes
-      # (with their PyPI admonition) are owned end to end by the engine lane's
-      # create-release job, so this lane needs no write access to the repo.
+      # Read only: the GitHub release notes (with their PyPI admonition) are owned
+      # end to end by the engine lane's create-release job, so this lane needs no
+      # write access to the repo.
+      contents: read
+      # The PyPI Trusted Publishing token.
       id-token: write
     steps:
-      - uses: kdeldycke/repomatic/.github/actions/publish-pypi@c9369ca3b456a1f3ec5a24c251de52473a1d25fd # v8.3.0
+      - uses: kdeldycke/repomatic/.github/actions/publish-pypi@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
         with:
           artifact-name: ${{ github.event.repository.name }}-${{ matrix.short_sha }}
 
   release:
-    uses: kdeldycke/repomatic/.github/workflows/_release-engine.yaml@c9369ca3b456a1f3ec5a24c251de52473a1d25fd # v8.3.0
+    uses: kdeldycke/repomatic/.github/workflows/_release-engine.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
     needs:
       - build
       - build-gnome-extension
@@ -242,7 +245,7 @@ jobs:
           GH_TOKEN: ${{ secrets.REPOMATIC_PAT || github.token }}
           VERSION: ${{ steps.check.outputs.version }}
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.3.0'
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.4.0'
           pr-sync --template-file .github/pr-templates/update-package-spec.md
           --template-arg channel=Guix
           --template-arg version="${VERSION}"
@@ -332,7 +335,7 @@ jobs:
           GH_TOKEN: ${{ secrets.REPOMATIC_PAT || github.token }}
           VERSION: ${{ steps.check.outputs.version }}
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.3.0'
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.4.0'
           pr-sync --template-file .github/pr-templates/update-package-spec.md
           --template-arg channel=Nix
           --template-arg version="${VERSION}"

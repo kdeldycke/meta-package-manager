@@ -33,7 +33,7 @@ import subprocess
 import tomllib
 
 import pytest
-from click_extra import UsageError
+from click_extra import UsageError, unstyle
 from extra_platforms.pytest import skip_hermetic_build
 
 from .conftest import PROJECT_ROOT
@@ -163,12 +163,17 @@ def test_matrix_python_floor_matches_requires_python():
             check=True,
         )
     except subprocess.CalledProcessError as error:
-        # A fetch failure exits 1. A Click usage error, like a renamed option,
-        # means the pinned repomatic refuses this invocation: drift to fix, not a
-        # skip.
-        if error.returncode == UsageError.exit_code:
+        # A Click usage error, like a renamed option, means that the pinned
+        # repomatic refuses this invocation: drift to fix, not a skip. uv exits
+        # with the same code on its own errors, like a failed download or an
+        # unwritable tool directory. Only Click prints the usage line.
+        if error.returncode == UsageError.exit_code and re.search(
+            r"^Usage: repomatic\b", unstyle(error.stderr), re.MULTILINE
+        ):
             pytest.fail(f"repomatic refused the invocation:\n{error.stderr}")
-        pytest.skip(f"Could not run repomatic to read the matrix: {error}")
+        pytest.skip(
+            f"Could not run repomatic to read the matrix: {error}\n{error.stderr}"
+        )
     except (OSError, subprocess.SubprocessError) as error:
         pytest.skip(f"Could not run repomatic to read the matrix: {error}")
 

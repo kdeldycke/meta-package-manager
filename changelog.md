@@ -25,6 +25,7 @@
 - [mpm] End a timed-out command that `mpm` runs with `sudo` when it exits on `SIGTERM`, instead of leaving it running with its locks.
 - [mpm] Ask for the `sudo` password up front when `sudoers` waives it only for other commands, like on Omarchy, instead of failing each escalated command.
 - [mpm] Pass the test suite on hosts that lack `apt`, `cargo` or every `--xkcd` manager, or that `extra-platforms` does not recognize, like Omarchy.
+- [mpm] Pass the test suite when `uvx` cannot reach the package index to download `repomatic`.
 - [paru,pikaur,trizen,yay] Fix `mpm install` and `mpm search --exact`, which found no package that only the AUR provides.
 - [cpan] Report a module that `cpan` cannot find as not found instead of installed, so `mpm install` tries the next manager.
 - [mpm] Fix `restore`, which installed packages of managers that cannot enforce an active cooldown. To install them anyway, pass `--cooldown best-effort`.

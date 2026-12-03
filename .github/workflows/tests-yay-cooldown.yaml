@@ -39,6 +39,8 @@ jobs:
     timeout-minutes: 20
     container:
       image: archlinux:base-devel
+    permissions:
+      contents: read
     steps:
       - name: Update system and install tooling
         run: >

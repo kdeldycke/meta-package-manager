@@ -70,11 +70,11 @@ concurrency:
 # run from each channel?", which a cooldown makes unanswerable, since neither a
 # new release nor a dependency floor raised to a recent version can resolve
 # until the window elapses. Declared here rather than left to uv's default so
-# the opt-out reads as a decision. Safe to scope this wide: every job inherits
-# `permissions: {}`, takes no secrets, and only runs `--version` on a throwaway
-# runner. The distro-archive jobs (apk, macports, nix, choco) are unaffected
-# either way, their archives staging releases on their own. See AGENTS.md
-# § Cooldown on every install.
+# the opt-out reads as a decision. Safe to scope this wide: every job holds at
+# most `contents: read`, takes no secrets, and only runs `--version` on a
+# throwaway runner. The distro-archive jobs (apk, macports, nix, choco) are
+# unaffected either way, their archives staging releases on their own. See
+# AGENTS.md § Cooldown on every install.
 env:
   UV_EXCLUDE_NEWER: P0D
 
@@ -114,6 +114,8 @@ jobs:
     env:
       # Stamped into the signing key name and the built packages' metadata.
       PACKAGER: "Kevin Deldycke <kevin@deldycke.com>"
+    permissions:
+      contents: read
     steps:
       - name: Install build tooling
         run: apk add --no-cache alpine-sdk
@@ -235,6 +237,8 @@ jobs:
           - windows-11-arm
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Pack
@@ -371,6 +375,8 @@ jobs:
     continue-on-error: true
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # Fetched from Codeberg, where Guix development moved: Savannah answers
@@ -529,6 +535,8 @@ jobs:
           - macos-26
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
@@ -567,6 +575,8 @@ jobs:
       # Tumbleweed is a rolling release and publishes no immutable tag, so
       # `latest` is what OBS builds against and what this job must validate.
       image: opensuse/tumbleweed:latest # zizmor: ignore[unpinned-images]
+    permissions:
+      contents: read
     steps:
       - name: Refresh repositories
         # The opensuse/tumbleweed image ships a metadata cache that can name a
@@ -942,6 +952,8 @@ jobs:
             image: ubuntu:devel
     env:
       DEBIAN_FRONTEND: noninteractive
+    permissions:
+      contents: read
     steps:
       # git must land before the checkout, or the action falls back to the REST
       # tarball and build-source.py finds no tag to read the lockfile from.

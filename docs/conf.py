@@ -435,6 +435,9 @@ html_js_files = ["manager-index.js", "table-crosshair.js"]
 # ANSI lexer of a `{click:run}` block marks no output line `.go`.
 copybutton_prompt_text = r"\$ |>>> |\.\.\. |> "
 copybutton_prompt_is_regexp = True
+# Also copy the line after a trailing backslash, which continues the command. When
+# the docs indent that line with no prompt, the pattern above alone drops it.
+copybutton_line_continuation_character = "\\"
 
 # Opt into click_extra.sphinx's executable directives: the `click:tree` block of
 # docs/cli-parameters.md, the `click:config` and `click:run` blocks of

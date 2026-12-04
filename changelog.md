@@ -14,6 +14,7 @@
 - [mpm] Raise the `click-extra` floor to `10.4.0`, which adds the `⊘` skip state of the trail: below it, every batch command fails.
 - [mpm] Raise the `extra-platforms` floor to `15.0.0`, which recognizes Omarchy: below it, each command on Omarchy reports an unrecognized Linux distribution.
 - [mpm] Raise the docs floor of `myst-parser` to `5.2`, below which the docs build fails.
+- [mpm] Raise the docs floor of `sphinxcontrib-mermaid` to `2.1`, which fixes the zoom of the diagrams.
 - [mpm] Refresh the benchmark against `topgrade` `17.17.0`: 13 tools it drives get a row, and `pkg-tools` gets its `topgrade` support.
 - [mpm] Record `bootc`, `freebsd-update`, `pkgbase`, `syspatch` and `sysupgrade` as unsupported operating system updaters, and `lucidlink` and `tailscale` as self-updating applications.
 - [mpm] Record `omarchy` as unsupported: its package commands wrap `pacman` and `yay`, and `topgrade` drives its update.

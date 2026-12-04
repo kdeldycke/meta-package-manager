@@ -1158,7 +1158,7 @@ docs = [
     { name = "sphinx-design", marker = "python_full_version >= '3.14'", specifier = ">=0.8" },
     { name = "sphinx-sitemap", marker = "python_full_version >= '3.14'", specifier = ">=2.6" },
     { name = "sphinxcontrib-jquery", marker = "python_full_version >= '3.14'", specifier = ">=4" },
-    { name = "sphinxcontrib-mermaid", marker = "python_full_version >= '3.14'", specifier = ">=1.2.3" },
+    { name = "sphinxcontrib-mermaid", marker = "python_full_version >= '3.14'", specifier = ">=2.1" },
     { name = "sphinxext-opengraph", marker = "python_full_version >= '3.14'", specifier = ">=0.13" },
     { name = "tomlrt", marker = "python_full_version >= '3.14'", specifier = ">=2" },
 ]

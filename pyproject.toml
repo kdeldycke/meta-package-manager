@@ -483,8 +483,9 @@ docs = [
   # activates it too late to register jquery.js on its own); declare it so the
   # build never relies on it arriving only transitively via sphinx-datatables.
   "sphinxcontrib-jquery>=4",
-  # sphinxcontrib-mermaid 1.2.3 fixed mermaid_d3_zoom support, enabled in docs/conf.py.
-  "sphinxcontrib-mermaid>=1.2.3",
+  # sphinxcontrib-mermaid 2.1.0 fixes the d3 zoom that docs/conf.py turns on: in 2.0
+  # it fails on nested SVGs and conflicts with the fullscreen and lazy-render features.
+  "sphinxcontrib-mermaid>=2.1",
   # sphinxext-opengraph 0.13 stabilized OpenGraph metadata generation for Sphinx 8+.
   "sphinxext-opengraph>=0.13",
   # tomlrt round-trips the pyproject.toml edits of docs/docs_update.py, keeping

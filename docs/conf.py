@@ -439,10 +439,12 @@ sitemap_excludes = ["genindex/", "py-modindex/", "search/"]
 html_css_files = ["custom.css", "manager-index.css", "table-crosshair.css"]
 html_js_files = ["manager-index.js", "table-crosshair.js"]
 
-# Copy the commands of a shell-session block alone: `.gp` is the Pygments class
-# of the prompt, `.go` the one of the output lines. The default only skips line
-# numbers, so every `$ ` and every output line landed in the clipboard.
-copybutton_exclude = ".linenos, .gp, .go"
+# Copy the commands of a session block alone, without their prompt: `$ ` for a
+# shell, `>>> ` and `... ` for Python, and `> ` for PowerShell and for the
+# continuation line of a shell command. Pygments classes cannot select them: the
+# ANSI lexer of a `{click:run}` block marks no output line `.go`.
+copybutton_prompt_text = r"\$ |>>> |\.\.\. |> "
+copybutton_prompt_is_regexp = True
 
 # Opt into click_extra.sphinx's executable directives: the `click:tree` block of
 # docs/cli-parameters.md, the `click:config` and `click:run` blocks of

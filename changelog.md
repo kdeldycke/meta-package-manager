@@ -36,6 +36,7 @@
 - [emerge] Skip the orphan sweep of `cleanup --orphans` under an enforced cooldown, since it upgrades `@world` first.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
+- [mpm] Fix the copy button of the docs, which also copied the output of each `mpm` command.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

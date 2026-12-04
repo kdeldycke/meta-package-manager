@@ -467,7 +467,8 @@ docs = [
   # packageurl classes the API pages document, like `UsageError` and `PackageURL`:
   # below it each one logs a `forward_reference` warning, which fails the docs build.
   "sphinx-autodoc-typehints>=3.14",
-  # sphinx-copybutton 0.5.2 stabilized the code-block copy button.
+  # sphinx-copybutton 0.5.1 drops the `.gp` prompt spans of a block before the prompt
+  # pattern of docs/conf.py reads it, so the copy button also copies the output.
   "sphinx-copybutton>=0.5.2",
   # sphinx-datatables 1.0.0 is the first stable release; makes the binaries
   # catalog table searchable and sortable client-side (pulls sphinxcontrib-jquery).

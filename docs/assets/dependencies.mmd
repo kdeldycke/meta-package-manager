@@ -107,7 +107,7 @@ flowchart LR
         pytest_cov{{"`pytest-cov >=7`"}}
         pytest_xdist{{"`pytest-xdist >=3.7`"}}
         sphinx_datatables{{"`sphinx-datatables >=1`"}}
-        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=1.2.3`"}}
+        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=2.1`"}}
         sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=3.14`"}}
         sphinxcontrib_jquery{{"`sphinxcontrib-jquery >=4`"}}
         tomlrt{{"`tomlrt >=2`"}}
@@ -145,8 +145,8 @@ flowchart LR
         types_pyyaml{{"`types-pyyaml >=6.0.12.9`"}}
     end
 
-    meta_package_manager ==>|" >=10 "| click_extra
-    meta_package_manager ==>|" >=13.10 "| extra_platforms
+    meta_package_manager ==>|" >=10.4.0 "| click_extra
+    meta_package_manager ==>|" >=15 "| extra_platforms
     meta_package_manager ==>|" >=1 "| tomli_w
     sphinx --> pygments
     sphinx --> requests

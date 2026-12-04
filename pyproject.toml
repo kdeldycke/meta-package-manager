@@ -332,7 +332,7 @@ dependencies = [
   # click-extra 10.4 added the skipped outcome of OperationTrail, which
   # dispatch.py marks a cooldown or host skip with. Below it, every batch fails
   # on the missing skip_count.
-  "click-extra>=10.4.0",
+  "click-extra>=10.4",
   # extra-platforms 15.0.0 detects Omarchy. Below it, every mpm command on
   # Omarchy prints a report of an unrecognized Linux distribution.
   "extra-platforms>=15",

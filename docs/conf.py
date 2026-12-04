@@ -24,7 +24,6 @@ toml_config = tomllib.loads(toml_path.read_text(encoding="UTF-8"))
 # Redistribute pyproject.toml config to Sphinx.
 project_id = toml_config["project"]["name"]
 version = release = toml_config["project"]["version"]
-url = toml_config["project"]["urls"]["Homepage"]
 author = ", ".join(author["name"] for author in toml_config["project"]["authors"])
 
 # Canonical origin of the published site, read from the one place that declares

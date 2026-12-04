@@ -205,24 +205,13 @@ suppress_warnings = [
 ]
 
 # `sphinx_autodoc_typehints` renders every annotation as a cross-reference, using
-# the name exactly as the source spells it. The entries below are unresolvable
-# by construction rather than by mistake, so they are listed here instead of
-# being chased through the annotations that emit them. Each reports as
-# `<unknown>:1`, carrying no source location, which is the tell that autodoc
-# rather than a docstring produced it.
+# the name exactly as the source spells it. The entry below is unresolvable by
+# construction rather than by mistake. It reports as `<unknown>:1`, carrying no
+# source location, which is the tell that autodoc rather than a docstring
+# produced it.
 nitpick_ignore = [
-    # `TYPE_CHECKING`-only aliases of labels.py: they exist for mypy and have no
-    # runtime object for autodoc to document.
-    ("py:class", "TLabelGroup"),
-    ("py:class", "TLabelRules"),
-    # Annotated bare, so the extra-platforms inventory cannot match them. The
-    # qualified spelling resolves and is what every docstring here now uses.
-    ("py:class", "Group"),
-    ("py:class", "Platform"),
-    # Same bare-annotation case, for a class click-extra does publish.
-    ("py:class", "VersionScreen"),
-    # Neither library publishes an objects.inv, so there is nothing to link to.
-    ("py:class", "packageurl.PackageURL"),
+    # The SPDX document type that meta_package_manager/sbom/spdx.py annotates.
+    # spdx-tools publishes no objects.inv, so there is nothing to link to.
     ("py:class", "spdx_tools.spdx.model.document.Document"),
 ]
 

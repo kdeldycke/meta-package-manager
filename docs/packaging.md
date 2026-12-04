@@ -302,6 +302,10 @@ $ dput ppa:kdeldycke/mpm ../meta-package-manager_8.3.0ppa1~noble1_source.changes
 
 The `~{series}` suffixes sort in release order, the Ubuntu codenames happening to be alphabetical, so a machine upgrading from one series to the next picks the newer build up on its own. The targets are `noble`, `resolute` and `stonking`. `questing` reached its end of life in July 2026, and `jammy` is left out because its `python3` is `3.10`, below the floor of `mpm`.
 
+```{todo}
+Move the `stonking` cells of the `ppa` and `ppa-source` jobs of [`tests-install.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/tests-install.yaml) from `ubuntu:devel` to the release image of `stonking`: `ubuntu:devel` now runs `tenacious`, which the PPA does not serve. Then decide whether `tenacious` becomes a target. A `tenacious` cell of the `ppa` job can only pass after the PPA publishes a `tenacious` build.
+```
+
 ```{note}
 Each release is uploaded by hand, once per series, so the PPA can trail the newest version by a few days: `mpm`'s own supply-chain cooldown refuses a release younger than a week, which is what the assembly step resolves against. [`apt`](managers/apt.md) is itself one of the managers `mpm` drives.
 ```

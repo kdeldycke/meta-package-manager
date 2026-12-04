@@ -1,9 +1,11 @@
 # Changelog
 
-## [`8.4.0.dev0` (unreleased)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...main)
+## [`8.4.1.dev0` (unreleased)](https://github.com/kdeldycke/meta-package-manager/compare/v8.4.0...main)
 
 > [!WARNING]
 > This version is **not released yet** and is under active development.
+
+## [`8.4.0` (2026-12-04)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 
 - [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.

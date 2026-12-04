@@ -10,6 +10,11 @@ from extra_platforms import is_github_ci
 
 from meta_package_manager._docs import changelog_releases
 
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from docutils.parsers.rst.states import Inliner
+    from sphinx.application import Sphinx
+
 project_path = Path(__file__).parent.parent.resolve()
 
 # Fetch general information about the project from pyproject.toml.
@@ -464,7 +469,15 @@ click_extra_manpages = [
 manpages_url = "/man/{page}.{section}.html"
 
 
-def mpm_release_role(name, rawtext, text, lineno, inliner, options=None, content=None):
+def mpm_release_role(
+    name: str,
+    rawtext: str,
+    text: str,
+    lineno: int,
+    inliner: Inliner,
+    options: dict[str, object] | None = None,
+    content: list[str] | None = None,
+) -> tuple[list[nodes.Node], list[nodes.system_message]]:
     """Render a version as a link to its changelog release, followed by its date.
 
     `{mpm-release}`8.0.0`` becomes the linked code span `8.0.0` trailed by
@@ -490,7 +503,7 @@ def mpm_release_role(name, rawtext, text, lineno, inliner, options=None, content
     return [reference, nodes.Text(f" ({release_date})")], []
 
 
-def prune_build_artifacts(app, exception):
+def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
     """Delete what Sphinx leaves in the output tree that is not content.
 
     `.buildinfo` records the configuration hash an incremental build compares
@@ -524,6 +537,11 @@ def prune_build_artifacts(app, exception):
         sources.rmdir()
 
 
-def setup(app):
+def setup(app: Sphinx) -> None:
+    """Sphinx extension entry point.
+
+    Registers the `mpm-release` role, and removes what the build leaves in the
+    output tree that is not content, with `prune_build_artifacts`.
+    """
     app.add_role("mpm-release", mpm_release_role)
     app.connect("build-finished", prune_build_artifacts)

@@ -2660,6 +2660,15 @@ def test_unsupported_page_matches_benchmark():
         "docs/unsupported.md must use ☠️ or ❌"
     )
 
+    # GitHub slugs a title with its glyphs, so each verdict title carries the
+    # anchor of the site in an `<a name>` line right above it: see
+    # tests/test_docs_anchors.py.
+    companions = re.findall(r'^<a name="([^"]+)"></a>\n\n## ', page, re.MULTILINE)
+    assert companions == anchors, (
+        "each verdict title of docs/unsupported.md needs an "
+        '`<a name="{anchor}"></a>` line and a blank line right above it'
+    )
+
 
 def test_unsupported_verdicts_cite_a_release():
     """Check every verdict of `docs/unsupported.md` closes on its release.
@@ -2740,6 +2749,8 @@ def test_unsupported_verdicts_cite_a_release():
     )
     for stamp in stamps:
         trailing = page[stamp.end() :].lstrip("\n")
+        # The anchor companion of the next title sits between the two.
+        trailing = re.sub(r'^<a name="[^"]+"></a>\n\n', "", trailing)
         follower = trailing.splitlines()[0] if trailing else ""
         assert trailing.startswith("## ") or not trailing, (
             f"the {stamp[0]!r} line must close its section, but {follower!r} follows it"

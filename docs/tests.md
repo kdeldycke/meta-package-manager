@@ -34,6 +34,7 @@
    tests.test_cooldown
    tests.test_dispatch
    tests.test_docs
+   tests.test_docs_anchors
    tests.test_docstring_corpus
    tests.test_doctor
    tests.test_execution

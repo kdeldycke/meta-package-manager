@@ -27,11 +27,15 @@ One section per tool, except where several share a verdict word for word: those 
 None of these verdicts are permanent. Each section closes on the `mpm` release that first published its verdict, so an old one rests on an older reading of the tool. If a tool here looks misjudged, make the case in a [new manager request](https://github.com/kdeldycke/meta-package-manager/issues/new?template=new-package-manager.yml) and the entry will be reassessed.
 ```
 
+<a name="app-man"></a>
+
 ## [`app-man`](https://github.com/ivan-hc/AppMan) ❌ 🛟
 
 The same AppImage manager as [`am`](managers/am.md), which `mpm` wraps, under a second name. Its repository carries no implementation at all, only a stub that replaces its own contents with AM's and re-executes it: "*Since version 5, "AppMan" and "AM" have been meged to share the same code*". The script then reads the path it was invoked through to decide whether to install system-wide or under the user's home, which is the entire difference between the two. Wrapping it would also double-count, since `am -fi` already lists AppMan's applications in a table of their own.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="apt-rpm"></a>
 
 ## [`apt-rpm`](https://web.archive.org/web/20071230212545/http://apt-rpm.org/) ☠️
 
@@ -41,17 +45,23 @@ Wikipedia: [APT-RPM](https://en.wikipedia.org/wiki/APT-RPM).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="ares-install"></a>
+
 ## [`ares-install`](https://github.com/webos-tools/cli) ❌
 
 The app installer of LG's webOS command line, `@webos-tools/cli`, also shipped by [webosbrew/ares-cli-rs](https://github.com/webosbrew/ares-cli-rs), a Rust rewrite of `@webosose/ares-cli`. It lists, installs and removes apps, but on a webOS device rather than on the machine: each call opens an SSH session to a device from its list, picked with `--device`. That is the [`fdroidcl`](#fdroidcl) verdict, with a TV in place of a phone. It reaches no registry either, as it installs an `.ipk` file the user already has. The store that runs on the TV itself is declined as [`webos-homebrew-channel`](#webos-homebrew-channel).
 
 Declined in {mpm-release}`8.3.1`.
 
+<a name="auto-cpufreq"></a>
+
 ## [`auto-cpufreq`](https://github.com/AdnanHodzic/auto-cpufreq) ❌ 🛟
 
 A CPU speed and power optimizer for Linux, running as a daemon that switches governors and turbo boost according to load and battery state. `topgrade` updates it in place, which is what puts it in the benchmark, but it installs nothing and owns nothing installable: what it manages is a kernel tuning policy, which has no name, no version and no catalog to draw from.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="autopackage"></a>
 
 ## [`autopackage`](https://web.archive.org/web/20090215003815/http://autopackage.org/) ☠️
 
@@ -61,6 +71,8 @@ Wikipedia: [Autopackage](https://en.wikipedia.org/wiki/Autopackage).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="basher"></a>
+
 ## [`basher`](https://github.com/basherpm/basher) ❌
 
 Package manager for shell scripts, and on the verbs alone the most complete candidate on this page: `list`, `outdated`, `upgrade`, `install` and `uninstall` are all native, so even the staleness read would have needed no synthesis.
@@ -69,11 +81,15 @@ It reports no version by any route, which is what settles it. None of the eleven
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="bootc"></a>
+
 ## [`bootc`](https://bootc.dev) ❌ 🛟
 
 Updates an operating system that boots from a container image, which its repository sums up as "*Boot and upgrade via container images*". That is the [`macos`](#macos) verdict: an operating system updater is outside the domain of `mpm`. Its verbs act on the whole image, like `upgrade`, `switch`, `rollback` and `status`, and no verb manages a package inside it. `topgrade` runs `bootc upgrade` on any Linux host where the binary is present and `bootc = true` is set under `[linux]` ([`linux.rs`](https://github.com/topgrade-rs/topgrade/blob/v17.17.0/src/steps/os/linux.rs#L29-L39)).
 
 Declined in {mpm-release}`8.4.0`.
+
+<a name="bpm"></a>
 
 ## [`bpm`](https://github.com/bpm-rocks/bpm) ☠️
 
@@ -81,11 +97,15 @@ Bash package manager, abandoned: 28 commits in all and nothing since 2021-07-25.
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="canopy"></a>
+
 ## [`canopy`](https://docs.enthought.com/canopy/) ☠️
 
 Enthought's scientific Python distribution and the package manager inside it. Its newest release note is "Release notes for Canopy 2.1.9 (23 April 2018)", and the documentation index publishes nothing past that `2.1` line. Eight years without a release is well past the silence the stability policy reads as abandonment.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="certbot"></a>
 
 ## [`certbot`](https://certbot.eff.org) ❌ 🛟
 
@@ -95,6 +115,8 @@ Wikipedia: [Certbot](https://en.wikipedia.org/wiki/Certbot).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="cinnamon-spices"></a>
+
 ## [`cinnamon-spices`](https://cinnamon-spices.linuxmint.com) ❌ 🛟
 
 What [`topgrade`](managers/topgrade.md) drives here is `cinnamon-spice-updater --update-all`, and that script's own `argparse` block is the whole surface: `--update-all`, `--update <spice-type>`, `--list-simple <spice-type>` and `--list-json <spice-type>`, where a spice-type is one of `applet`, `desklet`, `extension` or `theme`.
@@ -102,6 +124,8 @@ What [`topgrade`](managers/topgrade.md) drives here is `cinnamon-spice-updater -
 Nothing there is a package operation. There is no install and no removal, both of which happen in Cinnamon's own settings UI. The two listings are not an inventory either: `--list-simple` is documented as a "*Simple list of UUIDs (or theme names) with available updates*" and both call `get_updates_of_type`, so they report what is *stale* rather than what is present, which leaves `mpm` no way to enumerate the machine. And the one mutating option takes a *type*, never a spice, so no individual applet can be updated by name. No `--version` is declared either, which disqualifies it a second time over. The [`zr`](#zr) reading.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="container-runtimes"></a>
 
 ## Container runtimes ❌ 🛟
 
@@ -112,6 +136,8 @@ Manage containers and the systems running inside them, not packages. An image is
 Wikipedia: [Docker](https://en.wikipedia.org/wiki/Docker_(software)), [Podman](https://en.wikipedia.org/wiki/Podman), [Distrobox](https://en.wikipedia.org/wiki/Distrobox) and [Waydroid](https://en.wikipedia.org/wiki/Waydroid).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="cross-manager-aliases"></a>
 
 ## Cross-manager aliases ❌
 
@@ -128,6 +154,8 @@ Wikipedia: [OneGet](https://en.wikipedia.org/wiki/OneGet).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="cydia"></a>
+
 ## [`cydia`](https://cydia.saurik.com) ☠️
 
 Package front-end for jailbroken iOS, described by Wikipedia as "a graphical user interface of APT for iOS". Its last release is `1.1.36` from 2020-06-24 and its store closed on 2018-12-16. Dormancy is not the only objection: the APT it drives runs on a phone rather than on the host, which is the scope that declined [`fdroidcl`](#fdroidcl).
@@ -135,6 +163,8 @@ Package front-end for jailbroken iOS, described by Wikipedia as "a graphical use
 Wikipedia: [Cydia](https://en.wikipedia.org/wiki/Cydia).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="data-feed-refreshers"></a>
 
 ## Data feed refreshers ❌ 🛟
 
@@ -148,6 +178,8 @@ Wikipedia: [Pi-hole](https://en.wikipedia.org/wiki/Pi-hole) and [TLDR Pages](htt
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="declarative-package-set-managers"></a>
+
 ## Declarative package-set managers ❌
 
 [`decman`](https://github.com/kiviktnm/decman) and [`metapac`](https://github.com/ripytide/metapac).
@@ -159,11 +191,15 @@ The package set is a file, so there is no per-package verb: every run reconciles
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="declaro"></a>
+
 ## [`declaro`](https://github.com/mantinhas/declaro) ❌
 
 Snapshots one already-installed manager at a time into an editable package list. No unique registry, no license, and its own multi-manager request has sat unaddressed since December 2025 ([mantinhas/declaro#31](https://github.com/mantinhas/declaro/issues/31)).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="dotfiles-and-repository-syncers"></a>
 
 ## Dotfiles and repository syncers ❌ 🛟
 
@@ -175,17 +211,23 @@ Wikipedia: [Git](https://en.wikipedia.org/wiki/Git).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="dpp"></a>
+
 ## [`dpp`](https://github.com/Shougo/dpp.vim) ❌
 
 Vim and Neovim plugin manager, the live successor to [`dein`](#retired-plugin-managers), but drivable only from inside the editor: its work happens in a Deno process ([denops.vim](https://github.com/vim-denops/denops.vim)) that Vim starts, and it documents no headless entry point. It reports no version and ships no binary of its own either, so it fails the same two requirements `dein` does, with nothing left to key the manager on.
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="easy-install"></a>
+
 ## [`easy-install`](https://setuptools.pypa.io/en/latest/deprecated/easy_install.html) ☠️
 
 The package installer of setuptools, run as `easy_install`. setuptools removed the command in `80.0.0`, whose [changelog](https://github.com/pypa/setuptools/blob/3895f9829fc0e51882981773a823a658eb1d1636/NEWS.rst#L376) reads "*Removed support for the easy_install command including the sandbox module.*" Python packages stay reachable through [`pip`](managers/pip.md), [`pipx`](managers/pipx.md) and [`uv`](managers/uv.md).
 
 Declined in {mpm-release}`8.3.0`.
+
+<a name="entropy"></a>
 
 ## [`entropy`](https://github.com/Sabayon/entropy) ☠️
 
@@ -195,6 +237,8 @@ Wikipedia: [Entropy (package manager)](https://en.wikipedia.org/wiki/Entropy_(pa
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="fdroidcl"></a>
+
 ## [`fdroidcl`](https://github.com/mvdan/fdroidcl) ❌
 
 Everything but the target reads like a candidate. The F-Droid repository is a real registry nothing else in the pool reaches, `fdroidcl version` answers `v0.8.1`, and `update`, `search`, `scan`, `install` and `uninstall` are all native. Scope is the whole of the objection, and it is [`helm`](#helm)'s objection pointed at a different remote.
@@ -202,6 +246,8 @@ Everything but the target reads like a candidate. The F-Droid repository is a re
 fdroidcl installs nothing onto the machine: it drives another computer's package manager over adb. `scan` shells out to `pm list packages` on each connected device, and `install` pushes an APK to one. The two do not even agree on their target. `scan` iterates over every device plugged in, while `install` calls `oneDevice()` and fails unless `ANDROID_SERIAL` or a single connection settles which one. So the inventory describes a set of guest machines, changes with what is attached, and is empty where nothing is, none of which the system scope every `mpm` manager holds to can express. The line is not that attached hardware is out of bounds, since [`fwupd`](managers/fwupd.md) is wrapped and treats each updatable device as a package: its firmware belongs to this machine's own stack, where an Android phone is a separate computer running its own operating system and its own package manager.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="fish-plug"></a>
 
 ## [`fish-plug`](https://github.com/kidonng/plug.fish) ❌ 🛟
 
@@ -211,11 +257,15 @@ It reports no version either, by any route: upstream publishes zero tags and zer
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="fpm"></a>
+
 ## [`fpm`](https://github.com/jordansissel/fpm) ❌
 
 Builds packages instead of managing them, which leaves nothing for `mpm` to address. It converts a directory, a gem or a Python distribution into a `.deb`, an `.rpm` or a `.pkg` for some other manager to install, so it owns no inventory, installs nothing on its own and removes nothing. The managers that consume what it produces are wrapped already. Alive and busy, pushed 2026-08-26.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="freebsd-update"></a>
 
 ## [`freebsd-update`](https://man.freebsd.org/cgi/man.cgi?query=freebsd-update&sektion=8) ❌ 🛟
 
@@ -223,11 +273,15 @@ FreeBSD's binary updater for the base system of a host installed from distributi
 
 Declined in {mpm-release}`8.4.0`.
 
+<a name="fresh"></a>
+
 ## [`fresh`](https://freshshell.com) ❌
 
 Describes itself as "*Bundler for your dot files*": it sources shell configuration (aliases, functions, snippets) out of other people's Git repositories and splices it into the user's own config, then symlinks the result. That is the verdict [`chezmoi`](#dotfiles-and-repository-syncers) and its peers already carry, and it earns a section of its own only because `topgrade` does not reach it, so it cannot sit under a title promising that fallback. Its `search` queries a community wiki rather than a registry, nothing it tracks carries a version of its own, and what it manages is the user's content, outside the system scope every `mpm` manager holds to.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="gearlever"></a>
 
 ## [`gearlever`](https://gearlever.mijorus.it) ❌ 🛟
 
@@ -237,11 +291,15 @@ None of that is reachable, because nothing reports Gear Lever's own version. Its
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="go-global-update"></a>
+
 ## [`go-global-update`](https://github.com/Gelio/go-global-update) ❌ 🛟
 
 Updates the binaries `go install` put on the machine, and that is the whole of it. A bare run upgrades every one, naming binaries upgrades those, and `--dry-run` simulates the same thing; there is no listing, no install and no removal anywhere in its surface. That leaves an upgrade as its only honest operation, which is the [`zr`](#zr) reading, and [`topgrade`](managers/topgrade.md) already reaches it inside the same `Go` step that runs [`gup`](managers/gup.md). Every binary it touches is one `gup` lists, reports stale, removes and upgrades one at a time, so wrapping it would add a second route to a subset of what `gup` already does. Alive but slowing, last pushed 2024-09-13.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="gofish"></a>
 
 ## [`gofish`](https://github.com/fishworks/gofish) ☠️
 
@@ -249,17 +307,23 @@ Cross-platform package manager modelled on Homebrew, down to a registry of its o
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="gopm"></a>
+
 ## [`gopm`](https://github.com/gpmgo/gopm) ☠️
 
 Go package manager and build tool, archived on GitHub with a last push of 2019-07-29. Go modules absorbed the job, and the toolchain that resolves them is wrapped as [`go`](managers/go.md).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="helix"></a>
+
 ## [`helix`](https://helix-editor.com) ❌ 🛟
 
 Editor whose whole package-adjacent surface is one flag, `-g, --grammar {fetch|build}`, and it takes no package argument: both modes act on every tree-sitter grammar listed in `languages.toml` at once, so there is no install, remove or upgrade of a single grammar to declare. Nothing reports an inventory either. `hx --health languages` prints a capability matrix over the languages helix ships configuration for, three hundred rows of ✓ and ✘ across the language server, debug adapter, formatter, highlight, textobject and indent columns, truncated to the terminal width and carrying no version anywhere; it answers what helix knows about rather than what the host holds. The grammars are not a registry of helix's own, each being a git repository pinned by revision in that same configuration file. That leaves an all-or-nothing refresh as the only real operation, which is exactly what [`topgrade`](managers/topgrade.md) already runs, so `mpm --topgrade upgrade --all` reaches it without `mpm` learning the editor. The [`zr`](#zr) reading. Checked against helix `25.07.1`.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="helm"></a>
 
 ## [`helm`](https://helm.sh) ❌ 🛟
 
@@ -273,6 +337,8 @@ Wikipedia: [Helm (package manager)](https://en.wikipedia.org/wiki/Helm_(package_
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="hok"></a>
+
 ## [`hok`](https://github.com/chawyehsu/hok) ❌
 
 Rust reimplementation of Scoop, working on the same buckets and `~/scoop` tree as [`scoop`](managers/scoop.md) and [`sfsu`](managers/sfsu.md). Its listing disqualifies it. `hok list` predates the `scoop-install.json` and `scoop-manifest.json` names that Scoop `0.6.0` writes, and `0.6.0` is the floor `mpm` requires, so every app Scoop installed or updated since then silently drops out. On a Windows 11 arm64 host it listed 2 of 5 apps and exited `0`, and a copy of the missing app's metadata under the old names brought it back. No upstream issue tracks the rename yet.
@@ -281,11 +347,15 @@ Its mutating verbs are no fallback: the author's own checklist in [chawyehsu/hok
 
 Declined in {mpm-release}`8.1.0`.
 
+<a name="install-release"></a>
+
 ## [`install-release`](https://github.com/Rishang/install-release) ❌ 🛟
 
 Installer of single-binary tools from GitHub and GitLab releases, reporting no version of its own, which is the requirement {attr}`~meta_package_manager.manager.PackageManager.fresh` enforces: without one the manager is never considered available. Both executables it ships, `ir` and `install-release`, reject `--version`, `-V`, `-v` and a `version` subcommand alike, all four checked against `0.8.4`, and no request for one has ever been filed upstream. The companion-binary route that rescued [`raco`](managers/raco.md) does not apply either, the two executables being one entry point under two names rather than a versioned sibling. Otherwise well shaped, which is worth recording: `ls`, `get`, `rm`, `upgrade` and `hold` would have mapped cleanly. The [`zgenom`](#zgenom) verdict. Its own scope is narrower than its help suggests, too: every invocation on macOS answers "*Package installation is only supported on Linux*" and lists nothing, where the help advertises "*Linux/MacOS*".
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="jetbrains-ide-plugins"></a>
 
 ## JetBrains IDE plugins ❌ 🛟
 
@@ -297,17 +367,23 @@ Wikipedia: [Android Studio](https://en.wikipedia.org/wiki/Android_Studio), [CLio
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="jetbrains-toolbox"></a>
+
 ## [`jetbrains-toolbox`](https://www.jetbrains.com/toolbox-app/) ❌ 🛟
 
 JetBrains' IDE installer ships no command-line interface at all: it is a tray application, and the only way to drive it non-interactively is the third-party [`jetbrains-toolbox-updater`](https://github.com/GideonBear/jetbrains-toolbox-updater) crate that pokes at its installation directory. That crate is what [`topgrade`](managers/topgrade.md) depends on, `jetbrains-toolbox-updater = "6.0.0"` in its `Cargo.toml`, which is where this row's lifebuoy comes from. Nothing to execute, nothing to list, no version to report.
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="jetpack"></a>
+
 ## [`jetpack`](https://github.com/3ofcoins/jetpack) ☠️ 🛟
 
 FreeBSD jail runtime, a self-described prototype with no commit since 2018-10-25. Not a package manager to begin with.
 
 Declined in {mpm-release}`7.6.0`.
+
+<a name="kakoune"></a>
 
 ## [`kakoune`](https://kakoune.org) ❌ 🛟
 
@@ -317,6 +393,8 @@ Wikipedia: [Kakoune](https://en.wikipedia.org/wiki/Kakoune).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="macos"></a>
+
 ## [`macos`](https://www.apple.com/macos/) ❌ 🛟
 
 Apple's `softwareupdate(8)` updates the operating system rather than managing packages, putting it outside `mpm`'s domain along with every other system updater a competitor happens to drive. Nothing about it is inventoriable either: `--list` reports the updates *pending* for the machine, `--history` is a log of those applied through the tool and prints its header alone on a current host, and no verb lists installed components, searches a catalog or removes anything. A macOS update cannot be uninstalled.
@@ -325,6 +403,8 @@ Wikipedia: [macOS](https://en.wikipedia.org/wiki/MacOS).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="mash"></a>
+
 ## [`mash`](https://mash.pkgx.sh) ❌
 
 Runs scripts instead of installing them, which is [`pkgx`](#pkgx)'s verdict one layer up. mash is a 107-line Bash script over pkgx, and `mash <scriptname> [args...]` is the whole usage its own `--help` prints. The source carries no `install`, `remove`, `list`, `search` or `update` branch: naming a script fetches it from `pkgxdev.github.io/mash/<scriptname>`, marks it executable and runs it. What lands on disk is an ETag-validated HTTP cache under the OS cache directory, revalidated on every run, so nothing accumulates and nothing enumerates it. The catalog behind those names is real, trawled from GitHub into a website, and no verb reaches it.
@@ -332,6 +412,8 @@ Runs scripts instead of installing them, which is [`pkgx`](#pkgx)'s verdict one 
 The version probe is not what fails, and the way it reads is worth naming: the script on `main` answers `mash 0.0.0-dev`, while the release workflow substitutes the tag before publishing. Checked against the released `0.4.0`, which answers with its own version.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="microsoft-bulk-updaters"></a>
 
 ## Microsoft bulk updaters ❌ 🛟
 
@@ -343,11 +425,15 @@ Wikipedia: [Microsoft 365](https://en.wikipedia.org/wiki/Microsoft_365) and [Mic
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="myrlyn"></a>
+
 ## [`myrlyn`](https://github.com/shundhammer/myrlyn) ❌
 
 openSUSE's graphical package manager, for selecting packages and patterns to install, update and remove. It is a Qt application and nothing else: `myrlyn --help` answers `FATAL: Could not connect to the display` and exits, so it accepts no argument without an X or Wayland session, and offers no operation to drive headlessly. What it installs are libzypp packages, which [`zypper`](managers/zypper.md) already reaches.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="ninite"></a>
 
 ## [`ninite`](https://ninite.com) ❌
 
@@ -356,6 +442,8 @@ Installs from a real catalog of Windows applications, so the packages are there,
 Wikipedia: [Ninite](https://en.wikipedia.org/wiki/Ninite).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="nix-configuration-front-ends"></a>
 
 ## Nix configuration front-ends ❌ 🛟
 
@@ -368,6 +456,8 @@ Every package either one reaches comes from nixpkgs, the registry [`nix`](manage
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="omarchy"></a>
+
 ## [`omarchy`](https://omarchy.org) ❌ 🛟
 
 An Arch Linux-based distribution whose package commands reach nothing that [`pacman`](managers/pacman.md) and [`yay`](managers/yay.md) do not reach already: `omarchy pkg add` runs `pacman -S`, `omarchy pkg aur add` runs `yay -S` and `omarchy pkg remove` runs `pacman -Rns` ([`bin/`](https://github.com/omacom/omarchy/tree/9ec99e7cf242257cd198cac4bc0f0a96118ecec4/bin)).
@@ -378,6 +468,8 @@ Wikipedia: [Omarchy](https://en.wikipedia.org/wiki/Omarchy).
 
 Declined in {mpm-release}`8.4.0`.
 
+<a name="opencsw"></a>
+
 ## [`opencsw`](https://www.opencsw.org) ☠️
 
 Community collection of Solaris packages in SysV format. Its own front page has announced nothing since 2022-02-15, "Unbound version 1.15.0 has been pushed to unstable", which is four years of silence on a catalogue whose whole value is how current it is.
@@ -385,6 +477,8 @@ Community collection of Solaris packages in SysV format. Its own front page has 
 Wikipedia: [OpenCSW](https://en.wikipedia.org/wiki/OpenCSW).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="openpkg"></a>
 
 ## [`openpkg`](https://web.archive.org/web/20100121142959/http://www.openpkg.org/) ☠️
 
@@ -394,6 +488,8 @@ Wikipedia: [OpenPKG](https://en.wikipedia.org/wiki/OpenPKG).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="opi"></a>
+
 ## [`opi`](https://github.com/openSUSE/opi) ❌
 
 openSUSE Package Installer, searching the Open Build Service and Packman for packages the configured repositories do not carry, then adding the repository it found one in and handing the install to zypper. The reach is real; the surface driving it is not. Its whole command line is `opi [-h] [-V] [-n] [-P] [-m] [-v] [query ...]`, with no listing, no removal and no upgrade, so install is the only operation on offer.
@@ -402,11 +498,15 @@ It cannot report whether that install happened. `opi -n` exits `0` when it insta
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="osc"></a>
+
 ## [`osc`](https://github.com/openSUSE/osc) ❌
 
 The openSUSE Commander, a command-line client for the Open Build Service. It installs nothing on the machine it runs on: its verbs are `checkout`, `build`, `buildconfig`, `buildinfo`, `buildlog` and `submitrequest`, which fetch a package's sources, compile them in a chroot and submit the result upstream, and it carries no `install` command at all. The build service behind it is a registry, but reaching a package there means building it, which is a contributor's workflow rather than a package operation.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="pacdef"></a>
 
 ## [`pacdef`](https://github.com/steven-omaha/pacdef) ☠️ 🛟
 
@@ -414,11 +514,15 @@ Arch meta package manager, archived on 2025-08-05, its README pointing to [`meta
 
 Declined in {mpm-release}`7.6.0`.
 
+<a name="package-control"></a>
+
 ## [`package-control`](https://packagecontrol.io) ❌
 
 Sublime Text's package manager, thoroughly alive and backed by a registry of its own at packagecontrol.io. It is drivable only from inside the editor, though: its readme documents installation as three steps through the `Command Palette`, and no command-line entry point exists to list, install or remove anything with nobody at the keyboard. That is the test [`pckr-nvim`](#pckr-nvim) and [`dpp`](#dpp) fail too. Contrast [`micro`](managers/micro.md), an editor `mpm` does wrap, whose plugin flag is handled before its screen is ever initialised and so prints and exits.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="paq"></a>
 
 ## [`paq`](https://github.com/savq/paq-nvim) ❌ 🛟
 
@@ -426,11 +530,15 @@ Neovim plugin manager clearing both tests its peers failed: installation has a d
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="pathogen"></a>
+
 ## [`pathogen`](https://github.com/tpope/vim-pathogen) ☠️
 
 Vim plugin manager with no commit since 2022-08-24. Its whole job, splicing plugin directories into `runtimepath`, became a Vim 8 and Neovim built-in, which is what [`vim-pack`](managers/vim-pack.md) wraps.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="pbi"></a>
 
 ## [`pbi`](https://github.com/trueos/trueos) ☠️
 
@@ -440,11 +548,15 @@ Wikipedia: [TrueOS](https://en.wikipedia.org/wiki/TrueOS).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="pckr-nvim"></a>
+
 ## [`pckr-nvim`](https://github.com/lewis6991/pckr.nvim) ❌
 
 Successor to [`packer-nvim`](#retired-plugin-managers) and actively developed, but drivable only from inside Neovim, and less so than its predecessor was. packer.nvim documented a headless recipe, `nvim --headless -c 'autocmd User PackerComplete quitall' -c 'PackerSync'`, which closed on the completion event named in it; the rewrite emits no autocommand at all, so an unattended run has nothing to wait on, and its `pckr/cli.lua` is the `:Pckr` Ex-command dispatcher rather than the shell entry point the name suggests. Removal blocks on an `OK to remove? [y/N]` prompt in `pckr/display.lua`. Its lockfile is opt-in, written only by the `:Pckr lock` action, and is a Lua table keyed by remote URL, so it is neither guaranteed to exist nor readable without an evaluator the way [`lazy`](managers/lazy.md)'s JSON one is. A request for a synchronous entry point was closed with a redirect to `config` and dependencies ([lewis6991/pckr.nvim#12](https://github.com/lewis6991/pckr.nvim/issues/12)).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="pip-upgrade-wrappers"></a>
 
 ## `pip` upgrade wrappers ❌ 🛟
 
@@ -457,11 +569,15 @@ A convenience layer over [`pip`](managers/pip.md), which `mpm` wraps directly. E
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="pisi"></a>
+
 ## [`pisi`](https://github.com/pisilinux/pisi) ☠️
 
 Pardus' package manager, left behind by the distribution that created it: "Pardus used to use Pisi, but migrated to APT in 2013". The PisiLinux fork carrying it on was last pushed 2022-03-28, past the silence the stability policy reads as abandonment. Its living descendant is Solus' [`eopkg`](managers/eopkg.md), which `mpm` wraps.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="pkgbase"></a>
 
 ## [`pkgbase`](https://github.com/vermaden/pkgbase) ❌
 
@@ -469,11 +585,15 @@ FreeBSD release upgrader, which its [readme](https://github.com/vermaden/pkgbase
 
 Declined in {mpm-release}`8.4.0`.
 
+<a name="pkgfile"></a>
+
 ## [`pkgfile`](https://github.com/falconindy/pkgfile) ❌ 🛟
 
 Answers which package owns a given file by searching the `.files` metadata `repo-add` publishes on [`pacman`](managers/pacman.md) mirrors, scoped to the repositories enabled in `/etc/pacman.conf`. Its [man page](https://man.archlinux.org/man/extra/pkgfile/pkgfile.1.en) documents exactly three operations, `--search`, `--list` and `--update`, none of which installs, removes or reports locally-installed packages. `--update` only refreshes the cached index, and that index is pacman's own repository metadata rather than a registry of its own. The bundled `command-not-found` hook can offer to install a match, but delegates to `sudo pacman -S`.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="pkgx"></a>
 
 ## [`pkgx`](https://pkgx.sh) ❌
 
@@ -483,11 +603,15 @@ Runs programs instead of installing them, which leaves nothing to declare. Every
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="plug"></a>
+
 ## [`plug`](https://github.com/junegunn/vim-plug) ❌ 🛟
 
 Vim and Neovim plugin manager, drivable unattended unlike [`dein`](#retired-plugin-managers) and [`dpp`](#dpp): `PlugInstall` runs under `--headless` and exits cleanly. It reports no version, though, and by design. It ships as a single file the documented install fetches from `master`, so no release tag ever reaches the copy on disk, and it records no manifest either: the plugin list lives in the user's own config. The request for a version command was closed on the maintainer's ["it doesn't have a version number in it, so it's not currently possible"](https://github.com/junegunn/vim-plug/issues/1266#issuecomment-1983679360).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="post-upgrade-housekeeping"></a>
 
 ## Post-upgrade housekeeping ❌ 🛟
 
@@ -497,6 +621,8 @@ Neither installs anything and neither owns a package: each reacts to what a real
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="ppm"></a>
+
 ## [`ppm`](https://code.activestate.com/ppm/) ☠️
 
 ActiveState's Perl Package Manager, which ships inside ActivePerl rather than on its own. That distribution's last release is `5.28.1` from 2019-05-30, seven years back, so the manager has had no vehicle since. CPAN itself stays reachable through [`cpan`](managers/cpan.md).
@@ -504,6 +630,8 @@ ActiveState's Perl Package Manager, which ships inside ActivePerl rather than on
 Wikipedia: [Perl package manager](https://en.wikipedia.org/wiki/Perl_package_manager).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="retired-aur-helpers"></a>
 
 ## Retired AUR helpers ☠️
 
@@ -517,6 +645,8 @@ Arch AUR helpers whose development stopped, and nothing is out of reach for want
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="retired-cross-manager-tools"></a>
+
 ## Retired cross-manager tools ☠️
 
 [`pacapt`](https://github.com/icy/pacapt), [`sysget`](https://github.com/cvengler/sysget) and [`whohas`](https://github.com/whohas/whohas).
@@ -524,6 +654,8 @@ Declined in {mpm-release}`8.0.0`.
 Each spanned the distribution managers of its day from one command line, two by driving them and one by searching their archives. All three upstreams have retired, and everything they reached is shipped by `mpm`: all 19 of the package managers `pacapt` drove (retired in 2022), all 21 of `sysget`'s (retired in 2019), and all 16 of the distribution archives `whohas` searched (retired in 2015).
 
 Declined in {mpm-release}`7.6.0`.
+
+<a name="retired-front-end-package-managers"></a>
 
 ## Retired front-end package managers ☠️
 
@@ -537,6 +669,8 @@ Four package managers for browser-side JavaScript, each archived or silent past 
 - `volo`, which added dependencies by fetching them from GitHub and created a project template rather than machine-wide state, last pushed 2022-11-25.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="retired-plugin-managers"></a>
 
 ## Retired plugin managers ☠️ 🛟
 
@@ -552,6 +686,8 @@ Shell and editor plugin managers whose development stopped. Where a successor ex
 
 Declined in {mpm-release}`7.6.0`.
 
+<a name="ruckzuck"></a>
+
 ## [`ruckzuck`](https://github.com/rzander/ruckzuck) ❌
 
 Windows software catalogue and updater, declined for the one thing it cannot report: its own version. `RZGet.exe` answers `--version`, `-v` and a bare `version` alike by printing nothing and exiting `0`, and its argument parser confirms why, handling `install`, `update`, `show`, `search` and `uninstall` and carrying no version branch at all. The number exists only as a resource on the binary, which reads `1.7.4.3` against a `1.7.3.11` release tag, and no invocation surfaces it. The `version_cli` companion-binary route does not rescue it either: the other artifacts RuckZuck ships are a GUI, a ConfigMgr helper and an Intune wrapper rather than a sibling CLI reporting the suite's version. That is [`zgenom`](#zgenom)'s verdict. Nothing on its tracker asks for a version flag, so this rests on the observed behaviour rather than an upstream position, and one would reopen the question immediately.
@@ -560,17 +696,23 @@ Everything else was driven on Windows 11 and works, which is what makes the sing
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="rye"></a>
+
 ## [`rye`](https://rye.astral.sh) ☠️ 🛟
 
 Python project manager, archived by Astral with its last release `0.44.0` dating from 2025-02-26. Its readme states Rye "is no longer developed" and that "no further updates are planned, including security updates", naming [uv](https://docs.astral.sh/uv/) as "the successor project from the same maintainers". `mpm` wraps that successor as [`uv`](managers/uv.md) and [`uvx`](managers/uvx.md), so the global tools and interpreters Rye installed are reached without it.
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="sage"></a>
+
 ## [`sage`](https://web.archive.org/web/20191121154506/https://github.com/svnpenn/sage) ☠️
 
 Cygwin package manager, offered as an alternative to [`apt-cyg`](managers/apt-cyg.md), which `mpm` wraps. It is gone in the strongest sense available: `github.com/svnpenn/sage` 404s and so does the `svnpenn` account that owned it, so the project was not renamed or transferred, it was deleted along with its owner. The title above therefore links the Wayback Machine's last capture, from 2019-11-21, there being nothing live left to point at. No fork carries the name.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="self-updating-applications"></a>
 
 ## Self-updating applications ❌ 🛟
 
@@ -587,6 +729,8 @@ Wikipedia: [Claude Code](https://en.wikipedia.org/wiki/Claude_Code), [Codex CLI]
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="sera"></a>
+
 ## [`sera`](https://gitlab.com/cscs/sera) ❌ 🛟
 
 Command-line updater for KDE Plasma addons, and the closest this page comes to a candidate that fails on one requirement alone: it does list what is installed, which is the thing most tools here cannot do, and `list_current_packages` even emits each addon as `{"NM": name, "VO": version}`.
@@ -594,6 +738,8 @@ Command-line updater for KDE Plasma addons, and the closest this page comes to a
 What it has no route to is its own version. The script holds one internally, `version="v2.9.9-1"`, but nothing prints it: its whole dispatch is `help`, `list`, `check`, `sync` and `upgrade`, with `*) exit;;` swallowing anything else, so `sera --version` exits silently and a probe reads nothing. Upstream publishes no tags either. That is [`zgenom`](#zgenom)'s verdict, and {attr}`~meta_package_manager.manager.PackageManager.fresh` enforces it. A second obstacle sits behind it: `sync` is dispatched as `upgrade_package "$1" "$2"` and wants a content id *and* an addon name, so one identifier could not drive an upgrade even with a version in hand, which is the [`0install`](managers/zeroinstall.md) shape.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="shell-configuration-frameworks"></a>
 
 ## Shell configuration frameworks ❌ 🛟
 
@@ -611,11 +757,15 @@ Wikipedia: [Oh My Zsh](https://en.wikipedia.org/wiki/Oh_My_Zsh).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="smart"></a>
+
 ## [`smart`](https://github.com/smartpm/smart) ☠️
 
 No commit since 2016-10-27. An early cross-distribution package manager over the RPM and dpkg archives among others, chasing the same goal as `mpm`; every archive it drove has a manager today.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="sparkle"></a>
 
 ## [`sparkle`](https://sparkle-project.org) ❌ 🛟
 
@@ -627,11 +777,15 @@ Wikipedia: [Sparkle (software)](https://en.wikipedia.org/wiki/Sparkle_(software)
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="syspatch"></a>
+
 ## [`syspatch`](https://man.openbsd.org/syspatch) ❌ 🛟
 
 OpenBSD's "*utility to fetch, verify, install and revert OpenBSD binary patches*" to the base system. That is the [`macos`](#macos) verdict: an operating system updater is outside the domain of `mpm`. Its `-l` and `-c` options list the installed and the available patches, but none can be installed alone: "*Patches are cumulative and as such it is not possible to install only a subset of them*". `topgrade` runs it on a release host, and `pkg_add -u` for the packages, which [`pkg-tools`](managers/pkg-tools.md) wraps ([`openbsd.rs`](https://github.com/topgrade-rs/topgrade/blob/v17.17.0/src/steps/os/openbsd.rs#L19-L52)).
 
 Declined in {mpm-release}`8.4.0`.
+
+<a name="system-database-refreshers"></a>
 
 ## System database refreshers ❌ 🛟
 
@@ -643,11 +797,15 @@ Wikipedia: [ClamAV](https://en.wikipedia.org/wiki/ClamAV) and [man-db](https://e
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="sysupgrade"></a>
+
 ## [`sysupgrade`](https://man.openbsd.org/sysupgrade) ❌ 🛟
 
 OpenBSD's "*utility to upgrade OpenBSD to a new release or snapshot if available*": it stages the new files, then reboots into a one-shot upgrade. That is the [`macos`](#macos) verdict: an operating system updater is outside the domain of `mpm`. `topgrade` runs `sysupgrade -sn` on a `-current` or `-beta` host, which fetches the next snapshot without a reboot, and [`syspatch`](#syspatch) on a release ([`openbsd.rs`](https://github.com/topgrade-rs/topgrade/blob/v17.17.0/src/steps/os/openbsd.rs#L19-L31)).
 
 Declined in {mpm-release}`8.4.0`.
+
+<a name="tmux"></a>
 
 ## [`tmux`](https://github.com/tmux-plugins/tpm) ❌ 🛟
 
@@ -659,6 +817,8 @@ No inventory, no per-package operation, and `topgrade` already reaching it leave
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="topgrade-internal-steps"></a>
+
 ## `topgrade` internal steps ❌ 🛟
 
 [`remotes`](https://github.com/topgrade-rs/topgrade), [`rtcl`](https://github.com/topgrade-rs/topgrade) and [`system`](https://github.com/topgrade-rs/topgrade).
@@ -667,11 +827,15 @@ Not tools: internal steps of [`topgrade`](managers/topgrade.md), which `mpm` alr
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="tpack"></a>
+
 ## [`tpack`](https://github.com/tmuxpack/tpack) ❌ 🛟
 
 A Go rewrite of the Tmux Plugin Manager with a terminal interface, and it lands the same way as [`tmux`](#tmux) for the same reason, though not for identical reasons throughout. What it shares is decisive: there is no listing command at all, and neither of its state-changing verbs names a plugin. `tpack install` is documented as *"Install all plugins declared in tmux.conf"* and takes no positional, while `tpack clean` removes *"plugin directories not declared in tmux.conf"*, so the plugin set is the user's configuration file in both directions and nothing installs or removes one plugin. Where it does go further than tpm is `tpack update [plugin...]`, which names plugins, alongside a `check-updates` read; that leaves an upgrade as the entire honest surface a wrapper could offer, which is what [`topgrade`](managers/topgrade.md) already reaches. The [`zr`](#zr) reading. Checked against tpack `1.2.1`.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="transactional-update"></a>
 
 ## [`transactional-update`](https://github.com/openSUSE/transactional-update) ❌ 🛟
 
@@ -681,6 +845,8 @@ The snapshot model would defeat a wrapper even with the verbs in place. The tool
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="up2date"></a>
+
 ## `up2date` ☠️
 
 Red Hat's RPM updater, retired by its own vendor: "As of Fedora Core 5 and Red Hat Enterprise Linux 5, up2date is no longer shipped with the distribution; yum is used instead." That successor is wrapped as [`yum`](managers/yum.md).
@@ -688,6 +854,8 @@ Red Hat's RPM updater, retired by its own vendor: "As of Fedora Core 5 and Red H
 Wikipedia: [up2date](https://en.wikipedia.org/wiki/Up2date).
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="vim"></a>
 
 ## [`vim`](https://www.vim.org) ❌ 🛟
 
@@ -699,6 +867,8 @@ Wikipedia: [Vim (text editor)](https://en.wikipedia.org/wiki/Vim_(text_editor)).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="voom"></a>
+
 ## [`voom`](https://github.com/airblade/voom) ❌ 🛟
 
 Vim plugin manager in a hundred lines of POSIX shell, and the benchmark pointed at the wrong tool until now: its homepage named [VOoM](https://www.vim.org/scripts/script.php?script_id=2657), a two-pane outliner plugin that installs nothing, while what `topgrade` actually drives is a *binary*, its `run_voom` requiring `voom` on the path and running `voom update`.
@@ -706,6 +876,8 @@ Vim plugin manager in a hundred lines of POSIX shell, and the benchmark pointed 
 The tool it does name is declined on the same two grounds as the rest of this family. It reports no version by any route: the script's whole option surface is `help | --help | -h`, it carries no version constant, and upstream publishes zero tags and zero releases, which is [`zgenom`](#zgenom)'s verdict. And no verb names a plugin to install or remove: its own synopsis is "*Run `voom` to install/uninstall; `voom update` to update already-installed plugins*", so the set is the `~/.vim/plugins` manifest and a bare run reconciles the directory to that file in both directions. `update [-q] <name>` does name one plugin, which is exactly as far as [`tpack`](#tpack) gets, and it leaves an upgrade as the whole surface a wrapper could offer.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="vs-code-forks"></a>
 
 ## VS Code forks ❌ 🛟
 
@@ -721,6 +893,8 @@ Wikipedia: [Google Antigravity](https://en.wikipedia.org/wiki/Google_Antigravity
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="vundle"></a>
+
 ## [`vundle`](https://github.com/VundleVim/Vundle.vim) ❌ 🛟
 
 Vim plugin manager reporting no version through anything a probe can read, which is what [`PackageManager.fresh`](managers.md) requires: `g:vundle_version` does not exist, checked by asking Vim for it, and the `0.10.2` in `autoload/vundle.vim` is a comment rather than a variable. Upstream tags releases but publishes none, and the documented install clones `master`, so the copy on disk names no version either. The companion-binary route does not help: the binary here is `vim`, whose version is Vim's own, which is the argument that settled [`zigup`](#zigup).
@@ -729,6 +903,8 @@ It clears more of the bar than most of this page, which is worth recording. Driv
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="webos-homebrew-channel"></a>
+
 ## [`webos-homebrew-channel`](https://github.com/webosbrew/webos-homebrew-channel) ❌
 
 The unofficial app store of LG's webOS TVs, with a registry of its own at `repo.webosbrew.org`. It has no command line. It is an app on the TV, backed by a luna service, `org.webosbrew.hbchannel.service`. That service installs from the URL of an `.ipk` file, which it checks against a SHA-256 hash, and an app ID alone installs nothing ([`services/service.ts`](https://github.com/webosbrew/webos-homebrew-channel/blob/v0.7.3/services/service.ts#L425-L460)). The app's front-end does the rest: it fetches the manifest of an app ID, compares its version to the installed one, and builds that request ([`frontend/views/DetailsPanel.js`](https://github.com/webosbrew/webos-homebrew-channel/blob/v0.7.3/frontend/views/DetailsPanel.js#L281-L344)). To wrap it, `mpm` would have to port that client and call the service through `luna-send`. It would also have to run on the TV's 32-bit userland, for which `mpm` ships no build. The request for a command line, [webosbrew/apps-repo#31](https://github.com/webosbrew/apps-repo/issues/31), has been open since 2022-01-02, and only its author has commented.
@@ -736,6 +912,8 @@ The unofficial app store of LG's webOS TVs, with a registry of its own at `repo.
 Reassess once a command line installs an app by its ID. Checked against Homebrew Channel `0.7.3`.
 
 Declined in {mpm-release}`8.3.1`.
+
+<a name="windows-subsystem-for-linux"></a>
 
 ## Windows Subsystem for Linux ❌ 🛟
 
@@ -747,11 +925,15 @@ Wikipedia: [Windows Subsystem for Linux](https://en.wikipedia.org/wiki/Windows_S
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="wpkg"></a>
+
 ## [`wpkg`](https://windowspackager.org) ☠️
 
 Windows Packager, a dpkg clone bringing Debian-style packaging and apt-like verbs to Windows. Its upstream is gone: windowspackager.org now serves a parking page offering the domain for sale, no canonical repository survives it, and the only trace left on GitHub is a single-star fork carrying no releases. Not to be confused with the unrelated [WPKG](https://wpkg.org) deployment tool, which shares the name and nothing else.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="yt-dlp"></a>
 
 ## [`yt-dlp`](https://github.com/yt-dlp/yt-dlp) ❌
 
@@ -763,17 +945,23 @@ Wikipedia: [yt-dlp](https://en.wikipedia.org/wiki/Yt-dlp).
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="zgenom"></a>
+
 ## [`zgenom`](https://github.com/jandamm/zgenom) ❌ 🛟
 
 Zsh plugin manager reporting no version through any binary: its whole function set runs from `zgenom-api` to `zgenom-update` with no version command anywhere, so the probe that establishes a shell-function manager's presence has nothing to read. The upstream request to tag releases was closed on the maintainer's position that "*I consider everything merged into main as a stable release*" ([jandamm/zgenom#120](https://github.com/jandamm/zgenom/issues/120#issuecomment-1112530002)), so no version is coming. Its `list` compounds that by `cat`-ing the generated `init.zsh` verbatim rather than reporting an inventory.
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="zigup"></a>
+
 ## [`zigup`](https://github.com/marler8997/zigup) ❌ 🛟
 
 Zig compiler manager reporting no version of its own, which is what disqualifies it: a bare argument means *install this Zig version*, so `--version`, `-V`, `-v` and `version` are each read as a version string and rejected. Upstream confirms the shape rather than the wording of it, having closed a report of the resulting panic by replacing it with `error: invalid zig version 'foo', unable to create a download URL for it` ([marler8997/zigup#187](https://github.com/marler8997/zigup/issues/187)); no request for a version flag was ever filed. Nothing else carries the number either, `build.zig.zon` declaring a `0.0.1` that has never moved while releases are date-stamped, and the companion-binary route that rescued [`raco`](managers/raco.md) does not apply: `zig` is what zigup installs rather than a sibling it ships with, so its version answers for whichever compiler is currently default. The [`zgenom`](#zgenom) verdict, and the rest of the tool is otherwise well shaped: `list`, `fetch`, `clean` and `keep` would have mapped cleanly.
 
 Declined in {mpm-release}`8.0.0`.
+
+<a name="zr"></a>
 
 ## [`zr`](https://github.com/jedahan/zr) ❌ 🛟
 

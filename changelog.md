@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
+- [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.
 - [dnf,dnf5,yum] Skip the manager on a host booted from ostree, like Fedora IoT or Silverblue, where `rpm-ostree` manages the packages.
 - [uv] Skip the manager when `uv pip` targets an externally managed Python, like the system Python of Arch Linux or Debian.
 - [gem] Limit `outdated` and `upgrade --all` to the gems of the user directory when RubyGems installs there by default, like on Arch Linux and Debian 13.

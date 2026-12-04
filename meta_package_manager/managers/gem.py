@@ -76,7 +76,7 @@ class Gem(PackageManager):
     ships.
     ```
 
-    :::{tip}
+    ````{tip}
 
     Installs require `sudo` on system ruby. I (@tresni) recommend doing something
     like:
@@ -89,7 +89,7 @@ class Gem(PackageManager):
     And then do `visudo` to make it so the `wheel` group does not require
     a password. There is a line already there for it, you just need to
     uncomment it and save.
-    :::
+    ````
     """
 
     # gem emits no machine-readable format, so installed, outdated and

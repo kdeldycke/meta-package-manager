@@ -44,7 +44,7 @@ class Guix(PackageManager):
     was built from. No `requirement` floor is enforced, since any working `guix`
     will do.
 
-    :::{caution}
+    ````{caution}
     `sync` runs `guix pull`, which outlasts the 500 second ceiling `mpm` puts on a
     state-changing command. A first pull authenticates the commit history of the
     channel, then builds Guix itself when no substitute is available yet: on an
@@ -55,7 +55,7 @@ class Guix(PackageManager):
     [mpm.overrides.guix]
     timeout = 3600
     ```
-    :::
+    ````
 
     ```{note}
     `guix pull` builds a cache of the package set, so `search` answers in about a

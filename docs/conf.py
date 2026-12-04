@@ -78,9 +78,6 @@ myst_enable_extensions = [
     # docs build runs on >= 3.12.
     "alert",
     "attrs_inline",
-    # Lets admonitions nest inside backtick-fenced directives (like `{tab-item}`
-    # in `install.md`) without escalating fence backtick counts.
-    "colon_fence",
     # No source file holds a definition list: `manager_card()` in
     # meta_package_manager/_docs.py writes one per manager page at build time.
     "deflist",

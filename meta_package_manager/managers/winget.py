@@ -577,7 +577,7 @@ class WinGet(PackageManager):
         Successfully installed
         ```
 
-        :::{todo}
+        ````{todo}
 
         Automatically uninstall the package if the technology is different:
 
@@ -586,7 +586,7 @@ class WinGet(PackageManager):
         > winget upgrade --id Microsoft.Edge
         A newer version was found, but the install technology is different from the current version installed. Please uninstall the package and install the newer version.
         ```
-        :::
+        ````
         """  # noqa: E501
         args = ["install", "--id", package_id, "--accept-package-agreements"]
         if version:

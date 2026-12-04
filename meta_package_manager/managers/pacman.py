@@ -250,7 +250,7 @@ class Pacman(PackageManager):
         linux-headers 4.19.1.arch1-1 -> 4.19.2.arch1-1
         ```
 
-        :::{note}
+        ````{note}
         `pacman --query --upgrades` (`-Qu`) only reports updates for
         packages tracked in a sync database (official repos, plus any
         local repo configured in `pacman.conf`). Foreign packages, those
@@ -270,7 +270,7 @@ class Pacman(PackageManager):
         parser sees both. `Aura` is the exception and overrides this, its
         `-Qu` reporting the repositories alone.
         ```
-        :::
+        ````
         """
         output = self.run_cli("--query", "--upgrades")
         yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)

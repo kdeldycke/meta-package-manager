@@ -46,7 +46,7 @@ class Pmerge(PackageManager):
     Give the directory to the `portage` user first:
     `chown portage:portage /var/cache/distfiles`.
 
-    :::{caution}
+    ````{caution}
     Installs and upgrades compile from source, so their duration comes from the
     package rather than from the network. A small program finishes well inside
     the 500 second ceiling `mpm` puts on a state-changing command, where a
@@ -57,7 +57,7 @@ class Pmerge(PackageManager):
     [mpm.overrides.pmerge]
     timeout = 14400
     ```
-    :::
+    ````
     """
 
     name = "pkgcore pmerge"

@@ -183,7 +183,7 @@ class PKG(PackageManager):
             bash: 5.1.12 -> 5.2.21 [FreeBSD]
         ```
 
-        :::{note}
+        ````{note}
 
         We rely on `pkg upgrade` instead of `pkg version` because the latter
         does not provides the new version:
@@ -200,7 +200,7 @@ class PKG(PackageManager):
         aquantia-atlantic-kmod-0.0.5_1     <
         bash-5.1.12                        <
         ```
-        :::
+        ````
         """
         output = self.run_cli("upgrade", "--quiet", "--dry-run")
 
@@ -492,7 +492,7 @@ class Ports(PackageManager):
     missing.
     ```
 
-    :::{caution}
+    ````{caution}
     Mutating operations compile from source, so their duration is set by the
     port rather than by the network. A small library finishes well inside the
     500 second ceiling `mpm` puts on a state-changing command (`expat` takes
@@ -508,7 +508,7 @@ class Ports(PackageManager):
     No single value fits, a build scaling with the port, its dependency tree
     and the machine. `sync` and `installed` are unaffected, delegating to
     `git` and `pkg` rather than building.
-    :::
+    ````
     """
 
     # Removal goes through the shared install database, identical to PKG.

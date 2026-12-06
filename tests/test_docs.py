@@ -82,15 +82,7 @@ def _load_docs_update():
 
 @pytest.fixture
 def docs_update():
-    """The `docs/docs_update.py` module, or a skip when `tomlrt` is missing.
-
-    The script edits `pyproject.toml` with `tomlrt`, which most distributions do
-    not package. The skip keeps the hermetic layer free of it.
-    """
-    pytest.importorskip(
-        "tomlrt",
-        reason="tomlrt is optional; hermetic builds run without it",
-    )
+    """The `docs/docs_update.py` module."""
     return _load_docs_update()
 
 

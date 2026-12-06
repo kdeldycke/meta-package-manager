@@ -339,6 +339,10 @@ dependencies = [
   # config.py and cli.py serialize config and installed-package TOML via
   # tomli_w.dumps(), an API stable since 1.0.
   "tomli-w>=1",
+  # cli_snapshots.py edits the file of `dump --merge` with tomlrt. Below 2.2.0, a
+  # merge into an inline table fails: tomlrt cannot set the comments of its new
+  # package.
+  "tomlrt>=2.2",
 ]
 optional-dependencies.hjson = [ "click-extra[hjson]" ]
 optional-dependencies.json5 = [ "click-extra[json5]" ]
@@ -444,9 +448,6 @@ test = [
   # time so the SPDX-format and OSV-adapter tests in tests/test_cli_sbom.py
   # still import.
   "spdx-tools",
-  # tests/test_docs.py imports docs/docs_update.py, which edits pyproject.toml with
-  # tomlrt. 2.0.0 is the first release whose dumps() takes a plain mapping.
-  "tomlrt>=2",
 ]
 docs = [
   # 10.2.0 ships `click_extra.sphinx.announcement`, which docs/conf.py imports,
@@ -488,10 +489,6 @@ docs = [
   "sphinxcontrib-mermaid>=2.1",
   # sphinxext-opengraph 0.13 stabilized OpenGraph metadata generation for Sphinx 8+.
   "sphinxext-opengraph>=0.13",
-  # tomlrt round-trips the pyproject.toml edits of docs/docs_update.py, keeping
-  # comments and layout. 2.0.0 is the first release whose dumps() takes a plain
-  # mapping.
-  "tomlrt>=2",
   # autodoc imports every module it documents, and docs/tests.md documents the
   # test suite, whose modules import pytest. Without the test group the whole
   # tests package fails to import and each of its pages renders empty.

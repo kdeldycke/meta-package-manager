@@ -24,6 +24,7 @@ from pathlib import Path
 import pytest
 
 from meta_package_manager.capabilities import Operations
+from meta_package_manager.cli_snapshots import _edit_manifest
 
 from .conftest import default_manager_ids
 from .test_cli import assert_no_manager_selected, check_manager_selection
@@ -296,20 +297,70 @@ def test_update_version_replaces_the_generated_header(invoke, subcmd, fake_pool)
     assert text.endswith(ORCHARD_MANIFEST.replace('"0.9.0"', '"1.0.0"'))
 
 
-def test_merge_rewrites_toml_it_cannot_edit_in_place(invoke, subcmd, fake_pool):
-    """An inline table merges all the same, with a warning that comments go."""
+def test_merge_edits_an_inline_table_in_place(invoke, subcmd, fake_pool):
+    """An inline table takes the new packages in order, and the comments stay."""
     target = Path("mpm-packages.toml")
     target.write_text(
         '# Seeds.\nfakemanager = { fake-pkg-gamma = "0.1.0" }\n', encoding="UTF-8"
     )
 
-    result = invoke(subcmd, "--merge", str(target))
+    result = invoke(subcmd, "--no-header", "--merge", str(target))
     assert result.exit_code == 0
-    assert "cannot edit in place: the rewrite drops its comments." in result.stderr
-    assert tomllib.loads(target.read_text(encoding="UTF-8")) == {
-        "fakemanager": {
-            "fake-pkg-alpha": "1.0.0",
-            "fake-pkg-beta": "2.5.3",
-            "fake-pkg-gamma": "0.1.0",
-        },
-    }
+    assert target.read_text(encoding="UTF-8") == (
+        "# Seeds.\n"
+        'fakemanager = { fake-pkg-alpha = "1.0.0", fake-pkg-beta = "2.5.3", '
+        'fake-pkg-gamma = "0.1.0" }\n'
+    )
+
+
+def test_update_version_keeps_a_value_outside_the_tables(invoke, subcmd, fake_pool):
+    target = Path("mpm-packages.toml")
+    target.write_text(
+        'title = "Kitchen"\n\n[fakemanager]\nfake-pkg-alpha = "0.9.0"\n',
+        encoding="UTF-8",
+    )
+
+    result = invoke(subcmd, "--no-header", "--update-version", str(target))
+    assert result.exit_code == 0
+    assert target.read_text(encoding="UTF-8") == (
+        'title = "Kitchen"\n\n[fakemanager]\nfake-pkg-alpha = "1.0.0"\n'
+    )
+
+
+@pytest.mark.parametrize(
+    ("text", "versions", "expected"),
+    (
+        pytest.param(
+            '[fruits]\npear = "1"\n\n[vegetables]\nleek = "1"\n',
+            {"fruits": {"pear": "1", "quince": "2"}, "vegetables": {"leek": "1"}},
+            '[fruits]\npear = "1"\nquince = "2"\n\n[vegetables]\nleek = "1"\n',
+            id="last-package-before-next-table",
+        ),
+        pytest.param(
+            '[fruits]\nquince = "1"  # Ripe.\napple = "2"\n',
+            {"fruits": {"quince": "1", "apple": "2", "mango": "3"}},
+            '[fruits]\nmango = "3"\nquince = "1"  # Ripe.\napple = "2"\n',
+            id="unsorted-table",
+        ),
+        pytest.param(
+            '[fruits]\n"blood orange" = "1"\n',
+            {"fruits": {"blood orange": "2", "pear.williams": "3"}},
+            '[fruits]\n"blood orange" = "2"\n"pear.williams" = "3"\n',
+            id="quoted-keys",
+        ),
+        pytest.param(
+            "[fruits]\npear = '1'  # Ripe.\n\n\n",
+            {"fruits": {"pear": "1"}},
+            "[fruits]\npear = '1'  # Ripe.\n\n\n",
+            id="unchanged-literal-string",
+        ),
+        pytest.param(
+            'fruits.pear = "1"\n',
+            {"fruits": {"pear": "1", "apple": "2"}},
+            'fruits.apple = "2"\nfruits.pear = "1"\n',
+            id="dotted-keys",
+        ),
+    ),
+)
+def test_edit_manifest_keeps_the_layout(text, versions, expected):
+    assert _edit_manifest(text, versions, add_missing=True) == expected

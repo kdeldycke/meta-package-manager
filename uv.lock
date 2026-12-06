@@ -1034,6 +1034,7 @@ dependencies = [
     { name = "click-extra" },
     { name = "extra-platforms" },
     { name = "tomli-w" },
+    { name = "tomlrt" },
 ]
 
 [package.optional-dependencies]
@@ -1086,7 +1087,6 @@ docs = [
     { name = "sphinxcontrib-jquery", marker = "python_full_version >= '3.14'" },
     { name = "sphinxcontrib-mermaid", marker = "python_full_version >= '3.14'" },
     { name = "sphinxext-opengraph", marker = "python_full_version >= '3.14'" },
-    { name = "tomlrt", marker = "python_full_version >= '3.14'" },
 ]
 test = [
     { name = "click-extra", extra = ["pytest", "toml"] },
@@ -1104,7 +1104,6 @@ test = [
     { name = "pyyaml" },
     { name = "respx" },
     { name = "spdx-tools" },
-    { name = "tomlrt" },
 ]
 typing = [
     { name = "types-docutils" },
@@ -1127,6 +1126,7 @@ requires-dist = [
     { name = "packageurl-python", marker = "extra == 'sbom-offline'", specifier = ">=0.11" },
     { name = "spdx-tools", marker = "extra == 'sbom-offline'", specifier = ">=0.8.2" },
     { name = "tomli-w", specifier = ">=1" },
+    { name = "tomlrt", specifier = ">=2.2" },
 ]
 provides-extras = ["hjson", "json5", "sbom-offline", "sbom-online", "toml", "yaml"]
 
@@ -1160,7 +1160,6 @@ docs = [
     { name = "sphinxcontrib-jquery", marker = "python_full_version >= '3.14'", specifier = ">=4" },
     { name = "sphinxcontrib-mermaid", marker = "python_full_version >= '3.14'", specifier = ">=2.1" },
     { name = "sphinxext-opengraph", marker = "python_full_version >= '3.14'", specifier = ">=0.13" },
-    { name = "tomlrt", marker = "python_full_version >= '3.14'", specifier = ">=2" },
 ]
 test = [
     { name = "click-extra", extras = ["pytest"] },
@@ -1179,7 +1178,6 @@ test = [
     { name = "pyyaml", specifier = ">=6" },
     { name = "respx", specifier = ">=0.22" },
     { name = "spdx-tools" },
-    { name = "tomlrt", specifier = ">=2" },
 ]
 typing = [
     { name = "types-docutils", specifier = ">=0.22.3.20260724" },

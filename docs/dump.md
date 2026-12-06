@@ -60,6 +60,8 @@ $ mpm dump --merge packages.toml
 (...)
 ```
 
+Both edit the file in place: its comments, its blank lines and the order of its entries stay, and `--merge` puts each new package before the first one that sorts after it. A file that mpm cannot edit in place, like one with an inline table, is written again without its comments, with a warning.
+
 To snapshot only a subset of the installed packages, filter with `--query`. The match is fuzzy by default (case-insensitive, tokenized), the same semantics as `mpm search`; pass `--exact` for a verbatim match on the package ID or name:
 
 ```shell-session

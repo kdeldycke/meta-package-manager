@@ -25,6 +25,6 @@ name: 🆙 Changelog & versions
 jobs:
 
   changelog:
-    uses: kdeldycke/repomatic/.github/workflows/changelog.yaml@bd2c4f5898d747b8060e4b621cf7e3d24f7023ab # v8.4.0
+    uses: kdeldycke/repomatic/.github/workflows/changelog.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
     secrets:
       REPOMATIC_PAT: ${{ secrets.REPOMATIC_PAT }}

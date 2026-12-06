@@ -77,9 +77,9 @@ concurrency:
 # any command in this workflow. Set here, not per command, so it also covers the
 # `metadata` bootstrap and any step added later; a workflow-level `env:` cannot
 # reference `needs`, so the window is a literal kept equal to `[tool.repomatic]
-# minimum-release-age`. repomatic's own test suite enforces that upstream; a
-# synced copy is kept in step by hand. Deliberate bypasses are per-package CLI
-# flags (`--exclude-newer-package`, `--min-release-age-exclude`).
+# minimum-release-age`. repomatic's own test suite enforces that upstream, and
+# `repomatic init` writes a synced copy from that key. Deliberate bypasses are
+# per-package CLI flags (`--exclude-newer-package`, `--min-release-age-exclude`).
 # See https://repomatic.net/workflows#install-time-cooldown for the rationale.
 env:
   NPM_CONFIG_MIN_RELEASE_AGE: 7
@@ -125,7 +125,7 @@ jobs:
       - name: Run repomatic show-metadata
         id: metadata
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.4.0' show-metadata
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0' show-metadata
           --output-format github-json --output "$GITHUB_OUTPUT"
           latest_stable_python test_matrix test_matrix_pr
 
@@ -693,7 +693,7 @@ jobs:
         # sound.
         if: ${{ !cancelled() }}
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.4.0' lint-coverage
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0' lint-coverage
           --report "${{ runner.temp }}/coverage.json" --no-fatal
 
       # The end-to-end bar plugin tests call way too many external commands to be run in parallel, and need macOS.

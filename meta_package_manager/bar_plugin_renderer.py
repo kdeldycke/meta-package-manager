@@ -268,11 +268,16 @@ class BarPluginRenderer(MPMPlugin):
         The command starts the same interpreter that renders the menu. A click
         then runs the same `mpm` that the plugin called, and reads the same
         configuration file. The value comes from {data}`sys.executable`, not
-        from `sys.argv[0]`. {data}`sys.executable` is always an absolute path to
-        a runnable entry point. `sys.argv[0]` can be a console script, a
-        `__main__.py` file or a bare `-c`, and it depends on the way `mpm`
-        started. An `mpm` compiled with Nuitka is its own interpreter, so the
-        code calls it directly, with no module.
+        from `sys.argv[0]`. An interpreter gives an absolute
+        {data}`sys.executable` that it can run. `sys.argv[0]` can be a console
+        script, a `__main__.py` file or a bare `-c`, and it depends on the way
+        `mpm` started.
+
+        An `mpm` compiled with Nuitka is the exception, and runs the binary
+        directly, with no module. In the onefile binaries of the releases,
+        {data}`sys.executable` names a `python` file that the extraction folder
+        does not hold, and that folder is gone once `mpm` exits. The onefile
+        bootstrap sets `sys.argv[0]` to the absolute path of the binary instead.
 
         `-P` keeps the folder that the action starts from out of `sys.path`.
         Without it, `-m`
@@ -291,7 +296,7 @@ class BarPluginRenderer(MPMPlugin):
         """
         options = (*self.shell_env_options, *self.mpm_options)
         if "__compiled__" in globals():
-            return (sys.executable, *options)
+            return (sys.argv[0], *options)
         return (
             sys.executable,
             "-P",

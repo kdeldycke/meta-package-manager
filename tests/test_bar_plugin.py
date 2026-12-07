@@ -32,7 +32,7 @@ from click_extra import COLOR_ENVVARS, args_cleanup, strip_ansi
 from extra_platforms import is_any_windows
 from extra_platforms.pytest import unless_macos
 
-from meta_package_manager import __version__, bar_plugin
+from meta_package_manager import __version__, bar_plugin, bar_plugin_renderer
 from meta_package_manager.bar_plugin_renderer import (
     DARK_MENU_NEW_COLOR,
     LIGHT_MENU_NEW_COLOR,
@@ -193,6 +193,24 @@ def test_mpm_cli_ignores_the_spawn_directory(tmp_path):
     assert "decoy imported" not in process.stderr
     assert process.returncode == 0
     assert "mpm, version" in process.stdout
+
+
+def test_mpm_cli_runs_the_compiled_binary(monkeypatch):
+    """A menu action of a compiled `mpm` runs the binary, not its interpreter.
+
+    Nuitka defines `__compiled__` in the globals of each module it compiles. In
+    the onefile binaries of the releases, `sys.executable` names a `python` file
+    that the extraction folder does not hold, and the onefile bootstrap sets
+    `sys.argv[0]` to the absolute path of the binary.
+    """
+    monkeypatch.setattr(bar_plugin_renderer, "__compiled__", object(), raising=False)
+    monkeypatch.setattr(sys, "executable", "/tmp/onefile_1234_5678_orchard/python")
+    monkeypatch.setattr(sys, "argv", ["/opt/orchard/bin/mpm", "outdated"])
+
+    mpm_cli = BarPluginRenderer().mpm_cli
+
+    assert mpm_cli[0] == "/opt/orchard/bin/mpm"
+    assert "-m" not in mpm_cli
 
 
 @pytest.mark.skipif(is_any_windows(), reason="A symlink needs privileges on Windows.")

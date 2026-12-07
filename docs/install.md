@@ -351,7 +351,7 @@ from meta_package_manager._docs import binaries_download_table
 print(binaries_download_table())
 ```
 
-All links above points to the latest released version of `mpm`.
+All links above point to the latest released version of `mpm`.
 
 ```{seealso}
 - To test previous versions for regression, compatibility or general troubleshooting, the old binaries are attached as assets to [past releases on GitHub](https://github.com/kdeldycke/meta-package-manager/releases).
@@ -374,24 +374,22 @@ The more independent reports a vendor receives, the more likely a detection gets
 
 ## Release verification
 
-All release artifacts (Python packages and compiled binaries) are signed with [GitHub Artifact Attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) providing [SLSA v1 provenance](https://slsa.dev/spec/v1.0/). You can verify any downloaded artifact with the [GitHub CLI](https://cli.github.com):
+Each compiled binary is signed with a [GitHub Artifact Attestation](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) providing [SLSA v1 provenance](https://slsa.dev/spec/v1.0/). You can verify a downloaded binary with the [GitHub CLI](https://cli.github.com):
 
 ```{code-block} shell-session
-$ gh attestation verify ./meta-package-manager-8.3.0-macos-arm64.bin --repo kdeldycke/meta-package-manager --signer-repo kdeldycke/repomatic
-Loaded digest sha256:... for file://meta-package-manager-8.3.0-macos-arm64.bin
+$ gh attestation verify ./meta-package-manager-macos-arm64.bin --repo kdeldycke/meta-package-manager --signer-repo kdeldycke/repomatic
+Loaded digest sha256:... for file://meta-package-manager-macos-arm64.bin
 Loaded 1 attestation from GitHub API
+(...)
 ✓ Verification succeeded!
+(...)
 ```
 
 ```{important}
 The `--signer-repo kdeldycke/repomatic` flag is required because the release workflow runs as a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows) from [`kdeldycke/repomatic`](https://github.com/kdeldycke/repomatic). The signing certificate references that repository, not `kdeldycke/meta-package-manager`. Without this flag, verification fails.
 ```
 
-For Python packages from PyPI:
-
-```{code-block} shell-session
-$ gh attestation verify ./meta_package_manager-8.3.0-py3-none-any.whl --repo kdeldycke/meta-package-manager --signer-repo kdeldycke/repomatic
-```
+The Python packages carry their own [PEP 740](https://peps.python.org/pep-0740/) attestations instead, which the [PyPI project page](https://pypi.org/project/meta-package-manager/) shows and verifies for each file.
 
 Attestation bundles are also attached to each [GitHub release](https://github.com/kdeldycke/meta-package-manager/releases) for offline verification.
 

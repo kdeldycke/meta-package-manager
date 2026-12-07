@@ -237,7 +237,7 @@ class Pip(PackageManager):
         found on `PATH`. Three kinds of interpreter are skipped, so the pip
         manager only ever targets a scope the user can actually install into:
 
-        - mpm's own distributor-managed bundle (see
+        - mpm's own bundle, from a distributor or compiled by Nuitka (see
           `_running_from_bundled_app`),
         - any externally-managed, non-virtualenv interpreter {pep}`668` would
           forbid `pip install` into (see `_pip_install_blocked`), and
@@ -288,7 +288,7 @@ class Pip(PackageManager):
 
     @staticmethod
     def _running_from_bundled_app() -> bool:
-        """Is `mpm` running from its own distributor-managed application bundle?
+        """Is `mpm` running from an application bundle of its own?
 
         Some distributors ship `mpm` inside a private virtualenv they own and
         manage, instead of installing it into a Python environment the user
@@ -305,9 +305,17 @@ class Pip(PackageManager):
         back. When this returns `True`, {meth}`search_all_cli` skips the
         running interpreter and falls through to the Python(s) on `PATH`.
 
-        Detection keys on Homebrew's two independent fingerprints, either of
-        which is conclusive on its own:
+        The standalone binaries are such a bundle too. Nuitka compiles `mpm` and
+        its interpreter into one executable, whose interpreter carries no `pip`.
+        In the onefile binaries of the releases, `sys.executable` names a
+        `python` file that the extraction folder does not hold. Probed first, it
+        would leave the manager with no usable interpreter, whatever the `PATH`
+        holds.
 
+        Detection keys on three fingerprints, each conclusive on its own:
+
+        - Nuitka defines `__compiled__` in the globals of each module it
+          compiles,
         - `sys.prefix` sits under a `Cellar` directory (covering the
           `/opt/homebrew`, `/usr/local` and Linuxbrew prefixes), or
         - `meta-package-manager`'s `INSTALLER` dist-info record is `brew`.
@@ -323,6 +331,8 @@ class Pip(PackageManager):
         `pip` to drive. See [#1767](https://github.com/kdeldycke/meta-package-manager/issues/1767).
         ```
         """
+        if "__compiled__" in globals():
+            return True
         if "/Cellar/" in sys.prefix:
             return True
         try:

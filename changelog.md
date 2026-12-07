@@ -40,6 +40,7 @@
 - [emerge] Skip the orphan sweep of `cleanup --orphans` under an enforced cooldown, since it upgrades `@world` first.
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
+- [pip] Fix the standalone binaries, which never found `pip`: they now skip their own embedded interpreter and use the Python found on `PATH`.
 - [mpm] Fix the copy button of the docs, which also copied the output of each `mpm` command.
 - [mpm] Fix the links to the sections of unsupported managers, which found no section when the docs are read on GitHub.
 

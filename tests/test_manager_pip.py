@@ -37,6 +37,7 @@ from meta_package_manager.package import (
     Supplier,
 )
 
+PATCH_COMPILED = "meta_package_manager.managers.pip.__compiled__"
 PATCH_DIST = "meta_package_manager.managers.pip.importlib.metadata.distribution"
 PATCH_PREFIX = "meta_package_manager.managers.pip.sys.prefix"
 PATCH_EXEC = "meta_package_manager.managers.pip.sys.executable"
@@ -109,6 +110,20 @@ def test_running_from_bundled_app(prefix, distribution, bundled):
     """A bundle is told by its `sys.prefix` and the `INSTALLER` record of `mpm`."""
     with patch(PATCH_PREFIX, prefix), patch(PATCH_DIST, **distribution):
         assert Pip._running_from_bundled_app() is bundled
+
+
+def test_running_from_compiled_binary():
+    """A binary that Nuitka compiled is a bundle, whatever its prefix and metadata.
+
+    Nuitka defines `__compiled__` in the globals of each module it compiles, which
+    is conclusive on its own: the `INSTALLER` lookup must not even be consulted.
+    """
+    with (
+        patch(PATCH_COMPILED, object(), create=True),
+        patch(PATCH_PREFIX, "/home/kde/project/.venv"),
+        patch(PATCH_DIST, side_effect=AssertionError("must not be called")),
+    ):
+        assert Pip._running_from_bundled_app() is True
 
 
 # --- Guard two: PEP 668 externally-managed, non-virtualenv interpreters. ------
@@ -201,6 +216,27 @@ def test_search_skips_bundled_interpreter():
     ):
         found = list(Pip().search_all_cli(("python3", "python")))
     assert Path(fake_exec) not in found
+    assert found == [Path("/usr/bin/python3"), Path("/usr/local/bin/python3")]
+
+
+def test_search_skips_compiled_binary_interpreter():
+    """A compiled binary falls back to `PATH`, past an interpreter that is not there.
+
+    In the onefile binaries of the releases, `sys.executable` names a `python`
+    file that the extraction folder does not hold. Neither the prefix nor the
+    metadata of that run flags a bundle, so only `__compiled__` skips it.
+    """
+    fake_exec = "/tmp/onefile_1234_5678_orchard/python"
+    with (
+        patch(PATCH_COMPILED, object(), create=True),
+        patch(PATCH_EXEC, fake_exec),
+        patch(PATCH_PREFIX, "/tmp/onefile_1234_5678_orchard"),
+        patch(PATCH_DIST, side_effect=importlib.metadata.PackageNotFoundError("x")),
+        patch.object(Pip, "_pip_install_blocked", return_value=False),
+        patch.object(Pip, "_pip_module_missing", return_value=False),
+        patch.object(CLIExecutor, "search_all_cli", _fake_base_search),
+    ):
+        found = list(Pip().search_all_cli(("python3", "python")))
     assert found == [Path("/usr/bin/python3"), Path("/usr/local/bin/python3")]
 
 

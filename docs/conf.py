@@ -185,6 +185,11 @@ datatables_options = r"""
 }
 """
 
+# The CLI documentation opens at `/cli/`, which leaves the site root to the
+# landing page of the whole project: `index.html`, which `html_extra_path`
+# copies there.
+root_doc = "cli"
+
 exclude_patterns = ["_build", "_linkcheck", "html", "Thumbs.db", ".DS_Store"]
 
 # An unresolved cross-reference reports as a warning, and the build never fails
@@ -199,9 +204,9 @@ nitpicky = True
 # build emits is this project's to act on, which is the point of keeping the list
 # this short.
 suppress_warnings = [
-    # "Document headings start at H2, not H1". `index.md` includes `readme.md`,
+    # "Document headings start at H2, not H1". `cli.md` includes `readme.md`,
     # which opens at `## ` because GitHub supplies the H1 from the repository
-    # name. Starting it at H1 would put a second title on the landing page.
+    # name. Starting it at H1 would put a second title on the CLI home page.
     "myst.header",
 ]
 
@@ -401,25 +406,30 @@ html_copy_source = False
 html_show_sourcelink = False
 
 # Individual files are copied to the root of _static/, which is where Furo looks
-# for the light_logo/dark_logo pair. The other two entries are read by no theme
-# and shown on no page: `banner-social-dark.png` is the og:image social crawlers
-# fetch, and `icon.png` is where the Chocolatey nuspec points its `<iconUrl>`,
-# that community repository refusing GitHub raw as an icon host and asking for a
-# static CDN (CPMR0033). Both are URLs published outside this repository, so
-# dropping either entry breaks one. Listing docs/assets/ wholesale would drag
-# the screenshots, the dependency graph and the binary scan reports along.
+# for the light_logo/dark_logo pair. The landing page, `index.html`, loads the
+# same pair from there, with a GNOME Shell capture and the `mpm outdated`
+# capture. The other two entries are read by no theme and shown on no page:
+# `banner-social-dark.png` is the og:image social crawlers fetch, and `icon.png`
+# is where the Chocolatey nuspec points its `<iconUrl>`, that community
+# repository refusing GitHub raw as an icon host and asking for a static CDN
+# (CPMR0033). Both are URLs published outside this repository, so dropping
+# either entry breaks one. Listing docs/assets/ wholesale would drag the other
+# screenshots, the dependency graph and the binary scan reports along.
 html_static_path = [
     "_static",
     "assets/banner-social-dark.png",
+    "assets/gnome-shell-grouped-standard-rendering-dark.png",
+    "assets/gnome-shell-grouped-standard-rendering-light.png",
     "assets/icon.png",
     "assets/logo-square-dark.png",
     "assets/logo-square-light.png",
+    "assets/mpm-outdated-cli.svg",
 ]
 # Copied verbatim to the site root, which is the only place each of these means
 # anything: `html_static_path` would bury them under `_static/`, where a crawler
-# never looks for `robots.txt`, neither host looks for `404.html`, and Cloudflare
-# never reads `_redirects`.
-html_extra_path = ["404.html", "_redirects", "robots.txt"]
+# never looks for `robots.txt`, neither host looks for `404.html`, Cloudflare
+# never reads `_redirects`, and `index.html` would not answer for `/`.
+html_extra_path = ["404.html", "_redirects", "index.html", "robots.txt"]
 # sphinx-sitemap defaults to a `{lang}{version}{link}` layout meant for sites
 # publishing several translations or versions side by side. This one publishes a
 # single tree, so anything but the bare link yields sitemap entries that 404.

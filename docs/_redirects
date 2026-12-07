@@ -62,17 +62,18 @@
 # The use-cases page was split over 2026-06-12 and 2026-07-01 into `duplicates`,
 # `output-formats`, `dump` and `augmentations`, with its opening survey folded
 # back into the readme. No section inherited enough of it to be the target, so
-# the home page is: it renders that readme and its toctree reaches every heir.
-/usecase.html                           /                       301
-/usecase/                               /                       301
+# the CLI home page is: it renders that readme and its toctree reaches every
+# heir.
+/usecase.html                           /cli/                   301
+/usecase/                               /cli/                   301
 # The development guide became `claude.md` (2026-03-23). Its contributor-facing
 # half is the contributing page, which is where the rest of it is reachable from.
 /development.html                       /contributing/          301
 /development/                           /contributing/          301
 # The desktop menus hub never shipped in a release, but the site builds from
 # `main` on every push, so its URL was published for the two weeks it existed.
-# Two heirs, neither dominant, so the home page is the target: it renders the
-# readme, which links both frontends.
+# Two heirs, neither dominant, so the landing page is the target: it gives each
+# frontend a card.
 /desktop-menus.html                      /                       301
 /desktop-menus/                          /                       301
 

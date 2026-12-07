@@ -13,9 +13,11 @@ Everything needed to rebuild the documentation site's hosting from nothing, and 
 | DNS            | Cloudflare                                        | Apex and the wildcard are **proxied**; nothing is DNS-only |
 | Redirects      | `docs/_redirects` for paths, zone rules for hosts | Pages matches on path only, never on host                  |
 | URL shape      | `/managers/apk/`, no extension                    | `sphinx.builder` is `dirhtml`                              |
+| Landing page   | `docs/index.html`, at `/`                         | Written by hand; the CLI docs open at `/cli/`              |
+| `/app/`        | Worker `mpm-app-router`                           | Serves the mpm.app docs, see below                         |
 | Certificates   | Cloudflare, for everything                        | Issued and renewed internally, no ACME, no token           |
 
-There are no Workers, no KV namespaces and no D1 databases. The whole edge configuration is two DNS records and two redirect rules.
+The whole edge configuration is two DNS records, two redirect rules and one Worker, which serves `/app/`. There are no KV namespaces and no D1 databases.
 
 ## Cloudflare never builds this site
 
@@ -89,6 +91,19 @@ Two records, and each earns its place:
 
 `www.mpm.run` has no record of its own: the wildcard covers it, and the rule above redirects it. `100::` is the IPv6 discard prefix, the documented placeholder for a hostname that exists only to be intercepted at the edge — a proxied hostname needs at least one record for Cloudflare to answer for it at all, and the wildcard's traffic never reaches an origin.
 
+## `/app/` is the mpm.app site
+
+The documentation of [mpm.app](https://github.com/kdeldycke/mpm-app) lives under `/app/`, but this repository does not build it. The mpm-app repository publishes it to a Pages project of its own, `mpm-app`, with the same `docs.yaml` job. A Worker, `mpm-app-router`, serves it on this host:
+
+| Route           | Answer                                                         |
+| --------------- | -------------------------------------------------------------- |
+| `mpm.run/app`   | `301` → `/app/`                                                |
+| `mpm.run/app/*` | The same path without `/app`, fetched from `mpm-app.pages.dev` |
+
+A Worker route runs before Pages, so no request under `/app/` reaches this project: `docs/_redirects` and `docs/404.html` never apply there. The Worker puts the prefix back on each redirect the `mpm-app` project answers, like `/install` to `/install/`. Its source is [`cloudflare/app-router.js`](https://github.com/kdeldycke/mpm-app/blob/main/cloudflare/app-router.js), which also gives the command that deploys it. No workflow deploys it: a change to it is deployed by hand, with a token that can edit Workers scripts and routes.
+
+The landing page at `/` shows two pictures from `/app/_static/`: the mpm.app panel and the menu of the bar plugin. mpm-app lists both in its `html_static_path`, which keeps their URLs stable.
+
 ## The published tree carries only what it serves
 
 Three things Sphinx writes into its output directory are not content, and none of them ship:
@@ -117,6 +132,8 @@ The origin is declared once, as `[project.urls] Documentation` in `pyproject.tom
 
 `html_baseurl` makes every page emit a `<link rel="canonical">`, and `sphinx-sitemap` writes `sitemap.xml` from the same value. `sitemap_url_scheme` is `{link}`: the extension's default assumes a site publishing several languages or versions side by side, and anything but the bare link here produces entries that 404.
 
+The landing page at `/` is no Sphinx page. It declares its own canonical URL, and `sitemap.xml` does not list it: crawlers reach it as the root of the host.
+
 Both matter more than usual now, because `meta-package-manager.pages.dev` serves the same bytes and cannot be deleted — Cloudflare assigns one `<project>.pages.dev` per project and keeps it for the project's life. The duplicate is inert rather than absent: every page names `mpm.run` as its canonical, the sitemap lists canonical URLs only, and the readme's own links are absolute.
 
 ## Rebuilding from nothing
@@ -127,6 +144,7 @@ Both matter more than usual now, because `meta-package-manager.pages.dev` serves
 4. Attach `mpm.run` to the project as a custom domain, then add the proxied apex `CNAME` and the proxied `*` `AAAA` at `100::`.
 5. Add the two redirect rules.
 6. Push, or run the Docs workflow by hand, to produce the first deployment.
+7. Deploy the `/app/` Worker from mpm-app, as its `cloudflare/app-router.js` describes. Its routes need the `mpm-app` Pages project behind them.
 
 A token for steps 4 and 5 needs `Zone → Read`, `DNS → Edit` and `Dynamic URL Redirects → Edit`, scoped to **this zone only**. The account carries other zones whose mail records cannot be reconstructed if damaged, so an all-zones token is the wrong instrument.
 
@@ -141,7 +159,7 @@ Single Redirects live in the `rulesets` API, which accepts account-owned tokens:
 
 ## Known gaps
 
-- **Nothing reconciles the edge configuration.** The rules and records above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
+- **Nothing reconciles the edge configuration.** The rules, the records and the `/app/` Worker above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
 - **The wildcard covers hostnames nobody registered.** `*.mpm.run` answers for every label, so a typo becomes a redirect into the site's 404 rather than a DNS failure. That is the friendlier failure, and it is deliberate, but it does mean the zone answers for names the project never chose.
 - **The Read the Docs era cannot be redirected from here.** The site published to `meta-package-manager.readthedocs.io` between 2016-12-25 and 2021-10-08, and that project was deleted: its host answers `404` to every path, including the root, so nothing can be handed back to this one. The rules `docs/_redirects` carries for those paths are inert until somebody reclaims the project and points it here, which is also the reason to reclaim it: the subdomain is unclaimed, and a name that once served this documentation is a name worth not leaving to someone else. The GitHub Pages site still holds `mpm.run` as its custom domain and `301`s each request onto it.
 

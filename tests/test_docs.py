@@ -199,7 +199,8 @@ def test_redirects_file_is_well_formed():
     )
     assert len(rules) - first_dynamic < 100
 
-    # Every page Sphinx publishes, as the site path the dirhtml builder gives it.
+    # Every page Sphinx publishes, as the site path the dirhtml builder gives it,
+    # and the landing page that `html_extra_path` copies to the site root.
     docs = PROJECT_ROOT.joinpath("docs")
     pages = {
         "/" if path.stem == "index" else f"/{path.stem}/" for path in docs.glob("*.md")
@@ -207,6 +208,8 @@ def test_redirects_file_is_well_formed():
     pages.update(
         f"/managers/{path.stem}/" for path in docs.joinpath("managers").glob("*.md")
     )
+    if docs.joinpath("index.html").is_file():
+        pages.add("/")
 
     for source, destination in rules:
         if not is_dynamic(destination):

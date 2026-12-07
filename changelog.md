@@ -44,6 +44,7 @@
 - [bar-plugin] Fix the menu actions under the standalone binaries, which called an interpreter path that does not exist: they now call the binary.
 - [mpm] Fix the copy button of the docs, which also copied the output of each `mpm` command.
 - [mpm] Fix the links to the sections of unsupported managers, which found no section when the docs are read on GitHub.
+- [mpm] Add a landing page at the root of `mpm.run`, and move the documentation home of the CLI to `/cli/`.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

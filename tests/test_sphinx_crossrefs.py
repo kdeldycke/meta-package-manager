@@ -178,7 +178,7 @@ def test_intersphinx_click_resolves(built_docs):
     )
 
 
-@pytest.mark.parametrize("page", ("index", "install", "managers/apk"))
+@pytest.mark.parametrize("page", ("cli", "install", "managers/apk"))
 def test_sidebar_icons_match_their_entries(built_docs, page):
     """Each sidebar icon of `custom.css` lands on its entry, at every depth.
 

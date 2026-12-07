@@ -696,7 +696,7 @@ class MPMPlugin:
             self.print_about()
 
 
-if __name__ == "__main__":
+if __name__ == "__main__":  # bar_plugin_renderer imports this module too.
     parser = argparse.ArgumentParser()
     parser.add_argument(
         "--search-mpm",

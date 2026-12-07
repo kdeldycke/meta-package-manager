@@ -127,7 +127,7 @@ jobs:
         run: >
           uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0' show-metadata
           --output-format github-json --output "$GITHUB_OUTPUT"
-          latest_stable_python test_matrix test_matrix_pr
+          latest_stable_python npm_min_release_age_days test_matrix test_matrix_pr
 
   tests:
     needs: metadata
@@ -216,8 +216,8 @@ jobs:
         # is the user site on Linux, whose system interpreter is externally managed, a target uv itself refuses.
         shell: bash
         env:
-          # Held equal to `[tool.repomatic] minimum-release-age`, like the workflow's UV_EXCLUDE_NEWER.
-          PIP_UPLOADED_PRIOR_TO: P7D
+          # `[tool.repomatic] minimum-release-age`, in the whole days that `repomatic show-metadata` derives for npm.
+          PIP_UPLOADED_PRIOR_TO: P${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}D
         run: >
           uvx --no-progress 'pip==26.3' --python "$(python -c 'import sys; print(sys.executable)')"
           install --upgrade pip pipx setuptools

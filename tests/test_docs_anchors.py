@@ -116,9 +116,7 @@ def github_slug(heading: str) -> str:
     return "".join(
         char
         for char in text
-        if char in "-_ "
-        or unicodedata.category(char)[0] in "LM"
-        or unicodedata.category(char) == "Nd"
+        if char in "-_ " or unicodedata.category(char)[0] in "LM" or char.isdecimal()
     ).replace(" ", "-")
 
 

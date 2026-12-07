@@ -870,16 +870,18 @@ jobs:
           version: "0.13.6"
       - name: Install Python
         run: uv --no-progress venv --python 3.14
+      # pipx is a tool of this job, not its subject, so its install keeps the cooldown that this workflow lifts. The
+      # window is a literal equal to `[tool.repomatic] minimum-release-age`, as no job here reads the metadata.
       - name: Run stable CLI via pipx
         run: |
-          uv --no-progress tool install 'pipx==1.18.19'
+          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.18.19'
           pipx run                             meta-package-manager --version
           pipx run --spec meta-package-manager mpm                  --version
           pipx run --spec meta-package-manager meta-package-manager --version
           uv --no-progress tool uninstall pipx
       - name: Run dev CLI via pipx
         run: |
-          uv --no-progress tool install 'pipx==1.18.19'
+          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.18.19'
           pipx run --spec git+https://github.com/kdeldycke/meta-package-manager mpm                  --version
           pipx run --spec git+https://github.com/kdeldycke/meta-package-manager meta-package-manager --version
 

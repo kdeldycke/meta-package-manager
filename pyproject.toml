@@ -753,6 +753,13 @@ addopts = [
   # https://github.com/pytest-dev/pytest/issues/9311 (see above), it is not currently present in ``addopts``.
   # "--run-non-destructive",
 ]
+# Dump the traceback of every thread when one test runs longer than this many
+# seconds, so a hang (a blocking call with no timeout) shows where it blocks
+# instead of running until the time limit of the job. The dump fails nothing,
+# and the test keeps running. Ten minutes rather than the five of the bundled
+# `pytest.toml`: the `cask` upgrade test and the docs build of the `built_docs`
+# fixture each run five to six minutes on the slowest runners.
+faulthandler_timeout = "600"
 markers = [
   "once: Tests that only need to run once, not across the full CI matrix.",
 ]

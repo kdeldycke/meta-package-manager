@@ -326,6 +326,8 @@ linkcheck_anchors_ignore_for_url = [
 linkcheck_ignore = [
     # The status codes below are what the linkcheck builder of Sphinx `9.2.0`
     # gets from a GitHub-hosted runner.
+    # crates.io returns 404 to bots on its crate pages but is valid.
+    r"https://crates\.io/crates/",
     # git.yoctoproject.org returns 403 to bots but is valid.
     r"https://git\.yoctoproject\.org/",
     # gitlab.alpinelinux.org returns 418 to bots but is valid.

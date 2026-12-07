@@ -118,7 +118,7 @@ def github_slug(heading: str) -> str:
         for char in text
         if char in "-_ "
         or unicodedata.category(char)[0] in "LM"
-        or unicodedata.category(char) == "Nd"
+        or unicodedata.category(char) == "And"
     ).replace(" ", "-")
 
 

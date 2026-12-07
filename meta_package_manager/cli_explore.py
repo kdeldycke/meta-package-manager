@@ -67,9 +67,10 @@ from click_extra.context import SORT_BY, TABLE_FORMAT
 from click_extra.highlight import highlight
 from extra_platforms import reduce
 
-from .bar_plugin_renderer import BarPluginRenderer
+from . import bar_plugin
 from .capabilities import Operations
 from .cli import (
+    BAR_PLUGIN_DEPRECATION,
     EXPLORE,
     filter_matches,
     mpm,
@@ -511,7 +512,6 @@ def installed(ctx, exact, duplicates, query):
     examples=[
         ("List every upgradable package", "mpm outdated"),
         ("Restrict the listing to one package", "mpm outdated curl"),
-        ("Feed a SwiftBar or Xbar plugin", "mpm outdated --plugin-output"),
     ],
 )
 @exact_match_option
@@ -519,9 +519,9 @@ def installed(ctx, exact, duplicates, query):
     "--plugin-output",
     is_flag=True,
     default=False,
-    help="Output results for direct consumption by a SwiftBar/Xbar-compatible plugin. "
-    "The layout is dynamic and depends on environment variables set by either Xbar "
-    "or SwiftBar.",
+    deprecated=BAR_PLUGIN_DEPRECATION,
+    help="Print a menu that tells an older SwiftBar or Xbar plugin where the "
+    "plugin moved.",
 )
 @columns_option(columns=column_specs(OUTDATED_COLUMNS))
 @argument("query", type=STRING, required=False)
@@ -533,6 +533,12 @@ def outdated(ctx, exact, plugin_output, query):
     or name matches it. The match is fuzzy by default (case-insensitive, tokenized);
     `--exact` requires a verbatim match on the package ID or name.
     """
+    # An older copy of the SwiftBar or Xbar plugin renders its menu through this
+    # option. The plugin moved, so the menu says where, and no manager runs.
+    if plugin_output:
+        echo(bar_plugin.moved_menu())
+        ctx.exit()
+
     # Build-up a global list of outdated packages per manager.
     fields = (
         "id",
@@ -556,11 +562,6 @@ def outdated(ctx, exact, plugin_output, query):
 
     # Machine-friendly data rendering.
     print_serialized_and_exit(ctx, outdated_data)
-
-    # SwiftBar/Xbar-friendly plugin rendering.
-    if plugin_output:
-        BarPluginRenderer().print(outdated_data)
-        ctx.exit()
 
     # Human-friendly content rendering, highlighting the query matches (if any).
     highlight_query = _query_highlighter(query)

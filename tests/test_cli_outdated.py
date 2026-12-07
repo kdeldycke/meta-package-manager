@@ -18,8 +18,9 @@
 from __future__ import annotations
 
 import pytest
-from click_extra import COLOR_ENVVARS
 
+from meta_package_manager import bar_plugin, cli_explore
+from meta_package_manager.cli import BAR_PLUGIN_DEPRECATION
 from meta_package_manager.tables import OUTDATED_COLUMNS
 
 from .test_cli import (
@@ -35,9 +36,6 @@ def subcmd():
     return "outdated"
 
 
-BAR_PLUGIN_KEYWORDS = frozenset({"shell"}.union({f"param{i}" for i in range(1, 10)}))
-
-
 class TestOutdated(CLITableTests, CLIQueryTests):
     columns_registry = OUTDATED_COLUMNS
 
@@ -45,27 +43,24 @@ class TestOutdated(CLITableTests, CLIQueryTests):
         result = invoke("--table-format", "json", subcmd)
         check_packages_payload(result, optional_keys=frozenset({"upgrade_all_cli"}))
 
-    def test_plugin_output_keeps_ansi(self, invoke, subcmd, fake_pool, monkeypatch):
-        """Plugin output keeps its version-diff colors on a non-TTY stream.
+    def test_plugin_output_prints_the_notice(self, invoke, subcmd, monkeypatch):
+        """The deprecated option prints the notice of the moved plugin.
 
-        The bar plugin captures `mpm outdated --plugin-output` through a
-        pipe, where `echo`'s TTY auto-detection would strip every ANSI code:
-        the renderer forces colors so they actually reach SwiftBar and Xbar.
+        An older copy of the plugin renders its menu through the option, so the
+        menu says where the plugin moved, and no manager runs to build it.
         """
-        # Neutralize the ambient color opt-outs (`NO_COLOR`, `LLM`,
-        # `TERM=dumb`, ...) leaking from the developer shell or the CI
-        # runner: the point is precisely the automatic color state, where the
-        # renderer must force colors on its own.
-        for var in (*COLOR_ENVVARS, "TERM"):
-            monkeypatch.delenv(var, raising=False)
+
+        def collect(*args, **kwargs):
+            raise AssertionError("--plugin-output queried the managers.")
+
+        monkeypatch.setattr(cli_explore, "_collect_manager_data", collect)
         result = invoke(subcmd, "--plugin-output")
         assert result.exit_code == 0
-        package_lines = [
-            line for line in result.stdout.splitlines() if "ansi=true" in line
-        ]
-        assert package_lines
-        for line in package_lines:
-            assert "\x1b[" in line
+        assert result.stdout == f"{bar_plugin.moved_menu()}\n"
+        assert (
+            "DeprecationWarning: The option '--plugin-output' is deprecated. "
+            f"{BAR_PLUGIN_DEPRECATION}"
+        ) in result.stderr
 
     @pytest.mark.parametrize(
         ("args", "expected_ids"),

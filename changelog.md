@@ -5,6 +5,8 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- **Breaking:** [bar-plugin] Replace the SwiftBar and Xbar plugin of the package with a menu that links to its new home, [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.
+- **Deprecated:** [mpm] Deprecate `--bar-plugin-path` and `outdated --plugin-output`, which `9.0.0` removes.
 - [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.
 - [mpm] Keep the comments, the blank lines and the order of the file that `dump --merge` and `dump --update-version` edit.
@@ -41,7 +43,6 @@
 - [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
 - [pip] Fix the standalone binaries, which never found `pip`: they now skip their own embedded interpreter and use the Python found on `PATH`.
-- [bar-plugin] Fix the menu actions under the standalone binaries, which called an interpreter path that does not exist: they now call the binary.
 - [mpm] Fix the copy button of the docs, which also copied the output of each `mpm` command.
 - [mpm] Fix the links to the sections of unsupported managers, which found no section when the docs are read on GitHub.
 - [mpm] Add a landing page at the root of `mpm.run`, and move the documentation home of the CLI to `/cli/`.

@@ -762,10 +762,6 @@ def common_prefix_length(old: str, new: str) -> int:
     It does not snap when the divergence already sits on a boundary, one version
     being the other plus a whole new token: `14ubuntu6` and `14ubuntu6.1` share
     `14ubuntu6`, where walking back would swallow the tokens that did match.
-
-    Both {func}`diff_versions` and the bar plugin's version elision anchor on
-    this one boundary, so the gray-to-red transition and the `…` a capped cell
-    shows always land in the same place.
     """
     # Longest common character prefix.
     common = 0
@@ -791,11 +787,7 @@ def common_prefix_length(old: str, new: str) -> int:
 
 
 def diff_versions(
-    old: str | TokenizedString,
-    new: str | TokenizedString,
-    prefix_fg: str | int = "bright_black",
-    old_fg: str | int = "red",
-    new_fg: str | int = "green",
+    old: str | TokenizedString, new: str | TokenizedString
 ) -> tuple[str, str]:
     """Color the common prefix gray, the old suffix red, the new suffix green.
 
@@ -810,19 +802,13 @@ def diff_versions(
     `diffVersions()` in `gnome-shell/mpm@kdeldycke.github.io/mpm.js`. The two
     are held together by `tests/version-diff-cases.json`, the corpus both test
     suites assert against: a split changed here has to be changed there too.
-
-    `prefix_fg`, `old_fg` and `new_fg` override the common-prefix, old-suffix
-    and new-suffix colors, in any form accepted by {func}`click_extra.style`
-    (a named ANSI color or an xterm-256 palette index). Renderers whose
-    consumer maps the named defaults poorly, like the bar plugin on a light
-    translucent menu, pass their own.
     """
     old = str(old)
     new = str(new)
     common = common_prefix_length(old, new)
 
-    prefix = style(old[:common], fg=prefix_fg) if common else ""
+    prefix = style(old[:common], fg="bright_black") if common else ""
     return (
-        prefix + style(old[common:], fg=old_fg) if old else "",
-        prefix + style(new[common:], fg=new_fg) if new else "",
+        prefix + style(old[common:], fg="red") if old else "",
+        prefix + style(new[common:], fg="green") if new else "",
     )

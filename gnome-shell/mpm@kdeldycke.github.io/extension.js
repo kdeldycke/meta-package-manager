@@ -408,7 +408,7 @@ class MpmIndicator extends PanelMenu.Button {
     }
 
     /* Set the panel state and build the menu of each manager, in the same
-     * order as bar_plugin_renderer._render(). */
+     * order as the _render() method of the bar plugin. */
     _fillReport() {
         if (lastError !== null) {
             this._addErrorItems(this._reportSection, lastError);

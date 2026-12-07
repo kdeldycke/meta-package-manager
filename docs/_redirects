@@ -54,9 +54,12 @@
 /features.html                          /augmentations/         301
 /features/                              /augmentations/         301
 # `bitbar` → `xbar` (2021-04-25) → `bar-plugin` (2022-04-17), tracking the two
-# renames of the menu bar host application itself.
-/xbar.html                              /bar-plugin/            301
-/xbar/                                  /bar-plugin/            301
+# renames of the menu bar host application itself. The page then moved with the
+# plugin to the mpm.app site (2026-12-07), which a Worker serves under `/app/`.
+/xbar.html                              /app/bar-plugin/        301
+/xbar/                                  /app/bar-plugin/        301
+/bar-plugin.html                        /app/bar-plugin/        301
+/bar-plugin/                            /app/bar-plugin/        301
 
 # Pages that were dissolved into several others.
 # The use-cases page was split over 2026-06-12 and 2026-07-01 into `duplicates`,
@@ -89,6 +92,10 @@
 # pre-`dirhtml` URL by the generic rule at the foot of this file.
 /meta_package_manager.xbar.html         /meta_package_manager.bar_plugin/  301
 /meta_package_manager.xbar/             /meta_package_manager.bar_plugin/  301
+# The renderer of the bar plugin left with the plugin (2026-12-07). The notice
+# that the plugin left in the package is the closest heir.
+/meta_package_manager.bar_plugin_renderer.html  /meta_package_manager.bar_plugin/  301
+/meta_package_manager.bar_plugin_renderer/      /meta_package_manager.bar_plugin/  301
 # The test suite stopped being autodoc'd in 2024-11-23. The testing guide is
 # what a reader looking for it wants.
 /meta_package_manager.tests.html        /tests/                 301
@@ -98,8 +105,8 @@
 # deleted, and they are kept for the same reason the rest of the file is: the
 # paths were published, they cost one static rule each, and they answer the day
 # the project is reclaimed. `/api/*` closes the same era from the dynamic half.
-/bitbar.html                            /bar-plugin/            301
-/bitbar/                                /bar-plugin/            301
+/bitbar.html                            /app/bar-plugin/        301
+/bitbar/                                /app/bar-plugin/        301
 /setup.html                             /meta_package_manager/  301
 /setup/                                 /meta_package_manager/  301
 /meta_package_manager.bitbar.html       /meta_package_manager/  301

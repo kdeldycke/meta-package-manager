@@ -258,7 +258,7 @@ SHOTS = (
 """Everything the extension's page illustrates: the two layout switches the menu
 exposes, in every combination, and the preferences window, each in both shell
 appearances. The stems spell the layout the way the SwiftBar and Xbar captures
-do, so the two pages line up frame for frame.
+of kdeldycke/mpm-app do, so the two pages line up frame for frame.
 
 Each shot gets a session of its own. The layout and the appearance are both
 applied live by a running shell, so one session could serve several, but a fresh

@@ -655,9 +655,7 @@ def elapsed_clock(seconds: float) -> str:
     attribute (SGR `2`) says so without spending a color: every hue on this
     stream already carries a status, which is the same reason
     `_spinner_label()` leaves the command uncolored. Faint also beats
-    `bright_black` for the job, that being a color rather than an attribute, and
-    one this project has already been bitten by (see
-    {data}`~meta_package_manager.bar_plugin_renderer.VERSION_PREFIX_COLOR`).
+    `bright_black` for the job, that being a color rather than an attribute.
     """
     clock = f" ({format_duration(seconds)})"
     return style(clock, dim=True) if _styling_enabled() else clock

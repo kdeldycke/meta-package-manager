@@ -31,8 +31,8 @@ the same reason: the committed artifact keeps the build hermetic.
 ```
 
 ```{note}
-The payload is deliberately *not* held still, unlike the SwiftBar and GNOME Shell
-captures that `docs/bar_screenshots_update.py` drives from a fixture. Those picture
+The payload is deliberately *not* held still, unlike the GNOME Shell captures
+that `docs/gnome_screenshots_update.py` drives from a fixture. Those picture
 a menu whose layout is the subject, so the packages in it are noise to be pinned.
 Here the inventory **is** the subject: a reader wants to see what a real machine
 answers, and inventing a plausible package to hold it still would put fabricated

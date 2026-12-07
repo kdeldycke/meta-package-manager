@@ -20,7 +20,7 @@ The `build-gnome-extension` job of `release.yaml` packs `gnome-shell/mpm@kdeldyc
 
 ## Screenshots
 
-Each release tag starts [`docs-screenshots.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/docs-screenshots.yaml), which photographs the menus of the [bar plugin](bar-plugin.md#screenshots) and of the [GNOME Shell extension](gnome-shell.md#screenshots) at the released version. It opens or refreshes one pull request per frontend with the frames that changed.
+Each release tag starts [`docs-screenshots.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/docs-screenshots.yaml), which photographs the menu of the [GNOME Shell extension](gnome-shell.md#screenshots) at the released version. It opens or refreshes a pull request with the frames that changed.
 
 ## Chocolatey
 

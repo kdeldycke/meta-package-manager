@@ -94,10 +94,6 @@ KEYWORDS_EXTRAS = (
     "ruby-gem",
     "sbom",
     "spdx",
-    "swiftbar",
-    "swiftbar-plugin",
-    "xbar",
-    "xbar-plugin",
     "zb",
     "zsh",
 )

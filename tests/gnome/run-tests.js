@@ -30,8 +30,7 @@ function check(label, actual, expected) {
     }
 }
 
-/* Mirrors tests/test_bar_plugin.py::_outdated_fixture: the exact JSON shape
- * `mpm --table-format json outdated` produces, with an empty-but-erroring
+/* The exact JSON shape `mpm --table-format json outdated` produces, with an empty-but-erroring
  * manager, a null name and a null installed version. */
 const OUTDATED_FIXTURE = JSON.stringify({
     'brew': {

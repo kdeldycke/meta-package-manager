@@ -58,6 +58,7 @@ from extra_platforms import is_any_windows
 from meta_package_manager import __version__, bar_plugin
 from meta_package_manager.capabilities import Operations, implements
 from meta_package_manager.cli import (
+    BAR_PLUGIN_DEPRECATION,
     UNMAINTAINED_MARKER,
     XKCD_MANAGER_ORDER,
     _debug_rerun_command,
@@ -651,10 +652,18 @@ def test_selector_precedence(invoke, args, expected):
 
 
 def test_bar_plugin_path(invoke):
-    """Away from the home folder, the plugin path prints in full."""
+    """Away from the home folder, the plugin path prints in full.
+
+    The option is deprecated: the path is the one of the notice that replaced
+    the plugin.
+    """
     result = invoke("--bar-plugin-path")
     assert result.exit_code == 0
     assert Path(result.stdout.strip()) == Path(bar_plugin.__file__).resolve()
+    assert (
+        "DeprecationWarning: The option '--bar-plugin-path' is deprecated. "
+        f"{BAR_PLUGIN_DEPRECATION}"
+    ) in result.stderr
 
 
 def test_bar_plugin_path_shortens_the_home_folder(invoke):

@@ -238,8 +238,6 @@ keywords = [
   "sun-tools",
   "suse",
   "svr4",
-  "swiftbar",
-  "swiftbar-plugin",
   "swupd",
   "tazpkg",
   "tex live",
@@ -263,8 +261,6 @@ keywords = [
   "vscodium",
   "whalebrew",
   "winget",
-  "xbar",
-  "xbar-plugin",
   "xbps",
   "xcodes",
   "yarn",
@@ -777,8 +773,8 @@ xfail_strict = true
 run.source = [ "meta_package_manager" ]
 run.branch = true
 # Coverage ratchet: the suite fails below this percentage. Only the parallel
-# non-destructive run of tests.yaml is expected to clear it; the bar-plugin and
-# destructive slices cover a fraction of the package by design and opt out with
+# non-destructive run of tests.yaml is expected to clear it; the destructive
+# slices cover a fraction of the package by design and opt out with
 # an explicit --cov-fail-under=0. Set the floor here and nowhere else: a
 # --cov-fail-under flag outranks this value and would silently shadow it.
 #
@@ -859,12 +855,6 @@ filename = "./citation.cff"
 regex = true
 search = "date-released: \\d{{4}}-\\d{{2}}-\\d{{2}}"
 replace = "date-released: {utcnow:%Y-%m-%d}"
-
-[[tool.bumpversion.files]]
-# Update the version advertised in the SwiftBar/Xbar plugin header.
-filename = "./meta_package_manager/bar_plugin.py"
-search = "<xbar.version>{current_version}</xbar.version>"
-replace = "<xbar.version>{new_version}</xbar.version>"
 
 [[tool.bumpversion.files]]
 # Update the version advertised by the GNOME Shell extension.

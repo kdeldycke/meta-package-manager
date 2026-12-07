@@ -464,12 +464,22 @@ def reject_removed_auto_updates(
     )
 
 
-def bar_plugin_path(ctx: Context, param: Parameter, value: str | None):
-    """Print the location of the {doc}`SwiftBar/Xbar plugin <bar-plugin>`.
+BAR_PLUGIN_DEPRECATION = (
+    f"Get the SwiftBar and Xbar plugin from {bar_plugin.PLUGIN_DOCS_URL} instead"
+)
+"""Reason of the deprecation of `--bar-plugin-path` and `outdated --plugin-output`.
 
-    Returns the normalized path of the standalone [bar_plugin.py](https://github.com/kdeldycke/meta-package-manager/blob/main/meta_package_manager/bar_plugin.py)
-    script that is distributed with this Python module. This
-    is made available under the `mpm --bar-plugin-path` option.
+Click prints it after the `DeprecationWarning` line of either option. The URL
+ends the message, so no punctuation sticks to it.
+"""
+
+
+def bar_plugin_path(ctx: Context, param: Parameter, value: str | None):
+    """Print the location of {mod}`meta_package_manager.bar_plugin`.
+
+    That module replaced the SwiftBar and Xbar plugin, which moved to
+    [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app): a plugin folder
+    that holds a symlink to the printed path shows where the plugin went.
 
     Notice that the fully-qualified home directory get replaced by its
     shorthand (`~`) if applicable:
@@ -549,8 +559,9 @@ def _debug_rerun_command(ctx: Context, restrict_to: Iterable[str] | None = None)
     Printed by the end-of-run error summary so the transcript it points at is one
     copy-paste away, rather than an exercise left to the reader: the frontends
     make the argv genuinely hard to guess, since a click in the
-    {doc}`menubar plugin <bar-plugin>` or the {doc}`GNOME Shell extension
-    <gnome-shell>` opens a terminal on a command the user never typed.
+    [menu bar plugin](https://mpm.run/app/bar-plugin/) or the
+    {doc}`GNOME Shell extension <gnome-shell>` opens a terminal on a command the
+    user never typed.
 
     `--verbosity` is a group-level option, so it is inserted right after the
     program name, ahead of the subcommand. Any occurrence already in the argv is
@@ -851,7 +862,9 @@ def _debug_rerun_command(ctx: Context, restrict_to: Iterable[str] | None = None)
         expose_value=False,
         is_eager=True,
         callback=bar_plugin_path,
-        help="Print location of the SwiftBar/Xbar plugin.",
+        deprecated=BAR_PLUGIN_DEPRECATION,
+        help="Print the location of the notice that replaced the SwiftBar and "
+        "Xbar plugin.",
     ),
 )
 @pass_context

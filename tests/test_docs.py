@@ -212,7 +212,8 @@ def test_redirects_file_is_well_formed():
         pages.add("/")
 
     for source, destination in rules:
-        if not is_dynamic(destination):
+        # `/app/` is the site of mpm.app, which a Worker serves on this host.
+        if not is_dynamic(destination) and not destination.startswith("/app/"):
             assert destination in pages, (
                 f"{source} redirects to {destination}, which is not a page."
             )
@@ -2006,11 +2007,8 @@ def test_self_referencing_urls_name_a_file_the_tree_holds():
     The rule covers the `raw.githubusercontent.com` URLs.
 
     Nothing else resolves these: they are fetched by a reader far from any test.
-    The `<xbar.image>` header of the bar plugin is what xbarapp.com renders as
-    the plugin's preview, and the readme images are served to every GitHub
-    visitor. So renaming a file under `docs/assets/` breaks them silently, which
-    is how the plugin shipped a dead preview for five weeks after `fc8adbfb`
-    recaptured the screenshots under new names.
+    The readme images are served to every GitHub visitor, so renaming a file
+    under `docs/assets/` breaks them silently.
 
     A URL pinned to a tag names a historical tree and is skipped, the working
     copy being no evidence about what that tag held.
@@ -2122,12 +2120,12 @@ def test_manager_changelog_entries():
 
 
 def test_frontend_changelog_sections():
-    """Check each desktop frontend page renders the changelog scoped to it.
+    """Check the GNOME Shell page renders the changelog scoped to it.
 
-    Both pages are hand-written, so what pins the section is the pair of
-    ``{python:render}`` blocks, one per frontend, each naming its own scope. A
-    scope the index fails to resolve renders an empty section instead of
-    failing, hence the recount straight from `changelog.md`.
+    The page is hand-written, so what pins the section is its
+    ``{python:render}`` block, which names the scope. A scope the index fails
+    to resolve renders an empty section instead of failing, hence the recount
+    straight from `changelog.md`.
     """
     changelog = PROJECT_ROOT.joinpath("changelog.md").read_text(encoding="utf-8")
     scopes = re.findall(
@@ -2135,10 +2133,7 @@ def test_frontend_changelog_sections():
         changelog,
         re.MULTILINE,
     )
-    for scope, page in (
-        ("bar-plugin", "bar-plugin.md"),
-        ("gnome-shell", "gnome-shell.md"),
-    ):
+    for scope, page in (("gnome-shell", "gnome-shell.md"),):
         rendered = _docs.scope_changelog(scope)
         expected = sum(1 for tags in scopes if scope in tags.split(","))
         assert expected

@@ -1,7 +1,7 @@
 /* Logic of the Meta Package Manager GNOME Shell extension, with no shell code.
  *
  * This module is the GJS counterpart of the SwiftBar/Xbar plugin launcher
- * (meta_package_manager/bar_plugin.py): find a runnable mpm, check its version
+ * (bar-plugin/bar_plugin.py of kdeldycke/mpm-app): find a runnable mpm, check its version
  * against a minimum, run `sync` and then `outdated`, and build the commands of
  * the menu actions. extension.js holds the rendering.
  *

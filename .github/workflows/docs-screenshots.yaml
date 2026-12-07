@@ -2,16 +2,6 @@
 name: 📸 Documentation screenshots
 "on":
   workflow_dispatch:
-    inputs:
-      capture_screens:
-        description: >
-          Photograph the whole screen beside every macOS shot. Off by default,
-          and worth knowing why: each capture is another chance for macOS to
-          raise its screen-recording consent sheet, which is the kind of thing
-          that lands in a frame uninvited, so the diagnostic makes what it looks
-          for more likely the longer it runs.
-        type: boolean
-        default: false
   push:
     tags:
       - v*
@@ -22,24 +12,19 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
-# Photograph both desktop menus, each from a real desktop.
+# Photograph the GNOME Shell menu from a real desktop.
 #
 # Everything in the images is genuine: a headless `gnome-shell` renders the real
 # extension, with the real theme, fonts and icon set, and the shell's own
-# screenshot service takes the picture, while on macOS the two bar apps run for
-# real and their menus are captured by window id. Only the package data is held
-# still, by a stand-in `mpm` serving `docs/outdated-sample.json`, so a capture
-# documents the frontend rather than whatever the runner had outdated that
-# morning. See `docs/gnome_screenshots_update.py` and
-# `docs/bar_screenshots_update.py` for the rationale of each stub.
+# screenshot service takes the picture. Only the package data is held still, by
+# a stand-in `mpm` serving `docs/outdated-sample.json`, so a capture documents
+# the frontend rather than whatever the runner had outdated that morning. See
+# `docs/gnome_screenshots_update.py` for the rationale of the stub. The runner
+# offers no HiDPI screen, so the job renders at 2x on a virtual monitor that
+# `gnome-shell` sizes itself.
 #
-# Photographing an Xbar or SwiftBar menu needs Screen Recording and
-# Accessibility, and a hosted `macos-26` runner ships both already granted to
-# `/bin/bash` and `osascript`, and runs with SIP disabled, so the second job
-# captures a real menu. Neither runner offers a HiDPI screen, so each job
-# renders at 2x on a virtual display it raises itself: `gnome-shell` on a
-# virtual monitor it sizes, macOS on a `CGVirtualDisplay` the driver mirrors the
-# runner's own screen onto.
+# The SwiftBar and Xbar plugin moved to kdeldycke/mpm-app, whose own workflow
+# captures its menu.
 #
 # Runs on each release tag. The About and preferences frames show the version,
 # and `main` always carries the next `.devN` one: only the tagged commit shows a
@@ -53,15 +38,11 @@ concurrency:
 # workflow twice on the same commit: the set has converged when the second pull
 # request commit holds the same image blobs as the first. Compare the blobs and
 # not the commits, since `pr-sync` writes the branch again once `main` moved
-# between the runs. The drivers record each thing they pin against the run that
-# exposed it: read those comments before adding an element to a frame. The light
-# SwiftBar preferences pane is the one exception left: see `capture_preferences()`
-# in `docs/bar_screenshots_update.py`.
+# between the runs. The driver records each thing it pins against the run that
+# exposed it: read those comments before adding an element to a frame.
 #
 # Measure a capture that moved before explaining it. The changed rectangle and
 # its count of pixels past a threshold tell a moved element from a shifted tint.
-# The window census of `report_windows()` and the `capture_screens` input give
-# those measures.
 
 # Supply-chain cooldown: no package published within the window can be resolved
 # by any command in this workflow. Held equal to `[tool.repomatic]
@@ -188,98 +169,3 @@ jobs:
           --template-arg shell_version="${SHELL_VERSION}"
           --add-path 'docs/assets/gnome-shell-*.png'
 
-  # The macOS half: these runners disable SIP, run a full Aqua session, and ship
-  # screen-recording and accessibility already granted, so a real SwiftBar can be
-  # installed, driven and photographed with no TCC manipulation of any kind. The
-  # runner's own screen is 1x in every mode it offers, so the driver photographs
-  # a 2x virtual display it raises over it. See `docs/bar_screenshots_update.py`
-  # for the rationale.
-  update-bar-plugin-screenshots:
-    name: Capture the SwiftBar/Xbar plugin menu
-    runs-on: macos-26
-    permissions:
-      contents: write
-      pull-requests: write
-    # Twenty host restarts across two hosts and both appearances, since a system
-    # appearance change reaches a menu only through a restart. They produce
-    # twenty-two frames: the preferences pane is photographed twice per restart.
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          # Pin what CI downloads: unpinned, setup-uv installs the newest uv
-          # satisfying `required-version`. `sync-workflow-pins` bumps it once a
-          # uv release clears the cooldown window.
-          version: "0.13.6"
-
-      # The driver renders the menu through `BarPluginRenderer`, so it needs the
-      # package and its dependencies rather than a bare interpreter.
-      - name: Install project
-        run: uv --no-progress sync --frozen --all-extras --all-groups
-
-      - name: Capture the menus
-        env:
-          MPM_CAPTURE_SCREENS: ${{ inputs.capture_screens && '1' || '' }}
-        run: >
-          uv --no-progress run --frozen -- python docs/bar_screenshots_update.py
-          --diagnostics "${RUNNER_TEMP}/diagnostics"
-
-      # The ambient `python3` is the one a SwiftBar or Xbar plugin runs under,
-      # so it is the version the plugin's documented `>= 3.9` floor is about.
-      # Reported rather than asserted: the page's table is only as good as what
-      # a real macOS actually ships.
-      - name: Record the capture host
-        if: always()
-        run: |
-          plist=/Contents/Info.plist
-          key=CFBundleShortVersionString
-          macos="$(sw_vers -productVersion) ($(sw_vers -buildVersion))"
-          tools="$(pkgutil --pkg-info=com.apple.pkg.CLTools_Executables |
-            awk '/^version:/ {print $2}')"
-          python="$(/usr/bin/python3 --version | cut -d' ' -f2)"
-          swiftbar="$(defaults read "/Applications/SwiftBar.app${plist}" "${key}" \
-            2>/dev/null || echo 'absent')"
-          xbar="$(defaults read "/Applications/xbar.app${plist}" "${key}" \
-            2>/dev/null || echo 'absent')"
-          {
-            echo '## Capture host'
-            echo
-            echo '| Component | Version |'
-            echo '| :--- | :--- |'
-            echo "| macOS | ${macos} |"
-            echo "| Command Line Tools | ${tools} |"
-            echo "| Ambient \`/usr/bin/python3\` | ${python} |"
-            echo "| SwiftBar | ${swiftbar} |"
-            echo "| Xbar | ${xbar} |"
-          } | tee -a "${GITHUB_STEP_SUMMARY}"
-
-      # What was on screen, which is the only thing that settles a host whose
-      # own process answers nothing. Uploaded whether or not the captures
-      # worked: a shot that comes back wrong rather than missing leaves the job
-      # green and the evidence is gone by the time anyone looks at the image.
-      - name: Upload the diagnostics
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: bar-diagnostics
-          path: ${{ runner.temp }}/diagnostics
-          if-no-files-found: warn
-
-      # `-a` rather than `--append`, the one place this repository's long-form
-      # preference cannot hold: BSD tee has no long options, and the GNU spelling
-      # aborts the pipeline the Linux job runs it through happily.
-      - name: Optimize the captures
-        run: |
-          set -euo pipefail
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0' \
-            format-images | tee -a "${GITHUB_STEP_SUMMARY}"
-
-      - name: Sync pull request
-        env:
-          GH_TOKEN: ${{ secrets.REPOMATIC_PAT || github.token }}
-        run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0'
-          pr-sync --template-file .github/pr-templates/update-bar-plugin-screenshots.md
-          --add-path 'docs/assets/swiftbar-*.png'
-          --add-path 'docs/assets/xbar-*.png'

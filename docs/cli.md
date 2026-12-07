@@ -56,7 +56,7 @@ security
 :hidden:
 cli-parameters
 man
-bar-plugin
+SwiftBar & Xbar plugin <https://mpm.run/app/bar-plugin/>
 gnome-shell
 ```
 

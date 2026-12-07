@@ -24,7 +24,6 @@
    :maxdepth: 4
 
    meta_package_manager.bar_plugin
-   meta_package_manager.bar_plugin_renderer
    meta_package_manager.brewfile
    meta_package_manager.capabilities
    meta_package_manager.cli

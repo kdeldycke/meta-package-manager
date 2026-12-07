@@ -372,10 +372,10 @@ does the anchoring and case-folding (see {func}`generate_content_rules`).
 
 
 FILE_RULES_STATIC: TLabelRules = [
-    # The label covers every menubar/panel integration: the stdlib-only
-    # bar_plugin.py script, its mpm-side bar_plugin_renderer.py companion (no
-    # trailing slash: they are modules, not a package directory), and the GNOME
-    # Shell extension tree with its gjs test runner.
+    # The label covers every menubar/panel integration: the bar_plugin.py notice
+    # that the plugin left when it moved to mpm-app (no trailing slash: a module,
+    # not a package directory), and the GNOME Shell extension tree with its gjs
+    # test runner.
     (
         "🔌 plugin",
         (

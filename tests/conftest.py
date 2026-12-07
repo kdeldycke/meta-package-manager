@@ -179,8 +179,7 @@ def pytest_collection_modifyitems(config, items):
 
     for item in items:
         # Tag the integration layer: tests driving a real package manager
-        # (`test_manager_*`) or the `mpm` CLI end-to-end (`test_cli*`). The
-        # bar-plugin suite carries the marker in its own module. A machine-
+        # (`test_manager_*`) or the `mpm` CLI end-to-end (`test_cli*`). A machine-
         # readable marker lets writable-$HOME builders (Alpine, Debian, RPM mock)
         # select `-m "not integration"` instead of hand-listing modules, and
         # frees the classification from the module-naming convention.
@@ -413,8 +412,7 @@ def patch_pool_with(monkeypatch, request):
     that `_select_managers` would forward, so the CLI exercises the same code path
     it does against real managers. It also registers the fake in the pool, for
     the code paths re-resolving a manager from its ID
-    through `pool.get()` (like the bar-plugin renderer's upgrade-CLI
-    augmentation), and de-registers it at teardown. Both steps go through
+    through `pool.get()`, and de-registers it at teardown. Both steps go through
     {meth}`~meta_package_manager.pool.ManagerPool.add_manager` and
     {meth}`~meta_package_manager.pool.ManagerPool.remove_manager`, which evict the
     pool's cached ID lists: a fake left in `all_manager_ids` after its test

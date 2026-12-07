@@ -520,6 +520,10 @@ $ mpm --zerobrew install meta-package-manager
 ```
 ````
 
+```{todo}
+Recapture the transcripts of this section, and the `mpm --version` output of the next one, with the binary of `8.4.0` once it ships. They show `8.3.0`, and the `8.3.1` binary cannot run the `install` they show: its `pip` manager probes an interpreter that its extraction folder does not hold, so it finds no `pip`.
+```
+
 ## Python module usage
 
 Meta Package Manager should now be available system-wide. On a color terminal wide enough for it, `--version` draws the brand mark beside what this install is: its version, the interpreter running it, the platform, and how many of the managers it implements are usable here.

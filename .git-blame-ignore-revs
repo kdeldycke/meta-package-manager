@@ -1,0 +1,100 @@
+# Commits that only reformat files, made by the autofix and lint workflows.
+# git blame skips them and credits each line to the commit before. The blame
+# view of GitHub reads this file by itself. For a local git blame, run once:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# 2020-06-23 [lint] Auto-format JSON content. (#74)
+6658e1b38d56940876b9858f553b211b19a38a5a
+
+# 2020-06-23 [lint] Auto-format JSON content. (#76)
+82b831f450336ca2e4528c5aa615256c8ca6f56b
+
+# 2020-06-28 Format Python code (#81)
+e9d6fb55f0d29f8b4444bb4c467045473e876c36
+
+# 2020-07-09 [lint] Format Python code. (#86)
+5f271807f0bc3831698f9740d4053fa6c9f34b00
+
+# 2020-07-09 [lint] Format Python code. (#101)
+c2272a896c69b744ded51ab08487eec0a2b9d25f
+
+# 2020-07-09 [lint] Format Python code. (#105)
+732bb400510a5c7ee9b5dfb627485d42bc6db83d
+
+# 2020-08-15 [autofix] Format Python code (#125)
+8e70b8b06f9fec829be9d14c63e3b01c127c0ebb
+
+# 2020-08-27 [autofix] Format Python code (#134)
+6176fe61f74f846cc70039002f0dfd452f4ba56d
+
+# 2020-08-27 [autofix] Format Python code (#134)
+bde5b590317c3d43cf4659569567dd32b4e50716
+
+# 2020-09-05 [autofix] Format Python code (#140)
+472695adb130df9fc89e04db589bada91403fe42
+
+# 2020-09-11 [autofix] Format Python code (#144)
+adc98200cf8612c11f945c77ffd5cbd75d462e80
+
+# 2020-09-13 [autofix] Format Python code (#145)
+46b43ad6130ecd883bf22b3497d80cfd2ed4ab71
+
+# 2020-09-13 [autofix] Format Python code (#146)
+4049a460d36fbac6fd4ed8ac0f2dfe36c1b1c62c
+
+# 2020-09-14 [autofix] Format Python code (#149)
+d3965b5de07f82cdaa05c43d8e401f8352f98384
+
+# 2020-10-06 [autofix] Format Python code (#158)
+deffd1a41b2aad88b9e5246cede1aa2027322f30
+
+# 2020-10-12 [autofix] Format Python code (#160)
+908dc887c58cdc163ed57fce78ba0732691c0398
+
+# 2020-10-29 [autofix] Format Python code (#164)
+2f7e5685306ebf5e42e51496252a19ba51ec31e0
+
+# 2026-08-28 Format JSON
+b3f165a3b62111966b331cfba6ee8fd3480f484e
+
+# 2026-08-28 Format Python
+e76f58de84d0b38fc96235c409b6c3c937339a65
+
+# 2026-08-28 Format Markdown
+ec65d56c28d7925a5ab2d4ce816a57bb85bc404d
+
+# 2026-09-10 Format Python
+fbfb7d781416361b1b43e7d1a6c2b90d94f8613e
+
+# 2026-09-10 Format Markdown
+4d0e8ccf0496ec0b0ac81e1243dd3299de1ed699
+
+# 2026-09-15 Format Python
+1fb841c886a099eb848fdb6847383b9da6e44d31
+
+# 2026-09-17 Format JSON
+ecf8aed7f15aac0d6f847180213ef272542044af
+
+# 2026-09-17 Format Python
+aa9e3861c5c59d0c2e9569987e041ae47def9b5e
+
+# 2026-09-17 Format Markdown
+a34d9018bf8fdfb6e635ffdb5602ce7064707481
+
+# 2026-09-19 Format `pyproject.toml`
+857a453b0942a51147ea497aa0682476f29a0291
+
+# 2026-09-28 Format Markdown
+fcf8f79448b47cabea4b1676dd5ba7219e79d3cc
+
+# 2026-09-28 Format Python
+9d9f8743e91a175c9eb0aae74b5a010bda7961eb
+
+# 2026-09-28 Format Python
+8526889a12754a4f52ccec311db8f8d777c94355
+
+# 2026-10-31 Format Markdown
+00eab3524ca0a364263a6cfdccd9d1144bc35301
+
+# 2026-11-08 Format `pyproject.toml`
+f7c0886bc0f3ace53fd155e3ec3220c7000018a1

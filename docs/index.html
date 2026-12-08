@@ -121,13 +121,13 @@
   pre .prompt { color: var(--muted); -webkit-user-select: none; user-select: none; }
   .method { font-size: 0.85rem; color: var(--muted); }
   .method a { color: inherit; }
+  /* A prose line, unlike `.method`, which is a flex row and spaces a sentence's
+     inline parts apart. */
   .alt { font-size: 0.85rem; }
   .alt a { color: inherit; }
-  /* The version and release date of the component a card offers, filled from the
-     registry that publishes it and set beside the title. Hidden while empty, so a
-     failed read costs the page no gap. */
+  /* The version of the component a card offers, typed beside its title and bumped
+     by hand with each release of that component. */
   .release { margin-left: 0.5rem; font-size: 0.85rem; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .release:empty { display: none; }
   .links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: auto; padding-top: 0.5rem; }
   .links a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .links a:hover { text-decoration: underline; }
@@ -196,7 +196,8 @@
     box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
   }
 
-  /* The install commands of the CLI, one column per platform. */
+  /* The install commands of the CLI, one column per platform, or the alternative
+     route of the app in a single one. */
   .installs {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
@@ -212,6 +213,7 @@
     color: var(--muted);
   }
   .installs > div { display: flex; flex-direction: column; gap: 0.45rem; min-width: 0; }
+  .installs.one { grid-template-columns: 1fr; }
   .wide > .links { padding: 0 2rem 1.75rem; margin-top: 0; }
 
   footer { text-align: center; color: var(--muted); font-size: 0.9rem; margin-top: 3rem; }
@@ -307,12 +309,11 @@
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge new">New</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm.app <span class="release" data-release="mpm-app"></span></h2>
+          <h2>mpm.app <span class="release">0.1.0 · 2026-12-08</span></h2>
           <p>A native menu bar app. It lists the outdated packages of every package manager, and upgrades them in one click.</p>
           <pre><span class="prompt">$ </span>brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
 <span class="prompt">$ </span>brew trust --cask kdeldycke/mpm-app/mpm
 <span class="prompt">$ </span>brew install --cask mpm</pre>
-          <p class="alt">Or download <a href="https://github.com/kdeldycke/mpm-app/releases">mpm.zip</a>, unzip it, and drag <code>mpm.app</code> to the <code>Applications</code> folder.</p>
           <div class="links">
             <a class="primary" href="/app/install/">Install</a>
             <a href="/app/">Documentation</a>
@@ -338,13 +339,19 @@
           </div>
         </div>
       </div>
+      <div class="installs one">
+        <div>
+          <h3>Or from a release</h3>
+          <p class="alt">Download <a href="https://github.com/kdeldycke/mpm-app/releases">mpm.zip</a>, unzip it, and drag <code>mpm.app</code> to the <code>Applications</code> folder.</p>
+        </div>
+      </div>
     </article>
 
     <article class="card wide">
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-linux"/></svg>Linux</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-windows"/></svg>Windows</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm CLI <span class="release" data-release="mpm"></span></h2>
+          <h2>mpm CLI <span class="release">8.3.1 · 2026-11-21</span></h2>
           <p>The <code>mpm</code> command line, a wrapper around all package managers. It lists, searches, installs and upgrades packages, and snapshots them to one file you restore on a new machine.</p>
           <div class="method"><svg class="icon" aria-hidden="true"><use href="#icon-python"/></svg>On any platform, with <a href="https://docs.astral.sh/uv/">uv</a>:</div>
           <pre><span class="prompt">$ </span>uv tool install meta-package-manager</pre>
@@ -393,7 +400,7 @@
       </div>
       <div class="body">
         <div class="badges"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-linux"/></svg>Linux</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-gnome"/></svg>GNOME</span></div>
-        <h2>GNOME Shell extension</h2>
+        <h2>GNOME Shell extension <span class="release">8.0.0</span></h2>
         <p>A top bar indicator. It lists the outdated packages that <code>mpm</code> reports, and upgrades them one by one or per manager.</p>
         <div class="method">From a shell, with <a href="/managers/gext/">gext</a>:</div>
         <pre><span class="prompt">$ </span>gext install mpm@kdeldycke.github.io</pre>
@@ -413,7 +420,7 @@
       </div>
       <div class="body">
         <div class="badges"><span class="badge legacy">Legacy</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-        <h2>Xbar and SwiftBar plugin</h2>
+        <h2>Xbar and SwiftBar plugin <span class="release">9.0.0</span></h2>
         <p>The original menu bar plugin, a Python script around the <code>mpm</code> CLI. On macOS, mpm.app replaces it.</p>
         <div class="links">
           <a href="/app/bar-plugin/">Documentation</a>
@@ -459,28 +466,14 @@
     });
     pre.append(button);
   }
-</script>
-<script>
-  // The version and release date of the component each card offers, read from
-  // the registry that publishes it: PyPI for the CLI, the releases of mpm-app
-  // for the app. The extension and the plugin have no release feed of their own,
-  // so their cards carry no line. A registry that fails leaves its line out.
-  const releases = {
-    mpm: async () => {
-      const data = await (await fetch("https://pypi.org/pypi/meta-package-manager/json")).json();
-      return [data.info.version, data.urls[0]?.upload_time_iso_8601];
-    },
-    "mpm-app": async () => {
-      const data = await (await fetch("https://api.github.com/repos/kdeldycke/mpm-app/releases/latest")).json();
-      return [data.tag_name?.replace(/^v/, ""), data.published_at];
-    },
-  };
-  for (const slot of document.querySelectorAll("[data-release]")) {
-    releases[slot.dataset.release]()
-      .then(([version, date]) => {
-        slot.textContent = [version, date?.slice(0, 10)].filter(Boolean).join(" · ");
-      })
-      .catch(() => {});
+
+  // Opens a link that leaves mpm.run in a new tab, and keeps the site's own
+  // pages in this one.
+  for (const link of document.querySelectorAll('a[href^="http"]')) {
+    if (link.host !== location.host) {
+      link.target = "_blank";
+      link.rel = "noopener";
+    }
   }
 </script>
 </body>

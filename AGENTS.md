@@ -53,6 +53,7 @@ Three installs deliberately bypass the window:
 - **Changelog scope tags.** Every bullet of `changelog.md` opens with a `[scope]` tag that selects the pages it renders on. The docstring of `scope_changelog()` in `meta_package_manager/_docs.py` holds the rules to choose one.
 - **`readme.md`.** Update the relevant section when a change reaches the public surface.
 - **Generated content.** Never edit by hand a stub of `docs/managers/` or a `<!-- mirror -->` region: `docs/docs_update.py` and `click-extra refresh-directives` own them.
+- **Landing page.** `docs/index.html` is hand-written and Sphinx only copies it, so preview it from a copy with its `/_static` paths rewritten, and rebuild that copy after each edit. The width and the menu bar stop of each capture card are measured from the capture, so a recapture moves both together.
 - **Manager IDs link to their pages.** A manager named as a code span in `docs/*.md` links to its own page, once per paragraph: a name repeated in the next sentence stays plain, and an enumeration is uniformly linked. Three places keep the bare span: a heading, where a link would rewrite the anchor other pages cross-reference; the column headers and competitor cells of the benchmark, which name rival tools; and the `docs/cooldown.md` cells that the manager pages reuse verbatim, where a relative target lands nowhere.
 
 ## Code conventions

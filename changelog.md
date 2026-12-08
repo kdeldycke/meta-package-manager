@@ -51,6 +51,8 @@
 - [mpm] Name the `mpm.zip` download of mpm.app on the landing page, under its Homebrew cask.
 - [mpm] Show the version of each component on the landing page.
 - [mpm] Open the links of the landing page that leave `mpm.run` in a new tab.
+- [mpm] Drop the script of the landing page: it is static, and its links open a new tab from the markup.
+- [mpm] Mark the source links of the landing page with a GitHub icon, and narrow the GNOME card to the CLI it wraps.
 - [mpm] Keep only the status items in the menu bar of the app card on the landing page, and hang its panel from the mpm icon.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)

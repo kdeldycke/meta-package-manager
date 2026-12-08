@@ -221,8 +221,10 @@ class CPAN(PackageManager):
         `CPAN::FirstTime` where it finds none, or one that lacks a setting. That
         setup takes each default under the `PERL_MM_USE_DEFAULT` that `mpm` sets:
         on Omarchy `4.5.0`, it downloaded the CPAN index, built local::lib from
-        CPAN into `~/perl5`, and added five lines to `~/.bashrc`. `mpm` skips
-        `cpan` until a run of `cpan` by the user configures it.
+        CPAN into `~/perl5`, and added five lines to `~/.bashrc`. The same setup
+        ran on the macOS system Perl under `mpm` `8.3.1`, before this guard, and
+        added the five lines to `~/.zshrc`. `mpm` skips `cpan` until a run of
+        `cpan` by the user configures it.
         """
         reason = super().unavailable_reason
         if reason is None and self._missing_settings:

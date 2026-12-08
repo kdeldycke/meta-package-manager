@@ -30,6 +30,7 @@
     color-scheme: light dark;
     --ink: #18181b;
     --muted: #52525b;
+    --faint: #71717a;
     --line: #e4e4e7;
     --wash: #fafafa;
     --card: #ffffff;
@@ -43,6 +44,7 @@
     :root {
       --ink: #f4f4f5;
       --muted: #a1a1aa;
+      --faint: #71717a;
       --line: #27272a;
       --wash: #09090b;
       --card: #18181b;
@@ -119,6 +121,13 @@
   pre .prompt { color: var(--muted); -webkit-user-select: none; user-select: none; }
   .method { font-size: 0.85rem; color: var(--muted); }
   .method a { color: inherit; }
+  .alt { font-size: 0.85rem; }
+  .alt a { color: inherit; }
+  /* The version and release date of the component a card offers, filled from the
+     registry that publishes it and set beside the title. Hidden while empty, so a
+     failed read costs the page no gap. */
+  .release { margin-left: 0.5rem; font-size: 0.85rem; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .release:empty { display: none; }
   .links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: auto; padding-top: 0.5rem; }
   .links a { color: var(--accent); font-weight: 600; text-decoration: none; }
   .links a:hover { text-decoration: underline; }
@@ -151,7 +160,7 @@
   }
   .menubar {
     display: flex;
-    justify-content: space-between;
+    justify-content: flex-end;
     align-items: center;
     height: 1.65rem;
     padding: 0 0.75rem;
@@ -162,8 +171,7 @@
     -webkit-backdrop-filter: blur(20px);
     white-space: nowrap;
   }
-  .menubar .menus, .menubar .extras { display: flex; align-items: center; gap: 0.9rem; }
-  .menubar .menus b { font-weight: 700; }
+  .menubar .extras { display: flex; align-items: center; gap: 0.9rem; }
   .menubar svg { display: block; }
   .menubar .status {
     display: flex;
@@ -176,12 +184,13 @@
   .popover {
     display: flex;
     justify-content: flex-end;
-    /* Puts the panel under the status item, left of the clock. */
-    padding: 0.35rem 4.6rem 1.5rem 1rem;
+    /* Hangs the panel under the status item: its right edge stops where the item
+       does, one clock width and the bar padding in from the card. */
+    padding: 0.35rem 5.2rem 1.5rem 1rem;
   }
+  .popover picture { display: block; width: 22rem; max-width: 100%; }
   .popover img {
     width: 100%;
-    max-width: 22rem;
     height: auto;
     border-radius: 0.8rem;
     box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
@@ -257,16 +266,20 @@
     height: auto;
     margin: calc(-100% * 91 / 1244) 0 calc(-100% * 59 / 1244) calc(-100% * 53 / 1244);
   }
-  /* Two 2x captures at their native size, so their text has the same size, over
-     the colors of their own bar and desktop. Both panels share one height. */
+  /* Two 2x captures over the colors of their own bar and desktop. Both panels
+     share one height. SwiftBar shows at its native size, 415px for 830 captured
+     pixels. GNOME Shell draws a wider font at the same 13px, so its 510px native
+     width looks bigger: 430px balances the two. A capture draws its own menu bar
+     60 (SwiftBar) or 64 (GNOME Shell) pixels tall, so a backdrop stop sits at
+     half that, scaled with the image. */
   .shot.native { height: 16rem; justify-content: center; }
   .shot.native img { height: auto; max-width: none; object-fit: contain; }
-  .shot.gnome { background: linear-gradient(#fafafb 0 31px, #e4e4e5 31px 32px, #2d2364 32px); }
-  .shot.gnome img { width: 510px; }
+  .shot.gnome { background: linear-gradient(#fafafb 0 26px, #e4e4e5 26px 27px, #2d2364 27px); }
+  .shot.gnome img { width: 430px; }
   .shot.swiftbar { background: linear-gradient(#dadada 0 30px, #2d2364 30px); }
-  .shot.swiftbar img { width: 283px; }
+  .shot.swiftbar img { width: 415px; }
   @media (prefers-color-scheme: dark) {
-    .shot.gnome { background: linear-gradient(#000000 0 32px, #2d2364 32px); }
+    .shot.gnome { background: linear-gradient(#000000 0 27px, #2d2364 27px); }
     .shot.swiftbar { background: linear-gradient(#202020 0 30px, #2d2364 30px); }
   }
 </style>
@@ -294,11 +307,12 @@
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge new">New</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm.app</h2>
+          <h2>mpm.app <span class="release" data-release="mpm-app"></span></h2>
           <p>A native menu bar app. It lists the outdated packages of every package manager, and upgrades them in one click.</p>
           <pre><span class="prompt">$ </span>brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
 <span class="prompt">$ </span>brew trust --cask kdeldycke/mpm-app/mpm
 <span class="prompt">$ </span>brew install --cask mpm</pre>
+          <p class="alt">Or download <a href="https://github.com/kdeldycke/mpm-app/releases">mpm.zip</a>, unzip it, and drag <code>mpm.app</code> to the <code>Applications</code> folder.</p>
           <div class="links">
             <a class="primary" href="/app/install/">Install</a>
             <a href="/app/">Documentation</a>
@@ -307,7 +321,6 @@
         </div>
         <div class="desktop">
           <div class="menubar" aria-hidden="true">
-            <div class="menus"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></div>
             <div class="extras">
               <svg width="16" height="13" viewBox="0 0 20 16"><path fill="currentColor" d="M10 3C6.7 3 3.7 4.3 1.5 6.4l1.4 1.5C4.7 6.2 7.2 5.1 10 5.1s5.3 1.1 7.1 2.8l1.4-1.5C16.3 4.3 13.3 3 10 3zm0 4.2c-2.1 0-4 .8-5.5 2.2l1.5 1.5c1-1 2.4-1.6 4-1.6s3 .6 4 1.6l1.5-1.5C14 8 12.1 7.2 10 7.2zm0 4.2c-1 0-1.9.4-2.6 1.1L10 15.1l2.6-2.6c-.7-.7-1.6-1.1-2.6-1.1z"/></svg>
               <svg width="24" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="16" height="9" rx="2" fill="currentColor"/><path d="M24 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"/></svg>
@@ -331,7 +344,7 @@
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-linux"/></svg>Linux</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-windows"/></svg>Windows</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm CLI</h2>
+          <h2>mpm CLI <span class="release" data-release="mpm"></span></h2>
           <p>The <code>mpm</code> command line, a wrapper around all package managers. It lists, searches, installs and upgrades packages, and snapshots them to one file you restore on a new machine.</p>
           <div class="method"><svg class="icon" aria-hidden="true"><use href="#icon-python"/></svg>On any platform, with <a href="https://docs.astral.sh/uv/">uv</a>:</div>
           <pre><span class="prompt">$ </span>uv tool install meta-package-manager</pre>
@@ -375,7 +388,7 @@
       <div class="shot native gnome">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="/_static/gnome-shell-grouped-standard-rendering-dark.png">
-          <img src="/_static/gnome-shell-grouped-standard-rendering-light.png" width="510" height="542" alt="The GNOME Shell extension menu, with outdated packages grouped by manager">
+          <img src="/_static/gnome-shell-grouped-standard-rendering-light.png" width="430" height="457" alt="The GNOME Shell extension menu, with outdated packages grouped by manager">
         </picture>
       </div>
       <div class="body">
@@ -395,7 +408,7 @@
       <div class="shot native swiftbar">
         <picture>
           <source media="(prefers-color-scheme: dark)" srcset="/app/_static/swiftbar-grouped-standard-rendering-dark.png">
-          <img src="/app/_static/swiftbar-grouped-standard-rendering-light.png" width="283" height="473" alt="The plugin's menu in SwiftBar, with outdated packages grouped by manager">
+          <img src="/app/_static/swiftbar-grouped-standard-rendering-light.png" width="415" height="497" alt="The plugin's menu in SwiftBar, with outdated packages grouped by manager">
         </picture>
       </div>
       <div class="body">
@@ -411,7 +424,6 @@
 
   <footer>
     Free software by <a href="https://github.com/kdeldycke">Kevin Deldycke</a>
-    · <a href="https://github.com/kdeldycke/meta-package-manager">GitHub</a>
     · <a href="https://github.com/sponsors/kdeldycke">Sponsor</a>
   </footer>
 </div>
@@ -446,6 +458,29 @@
       }, 1500);
     });
     pre.append(button);
+  }
+</script>
+<script>
+  // The version and release date of the component each card offers, read from
+  // the registry that publishes it: PyPI for the CLI, the releases of mpm-app
+  // for the app. The extension and the plugin have no release feed of their own,
+  // so their cards carry no line. A registry that fails leaves its line out.
+  const releases = {
+    mpm: async () => {
+      const data = await (await fetch("https://pypi.org/pypi/meta-package-manager/json")).json();
+      return [data.info.version, data.urls[0]?.upload_time_iso_8601];
+    },
+    "mpm-app": async () => {
+      const data = await (await fetch("https://api.github.com/repos/kdeldycke/mpm-app/releases/latest")).json();
+      return [data.tag_name?.replace(/^v/, ""), data.published_at];
+    },
+  };
+  for (const slot of document.querySelectorAll("[data-release]")) {
+    releases[slot.dataset.release]()
+      .then(([version, date]) => {
+        slot.textContent = [version, date?.slice(0, 10)].filter(Boolean).join(" · ");
+      })
+      .catch(() => {});
   }
 </script>
 </body>

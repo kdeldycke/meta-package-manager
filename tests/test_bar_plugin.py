@@ -40,7 +40,7 @@ def test_moved_menu_links_to_the_new_plugin():
 def test_notice_imports_the_standard_library_only():
     """The `python3` of macOS runs the file, which has no package to import."""
     tree = ast.parse(Path(bar_plugin.__file__).read_text(encoding="UTF-8"))
-    modules = set()
+    modules: set[str] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             modules.update(alias.name.partition(".")[0] for alias in node.names)

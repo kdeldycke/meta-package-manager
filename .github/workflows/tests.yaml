@@ -323,19 +323,19 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get --quiet --yes install --no-install-recommends npm
-          sudo npm install --global npm@12.2.2
+          sudo npm install --global npm@12.2.3
       - name: NPM - macOS install
         if: runner.os == 'macOS'
         run: brew install npm
       - name: NPM - Windows upgrade
         if: runner.os == 'Windows'
-        run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
+        run: npm install --global npm@12.2.3 # zizmor: ignore[adhoc-packages]
 
       # pnpm
       # Installed through npm, which the steps above set up on every OS (Node itself is
       # pre-installed on all GitHub-hosted runners), so one cross-platform step suffices.
       - name: pnpm - install
-        run: npm install --global pnpm@12.21.0 # zizmor: ignore[adhoc-packages]
+        run: npm install --global pnpm@12.25.1 # zizmor: ignore[adhoc-packages]
 
       # Cargo
       - name: Cargo - macOS install
@@ -516,7 +516,7 @@ jobs:
           case "${RUNNER_ARCH}" in X64) arch=x86_64 ;; ARM64) arch=arm64 ;; *) exit 1 ;; esac
           cd "${RUNNER_TEMP}"
           tarball="nvim-linux-${arch}.tar.gz"
-          gh release download v0.12.6 --repo neovim/neovim --pattern "${tarball}"
+          gh release download v0.12.7 --repo neovim/neovim --pattern "${tarball}"
           sha="$(sha256sum "${tarball}" | cut --delimiter=' ' --fields=1)"
           digests="$(gh api --paginate repos/neovim/neovim/releases --jq '.[].assets[].digest')"
           grep --quiet --line-regexp "sha256:${sha}" <<< "${digests}"

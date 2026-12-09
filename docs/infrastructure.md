@@ -17,7 +17,7 @@ Everything needed to rebuild the documentation site's hosting from nothing, and 
 | `/app/`        | Worker `mpm-app-router`                           | Serves the mpm.app docs, see below                         |
 | Certificates   | Cloudflare, for everything                        | Issued and renewed internally, no ACME, no token           |
 
-The whole edge configuration is two DNS records, two redirect rules and one Worker, which serves `/app/`. There are no KV namespaces and no D1 databases.
+The whole edge configuration is two DNS records, two redirect rules, one Worker, which serves `/app/`, and one zone setting. There are no KV namespaces and no D1 databases.
 
 ## Cloudflare never builds this site
 
@@ -91,6 +91,14 @@ Two records, and each earns its place:
 
 `www.mpm.run` has no record of its own: the wildcard covers it, and the rule above redirects it. `100::` is the IPv6 discard prefix, the documented placeholder for a hostname that exists only to be intercepted at the edge — a proxied hostname needs at least one record for Cloudflare to answer for it at all, and the wildcard's traffic never reaches an origin.
 
+## Email Address Obfuscation is off
+
+Cloudflare turns on Email Address Obfuscation for each new zone. The feature replaces each string shaped like an email address with an `[email protected]` link, and adds its `email-decode.min.js` script to the page, which puts the text back when JavaScript runs. The site publishes no email address, but two commands match the pattern: `git clone git@github.com:kdeldycke/meta-package-manager.git` on `/contributing/`, and `gext install mpm@kdeldycke.github.io` on the landing page. Without JavaScript, both commands showed `[email protected]`. The landing page has no script of its own, but it carried Cloudflare's.
+
+The encoded value changes on each request, so with the feature on, the HTML of `/` never matched the committed `docs/index.html` byte for byte. A diff of the two showed only the rewritten UUID and the added script.
+
+The switch is on the zone's Security **Settings** page, under the **Client side abuse** filter. The feature is off when the HTML of `/` holds no `/cdn-cgi/l/email-protection` link.
+
 ## `/app/` is the mpm.app site
 
 The documentation of [mpm.app](https://github.com/kdeldycke/mpm-app) lives under `/app/`, but this repository does not build it. The mpm-app repository publishes it to a Pages project of its own, `mpm-app`, with the same `docs.yaml` job. A Worker, `mpm-app-router`, serves it on this host:
@@ -143,10 +151,11 @@ Both matter more than usual now, because `meta-package-manager.pages.dev` serves
 3. Create the API token and set `CLOUDFLARE_API_TOKEN` as a repository secret. The project is named after the repository, which is what `site.cloudflare-project` overrides when it is not.
 4. Attach `mpm.run` to the project as a custom domain, then add the proxied apex `CNAME` and the proxied `*` `AAAA` at `100::`.
 5. Add the two redirect rules.
-6. Push, or run the Docs workflow by hand, to produce the first deployment.
-7. Deploy the `/app/` Worker from mpm-app, as its `cloudflare/app-router.js` describes. Its routes need the `mpm-app` Pages project behind them.
+6. Turn off Email Address Obfuscation.
+7. Push, or run the Docs workflow by hand, to produce the first deployment.
+8. Deploy the `/app/` Worker from mpm-app, as its `cloudflare/app-router.js` describes. Its routes need the `mpm-app` Pages project behind them.
 
-A token for steps 4 and 5 needs `Zone → Read`, `DNS → Edit` and `Dynamic URL Redirects → Edit`, scoped to **this zone only**. The account carries other zones whose mail records cannot be reconstructed if damaged, so an all-zones token is the wrong instrument.
+A token for steps 4 to 6 needs `Zone → Read`, `DNS → Edit`, `Dynamic URL Redirects → Edit` and `Zone Settings → Edit`, scoped to **this zone only**. The account carries other zones whose mail records cannot be reconstructed if damaged, so an all-zones token is the wrong instrument.
 
 ## Working with the API
 
@@ -159,7 +168,7 @@ Single Redirects live in the `rulesets` API, which accepts account-owned tokens:
 
 ## Known gaps
 
-- **Nothing reconciles the edge configuration.** The rules, the records and the `/app/` Worker above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
+- **Nothing reconciles the edge configuration.** The rules, the records, the zone setting and the `/app/` Worker above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
 - **The wildcard covers hostnames nobody registered.** `*.mpm.run` answers for every label, so a typo becomes a redirect into the site's 404 rather than a DNS failure. That is the friendlier failure, and it is deliberate, but it does mean the zone answers for names the project never chose.
 - **The Read the Docs era cannot be redirected from here.** The site published to `meta-package-manager.readthedocs.io` between 2016-12-25 and 2021-10-08, and that project was deleted: its host answers `404` to every path, including the root, so nothing can be handed back to this one. The rules `docs/_redirects` carries for those paths are inert until somebody reclaims the project and points it here, which is also the reason to reclaim it: the subdomain is unclaimed, and a name that once served this documentation is a name worth not leaving to someone else. The GitHub Pages site still holds `mpm.run` as its custom domain and `301`s each request onto it.
 

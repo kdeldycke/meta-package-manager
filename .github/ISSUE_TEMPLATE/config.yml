@@ -1,1 +1,5 @@
 blank_issues_enabled: true
+contact_links:
+  - about: They live in their own repository. Report their bugs and ideas there.
+    name: mpm.app, the SwiftBar/Xbar plugin or the GNOME Shell extension
+    url: https://github.com/kdeldycke/mpm-app/issues

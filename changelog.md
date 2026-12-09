@@ -57,6 +57,7 @@
 - [mpm] Keep only the status items in the menu bar of the app card on the landing page, and hang its panel from the mpm icon.
 - [mpm] Show the live desktop capture of mpm.app on the landing page, taken by its own screenshot workflow.
 - [mpm] Move the bar plugin and GNOME Shell extension links to the sidebar's *Project* section, where external links show an icon and open a new tab.
+- [mpm] Point reports about mpm.app, the SwiftBar/Xbar plugin and the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app/issues) from the issue form.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

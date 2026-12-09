@@ -1,11 +1,12 @@
 # {octicon}`cross-reference` Upstream
 
-`mpm` sits on a large ecosystem: the package managers it wraps, the menu-bar frontends hosting its plugin, the libraries it imports, and the toolchain compiling its binaries. This page records what the project sends back to those upstreams: merged fixes, bug reports, and the workarounds it carries where an upstream declined or has not moved yet.
+`mpm` sits on a large ecosystem: the package managers it wraps, the libraries it imports, and the toolchain compiling its binaries. This page records what the project sends back to those upstreams: merged fixes, bug reports, and the workarounds it carries where an upstream declined or has not moved yet.
 
-Two neighboring inventories live elsewhere:
+Three neighboring inventories live elsewhere:
 
 - Contributions to Click, `python-tabulate`, Pygments, Sphinx and the rest of the CLI and documentation toolchain are tracked on [Click Extra's own upstream page](https://kdeldycke.github.io/click-extra/upstream.html).
 - Submissions of `mpm` itself to distribution channels are catalogued in [the packaging page](packaging.md).
+- Contributions of mpm.app, the SwiftBar and Xbar plugin and the GNOME Shell extension to their hosts are on [the upstream page of mpm.app](https://mpm.run/app/upstream/).
 
 ## Code contributed upstream
 
@@ -19,14 +20,6 @@ Every release ships standalone binaries compiled by Nuitka, and that lane keeps 
 - [Nuitka/Nuitka#3033](https://github.com/Nuitka/Nuitka/pull/3033): Add data file for `license-expression` package.
 - [Nuitka/Nuitka#2021](https://github.com/Nuitka/Nuitka/pull/2021): Standalone: Add invisible `md__mypyc` dependency for `charset_normalizer`.
 - [Nuitka/Nuitka#1918](https://github.com/Nuitka/Nuitka/pull/1918): Standalone: Added data file for `lark` package.
-
-### [xbar plugin repository](https://github.com/matryer/xbar-plugins)
-
-The [bar plugin](https://mpm.run/app/bar-plugin/) started its life inside the central plugin repository of BitBar, the project since reborn as Xbar:
-
-- [matryer/xbar-plugins#466](https://github.com/matryer/xbar-plugins/pull/466) is the initial submission of a generic package manager plugin, and [matryer/xbar-plugins#469](https://github.com/matryer/xbar-plugins/pull/469) extended it to Python packages. Fifteen further release-upgrade pull requests were merged after those two.
-- When the repository went dormant, two upgrades ([matryer/xbar-plugins#1459](https://github.com/matryer/xbar-plugins/pull/1459), [matryer/xbar-plugins#1479](https://github.com/matryer/xbar-plugins/pull/1479)) sat unreviewed until they were obsolete, so [matryer/xbar-plugins#525](https://github.com/matryer/xbar-plugins/issues/525) moved the plugin into this repository, where it now ships with each `mpm` release.
-- The copy in the plugin repository is still refreshed from here, most recently by [matryer/xbar-plugins#2195](https://github.com/matryer/xbar-plugins/pull/2195).
 
 ### [boltons](https://github.com/mahmoud/boltons)
 
@@ -49,12 +42,6 @@ Poetry was the project's build backend before uv:
 ## Upstreamed from meta-package-manager
 
 Problems this project hit first and reported upstream, since fixed there.
-
-### [SwiftBar](https://github.com/swiftbar/SwiftBar)
-
-- [swiftbar/SwiftBar#445](https://github.com/swiftbar/SwiftBar/issues/445): environment variable defaults were mangled by escaping. The plugin still quotes its defaults, so it keeps working on the SwiftBar releases from before the fix.
-- [swiftbar/SwiftBar#308](https://github.com/swiftbar/SwiftBar/issues/308): shell parameters were over-escaped.
-- [swiftbar/SwiftBar#306](https://github.com/swiftbar/SwiftBar/issues/306): a `font=` parameter blocked execution of the menu entry carrying it.
 
 ### `mas`
 
@@ -110,16 +97,6 @@ Parallel conda transactions corrupt packages and caches rather than block on a l
 
 Microsoft's Windows `sudo` caches no credentials, so each escalation raises its own UAC dialog: the cache request is open at [microsoft/sudo#1](https://github.com/microsoft/sudo/issues/1). `mpm` ranks `gsudo` first and warms whichever escalator can be primed: see [the privilege elevation page](sudo.md).
 
-### Bar plugin
-
-Xbar mangles quoted version specifiers in dependency metadata ([matryer/xbar#831](https://github.com/matryer/xbar/issues/831)) and truncates a variable default at its first `=` character ([matryer/xbar#832](https://github.com/matryer/xbar/issues/832)). The plugin therefore pins no version in its metadata and declares its font variables SwiftBar-only. SwiftBar closed the request for plugin input parameters as not planned ([swiftbar/SwiftBar#160](https://github.com/swiftbar/SwiftBar/issues/160)), so configuration goes through plugin variables instead.
-
-### GNOME Shell extension
-
-GNOME Shell raises a `TypeError` when a submenu opens or closes in a `PopupMenuSection` that no menu registered with `addMenuItem()` ([GNOME/gnome-shell#9424](https://gitlab.gnome.org/GNOME/gnome-shell/-/work_items/9424)). The [extension](https://mpm.run/app/gnome-shell/) holds its scrollable report in such a section. It therefore gives that section its own `_setOpenedSubMenu` method.
-
-`shexli`, the static analyzer extensions.gnome.org runs on each upload, segfaults with `tree-sitter` `0.26.0` ([Infrastructure/extensions-web#398](https://gitlab.gnome.org/Infrastructure/extensions-web/-/work_items/398)). Its `tree-sitter>=0.25.0` requirement allows that version, so the extension's `shexli` CI job caps it with `tree-sitter<0.26`.
-
 ## Declined by upstream
 
 ### [Homebrew](https://github.com/Homebrew/brew)
@@ -143,12 +120,6 @@ The SPDX documents [`brew`](managers/brew.md) generates point their `documentNam
 ### [py-serializable](https://github.com/madpah/serializable)
 
 - [madpah/serializable#200](https://github.com/madpah/serializable/issues/200): on Python `3.16`, XML attributes get a second `ns1:` prefix, so the CycloneDX XML export of `mpm sbom` fails schema validation.
-
-### [SwiftBar](https://github.com/swiftbar/SwiftBar)
-
-- [swiftbar/SwiftBar#578](https://github.com/swiftbar/SwiftBar/issues/578): a `terminal=true` action reaches the terminal cut to 1024 bytes, counting the `export` prefix SwiftBar adds, and waits at the prompt without running.
-- [swiftbar/SwiftBar#557](https://github.com/swiftbar/SwiftBar/issues/557): the badge count on a `fold=true` row sits right of its pill's center.
-- [swiftbar/SwiftBar#555](https://github.com/swiftbar/SwiftBar/issues/555): nothing shows that plugin settings continue below the window edge, and the preferences window cannot be resized.
 
 ### Candidate managers
 

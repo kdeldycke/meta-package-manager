@@ -149,53 +149,10 @@
   .featured p { font-size: 1.1rem; }
   .wide .row > .shot { flex: 0 0 30rem; height: auto; border-bottom: none; border-left: 1px solid var(--line); }
 
-  /* A slice of a macOS desktop: the menu bar, the mpm status item pressed,
-     and the panel hanging under it. */
-  .desktop {
-    flex: 0 0 30rem;
-    display: flex;
-    flex-direction: column;
-    border-left: 1px solid var(--line);
-    background: linear-gradient(160deg, #a5b4fc, #f0abfc 50%, #fdba74);
-    overflow: hidden;
-  }
-  .menubar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    height: 1.65rem;
-    padding: 0 0.75rem;
-    font: 500 0.8rem/1 -apple-system, system-ui, sans-serif;
-    color: #1d1d1f;
-    background: rgb(255 255 255 / 0.55);
-    backdrop-filter: blur(20px);
-    -webkit-backdrop-filter: blur(20px);
-    white-space: nowrap;
-  }
-  .menubar .extras { display: flex; align-items: center; gap: 0.9rem; }
-  .menubar svg { display: block; }
-  .menubar .status {
-    display: flex;
-    align-items: center;
-    gap: 0.2rem;
-    padding: 0.15rem 0.4rem;
-    border-radius: 0.3rem;
-    background: rgb(0 0 0 / 0.14);
-  }
-  .popover {
-    display: flex;
-    justify-content: flex-end;
-    /* Hangs the panel under the status item: its right edge stops where the item
-       does, one clock width and the bar padding in from the card. */
-    padding: 0.35rem 5.2rem 1.5rem 1rem;
-  }
-  .popover picture { display: block; width: 22rem; max-width: 100%; }
-  .popover img {
-    width: 100%;
-    height: auto;
-    border-radius: 0.8rem;
-    box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
-  }
+  /* The desktop capture of mpm.app, at the size it was taken: the panel open
+     under the menu bar, over the wallpaper, every pixel from a live capture. */
+  .shot.desktop { align-items: center; justify-content: center; padding: 0; }
+  .shot.desktop img { width: 100%; height: auto; display: block; }
 
   /* The install commands of the CLI, one column per platform, or the alternative
      route of the app in a single one. */
@@ -223,7 +180,7 @@
   @media (max-width: 62rem) {
     .grid, .installs { grid-template-columns: 1fr; }
     .row { flex-direction: column-reverse; }
-    .wide .row > .shot, .desktop { flex: none; border-left: none; border-bottom: 1px solid var(--line); }
+    .wide .row > .shot { flex: none; border-left: none; border-bottom: 1px solid var(--line); }
   }
 
   .icon { width: 1em; height: 1em; fill: currentColor; flex: none; }
@@ -255,9 +212,6 @@
   .shot.swiftbar { background: linear-gradient(#dadada 0 30px, #2d2364 30px); }
   .shot.swiftbar img { width: 415px; }
   @media (prefers-color-scheme: dark) {
-    .desktop { background: linear-gradient(160deg, #1e1b4b, #4c1d95 50%, #7c2d12); }
-    .menubar { color: #f5f5f7; background: rgb(30 30 30 / 0.5); }
-    .menubar .status { background: rgb(255 255 255 / 0.22); }
     .shot.gnome { background: linear-gradient(#000000 0 27px, #2d2364 27px); }
     .shot.swiftbar { background: linear-gradient(#202020 0 30px, #2d2364 30px); }
   }
@@ -287,7 +241,7 @@
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge new">New</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm.app <span class="release">0.1.0 · December 2026</span></h2>
+          <h2>mpm.app <span class="release">0.1.1 · December 2026</span></h2>
           <p>A native menu bar app. It lists the outdated packages of every package manager, and upgrades them in one click.</p>
           <pre><span class="prompt">$ </span>brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
 <span class="prompt">$ </span>brew trust --cask kdeldycke/mpm-app/mpm
@@ -298,23 +252,11 @@
             <a href="https://github.com/kdeldycke/mpm-app" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>Source</a>
           </div>
         </div>
-        <div class="desktop">
-          <div class="menubar" aria-hidden="true">
-            <div class="extras">
-              <svg width="16" height="13" viewBox="0 0 20 16"><path fill="currentColor" d="M10 3C6.7 3 3.7 4.3 1.5 6.4l1.4 1.5C4.7 6.2 7.2 5.1 10 5.1s5.3 1.1 7.1 2.8l1.4-1.5C16.3 4.3 13.3 3 10 3zm0 4.2c-2.1 0-4 .8-5.5 2.2l1.5 1.5c1-1 2.4-1.6 4-1.6s3 .6 4 1.6l1.5-1.5C14 8 12.1 7.2 10 7.2zm0 4.2c-1 0-1.9.4-2.6 1.1L10 15.1l2.6-2.6c-.7-.7-1.6-1.1-2.6-1.1z"/></svg>
-              <svg width="24" height="12" viewBox="0 0 27 13"><rect x="0.5" y="0.5" width="22" height="12" rx="3.5" fill="none" stroke="currentColor" opacity="0.5"/><rect x="2" y="2" width="16" height="9" rx="2" fill="currentColor"/><path d="M24 4.5v4a2 2 0 0 0 0-4z" fill="currentColor" opacity="0.5"/></svg>
-              <span class="status">
-                <svg width="15" height="15" viewBox="0 0 16 16"><path fill="currentColor" fill-rule="evenodd" d="M8 1 1.5 4.2v7.6L8 15l6.5-3.2V4.2L8 1zm0 1.6 4.6 2.3L8 7.2 3.4 4.9 8 2.6z"/></svg>10
-              </span>
-              <span>Mon 9:41</span>
-            </div>
-          </div>
-          <div class="popover">
-            <picture>
-              <source media="(prefers-color-scheme: dark)" srcset="/app/_static/panel-grouped-table-rendering-dark.png">
-              <img src="/app/_static/panel-grouped-table-rendering-light.png" width="400" height="395" alt="The mpm.app panel open under its menu bar item, with outdated packages grouped by manager">
-            </picture>
-          </div>
+        <div class="shot desktop">
+          <picture>
+            <source media="(prefers-color-scheme: dark)" srcset="/app/_static/desktop-dark.png">
+            <img src="/app/_static/desktop-light.png" width="480" height="420" alt="The panel of mpm.app open under its menu bar item, over the desktop, with outdated packages grouped by manager">
+          </picture>
         </div>
       </div>
       <div class="installs one">

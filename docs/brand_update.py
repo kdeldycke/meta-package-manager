@@ -31,9 +31,9 @@ The palette is {data}`INK`, {data}`WASH` and their computed midpoint
 opacity: the tagline is the ink at 80%, the veins of the social banner the ink
 at 12%. `--check-palette` reports a color outside that set.
 
-Two copies of the mark live outside this script. The GNOME Shell extension
-bundles `icon.svg` as `icons/mpm-logo.svg`: copy it over after an edit, since
-`test_logo_matches_the_brand_mark` holds the two files identical. The terminal
+Two copies of the mark live outside this script. The GNOME Shell extension,
+in [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), bundles `icon.svg`
+as `icons/mpm-logo.svg`: copy it over after an edit. The terminal
 rendition of `meta_package_manager/logo.py` repeats the colors as literals,
 held to the artwork by `test_ansi_logo_tracks_the_brand_palette`.
 

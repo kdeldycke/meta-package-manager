@@ -936,11 +936,10 @@ def styled_split(styled: str) -> tuple[str, str]:
 def test_diff_versions():
     """Split every pair of the shared corpus where both frontends agree to.
 
-    `tests/version-diff-cases.json` is the contract, read here and by
-    `testDiffVersions()` in `tests/gnome/run-tests.js`: the GNOME Shell
-    extension carries a second implementation of this function, for a frontend
-    Python never runs in, and nothing but one shared case list keeps the two
-    honest. They had drifted on 17 of 21 pairs, the JS one stopping short of
+    `tests/version-diff-cases.json` is the contract. The frontends of
+    [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app) carry their own
+    implementations of this function, and assert a copy of this case list
+    against each. They had drifted on 17 of 21 pairs, the JS one stopping short of
     the separator introducing the diverging token and leaving it in the dimmed
     prefix.
 

@@ -60,6 +60,9 @@
 /xbar/                                  /app/bar-plugin/        301
 /bar-plugin.html                        /app/bar-plugin/        301
 /bar-plugin/                            /app/bar-plugin/        301
+# The GNOME Shell extension moved to the mpm.app site with its page (2026-12-09).
+/gnome-shell.html                       /app/gnome-shell/       301
+/gnome-shell/                           /app/gnome-shell/       301
 
 # Pages that were dissolved into several others.
 # The use-cases page was split over 2026-06-12 and 2026-07-01 into `duplicates`,

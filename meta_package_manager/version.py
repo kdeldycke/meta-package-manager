@@ -798,10 +798,10 @@ def diff_versions(
     the divergence already sits on a boundary, one version being the other plus
     a whole new token: `14ubuntu6` and `14ubuntu6.1` highlight `.1` alone.
 
-    The GNOME Shell extension carries a second implementation of this, as
-    `diffVersions()` in `gnome-shell/mpm@kdeldycke.github.io/mpm.js`. The two
-    are held together by `tests/version-diff-cases.json`, the corpus both test
-    suites assert against: a split changed here has to be changed there too.
+    The frontends of [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app)
+    carry their own implementations of this. A copy of
+    `tests/version-diff-cases.json` holds each of them to the same splits: a
+    split changed here has to be changed there too.
     """
     old = str(old)
     new = str(new)

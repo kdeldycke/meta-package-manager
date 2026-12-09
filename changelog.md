@@ -7,6 +7,7 @@
 
 - **Breaking:** [bar-plugin] Replace the SwiftBar and Xbar plugin of the package with a menu that links to its new home, [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.
 - **Deprecated:** [mpm] Deprecate `--bar-plugin-path` and `outdated --plugin-output`, which `9.0.0` removes.
+- [gnome-shell] Move the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), whose releases now carry its zip instead of those of `mpm`.
 - [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.
 - [mpm] Keep the comments, the blank lines and the order of the file that `dump --merge` and `dump --update-version` edit.
@@ -55,6 +56,7 @@
 - [mpm] Mark the source links of the landing page with a GitHub icon, and narrow the GNOME card to the CLI it wraps.
 - [mpm] Keep only the status items in the menu bar of the app card on the landing page, and hang its panel from the mpm icon.
 - [mpm] Show the live desktop capture of mpm.app on the landing page, taken by its own screenshot workflow.
+- [mpm] Move the bar plugin and GNOME Shell extension links to the sidebar's *Project* section, where external links show an icon and open a new tab.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

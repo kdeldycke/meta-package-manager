@@ -2643,9 +2643,9 @@ def _changelog_entries() -> dict[str, tuple[ChangelogEntry, ...]]:
     heuristic mining, only a read: every scope keys the entries naming it, and
     a multi-scope entry is filed under each one it names.
 
-    Indexing every tag, in place of the pool alone, is what lets a page other
-    than a manager's read its own history: the two desktop frontends do,
-    through {func}`scope_changelog`. A scope no page renders costs one key.
+    Indexing every tag, in place of the pool alone, is what would let a page
+    other than a manager's read its own history through
+    {func}`scope_changelog`. A scope no page renders costs one key.
 
     Entries keep their changelog order, which is newest release first and
     curated within a release. Cached: one parse feeds every page.
@@ -2757,9 +2757,8 @@ def scope_changelog(scope: str) -> str:
     """Produce the release-history section of a page, from its changelog scope.
 
     Every change `mpm` shipped under that scope, grouped by the release that
-    carried it, newest first. A manager page passes its own ID; the GNOME Shell
-    page passes `gnome-shell`, a scope naming a frontend rather than a wrapped
-    tool. The entry text is reproduced
+    carried it, newest first. A manager page passes its own ID. The entry text
+    is reproduced
     verbatim: the changelog is the curated wording, and rewriting it here would
     be one more thing to drift. Reproducing it is only safe because every link
     it carries is absolute, so nothing breaks one directory deeper in

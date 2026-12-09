@@ -8,14 +8,10 @@ name: 🔬 Tests
     paths:
       - .claude/skills/**
       - .github/ISSUE_TEMPLATE/**
-      - .github/workflows/release.yaml
-      - .github/workflows/tests-gnome-extension.yaml
       - .github/workflows/tests.yaml
       - AGENTS.md
       - changelog.md
       - docs/**
-      - gnome-shell/**
-      - license
       - meta_package_manager/**
       - pyproject.toml
       - readme.md
@@ -37,14 +33,10 @@ name: 🔬 Tests
     paths:
       - .claude/skills/**
       - .github/ISSUE_TEMPLATE/**
-      - .github/workflows/release.yaml
-      - .github/workflows/tests-gnome-extension.yaml
       - .github/workflows/tests.yaml
       - AGENTS.md
       - changelog.md
       - docs/**
-      - gnome-shell/**
-      - license
       - meta_package_manager/**
       - pyproject.toml
       - readme.md
@@ -773,10 +765,9 @@ jobs:
       - name: Install project
         run: uv --no-progress sync --frozen --all-extras --group test
       - name: Run-once unittests
-        # `once`-marked tests assert on static project metadata and on the
-        # GNOME Shell extension sources. They behave identically on every OS
-        # and Python, so the matrix `tests` job excludes them and this single
-        # runner is their only executor. No `--cov` here: they import no
+        # `once`-marked tests assert on static project metadata. They behave
+        # identically on every OS and Python, so the matrix `tests` job
+        # excludes them and this single runner is their only executor. No `--cov` here: they import no
         # package code beyond `__version__`, so measuring them is pointless
         # and would only invite a spurious floor check.
         run: uv --no-progress run --frozen -- pytest -m once

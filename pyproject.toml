@@ -94,8 +94,6 @@ keywords = [
   "ghcup",
   "github cli",
   "gnome",
-  "gnome-shell",
-  "gnome-shell-extension",
   "gnu guix",
   "go",
   "guix",
@@ -564,9 +562,6 @@ build-backend.source-include = [
   # dead self-referencing URL), so a packager's plain pytest needs it.
   "AGENTS.md",
   "docs/**",
-  # The GNOME Shell extension: sdist-only, so distribution packagers can ship
-  # it from the same tarball as mpm itself.
-  "gnome-shell/**",
   "tests/**",
 ]
 
@@ -635,12 +630,6 @@ default.extend-ignore-re = [
   # write, so the whole `fix-typos` job dies on it instead of opening a pull
   # request. Anchored on the leading dash, which keeps a standalone `ba` checked.
   "-ba\\b",
-  # `gir1.2-` prefixes Debian's GObject introspection packages, like the two the
-  # GNOME capture of docs-screenshots.yaml installs. typos reads `gir` as a
-  # misspelling of `git` and rewrites it unprompted, into package names that do
-  # not exist. Anchored on the whole prefix, which keeps a standalone `gir`
-  # checked.
-  "\\bgir1\\.2-",
   # `deps.edn` is the project file of the Clojure CLI, in the project-scoped table
   # of docs/unsupported.md. typos reads `edn` as a misspelling of `end`. Anchored
   # on the whole file name, which keeps a standalone `edn` checked.
@@ -856,12 +845,6 @@ regex = true
 search = "date-released: \\d{{4}}-\\d{{2}}-\\d{{2}}"
 replace = "date-released: {utcnow:%Y-%m-%d}"
 
-[[tool.bumpversion.files]]
-# Update the version advertised by the GNOME Shell extension.
-filename = "./gnome-shell/mpm@kdeldycke.github.io/metadata.json"
-search = '"version-name": "{current_version}"'
-replace = '"version-name": "{new_version}"'
-
 [tool.lychee]
 # ref: https://github.com/lycheeverse/lychee/blob/master/lychee.example.toml
 exclude = [
@@ -933,9 +916,6 @@ lint-repo.declined.pytest.addopts."--cov-report=term" = "tests.yaml passes it, s
 lint-repo.declined.pytest.addopts."--durations=10" = "--durations=25 replaces it, to show the tail of slow tests."
 lint-repo.declined.pytest.addopts."--dist=loadgroup" = "tests.yaml passes it, so packagers need no pytest-xdist."
 lint-repo.declined.pytest.addopts."--numprocesses=logical" = "tests.yaml passes it, so packagers need no pytest-xdist."
-# Extension zip packed by release.yaml's build-gnome-extension job and attached
-# to every GitHub release by the engine's extra-assets job (repomatic >= 7.4.2).
-release-assets = [ "mpm-gnome-shell-extension.zip" ]
 # Publish the built site to the Cloudflare Pages project named after the
 # repository, selecting the `deploy-docs-cloudflare` and
 # `cloudflare-config-drift` jobs of the shared docs workflow over the
@@ -957,22 +937,15 @@ workflow.source-paths = [ "meta_package_manager" ]
 # package and tests/, but the suite also asserts on files outside both.
 # test_docs.py holds changelog.md, readme.md and the whole docs/ tree to
 # byte-identity with their generators, and scans AGENTS.md, the bundled skills
-# and the new-manager issue template. test_gnome_extension.py holds the static
-# invariants of gnome-shell/, compares its license with the root one, and reads
-# the `--extra-source` lists of release.yaml and tests-gnome-extension.yaml.
-# Without these entries a hand-edit to any of them never runs the test that
-# guards it.
+# and the new-manager issue template. Without these entries a hand-edit to any
+# of them never runs the test that guards it.
 workflow.paths."tests.yaml" = [
   ".claude/skills/**",
   ".github/ISSUE_TEMPLATE/**",
-  ".github/workflows/release.yaml",
-  ".github/workflows/tests-gnome-extension.yaml",
   ".github/workflows/tests.yaml",
   "AGENTS.md",
   "changelog.md",
   "docs/**",
-  "gnome-shell/**",
-  "license",
   "meta_package_manager/**",
   "pyproject.toml",
   "readme.md",
@@ -1644,13 +1617,7 @@ labels.file-rules."📦 manager: zsh-based" = [
   "tests/test_manager_zplug.py",
 ]
 labels.file-rules."📦 manager: zvm" = [ "meta_package_manager/managers/zvm.*", "tests/test_manager_zvm.py" ]
-labels.file-rules."🔌 plugin" = [
-  "gnome-shell/**",
-  "meta_package_manager/bar_plugin*",
-  "tests/*bar_plugin*",
-  "tests/*gnome*",
-  "tests/gnome/**",
-]
+labels.file-rules."🔌 plugin" = [ "meta_package_manager/bar_plugin*", "tests/*bar_plugin*" ]
 
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: am"

@@ -282,8 +282,8 @@ def test_changelog():
     The tags are sorted, deduplicated and drawn from the pool manager IDs, the
     platform IDs and the `mpm`, `bar-plugin` and `gnome-shell` scopes. The
     vocabulary is not cosmetic: `scope_changelog()` indexes it to build the
-    release history of each manager and frontend page, and its docstring holds
-    the rules to choose a tag.
+    release history of each manager page, and its docstring holds the rules to
+    choose a tag.
     """
     content = PROJECT_ROOT.joinpath("changelog.md").read_text(encoding="utf-8")
     assert content.startswith("# Changelog\n")
@@ -2117,31 +2117,6 @@ def test_manager_changelog_entries():
         if scope in pool
     )
     assert pairs == expected
-
-
-def test_frontend_changelog_sections():
-    """Check the GNOME Shell page renders the changelog scoped to it.
-
-    The page is hand-written, so what pins the section is its
-    ``{python:render}`` block, which names the scope. A scope the index fails
-    to resolve renders an empty section instead of failing, hence the recount
-    straight from `changelog.md`.
-    """
-    changelog = PROJECT_ROOT.joinpath("changelog.md").read_text(encoding="utf-8")
-    scopes = re.findall(
-        r"^- (?:\*\*[A-Za-z]+:\*\* )?\[([a-z0-9,\-]+)\]",
-        changelog,
-        re.MULTILINE,
-    )
-    for scope, page in (("gnome-shell", "gnome-shell.md"),):
-        rendered = _docs.scope_changelog(scope)
-        expected = sum(1 for tags in scopes if scope in tags.split(","))
-        assert expected
-        assert len(re.findall(r"^  - ", rendered, re.MULTILINE)) == expected
-
-        source = PROJECT_ROOT.joinpath("docs", page).read_text(encoding="utf-8")
-        assert "## Changelog" in source
-        assert f'print(scope_changelog("{scope}"))' in source
 
 
 def test_manager_support_bar_renders():

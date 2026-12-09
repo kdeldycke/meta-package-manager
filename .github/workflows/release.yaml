@@ -89,9 +89,7 @@ jobs:
 
   release:
     uses: kdeldycke/repomatic/.github/workflows/_release-engine.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
-    needs:
-      - build
-      - build-gnome-extension
+    needs: build
     with:
       metadata: ${{ needs.build.outputs.metadata }}
     permissions:
@@ -103,74 +101,6 @@ jobs:
     secrets:
       REPOMATIC_PAT: ${{ secrets.REPOMATIC_PAT }}
       VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
-
-  # Pack the GNOME Shell extension and hand it to the release engine's extra-assets
-  # job as a `release-asset-*` run artifact (see `release-assets` in [tool.repomatic]).
-  # Unconditional like the build lane: `release` needs this job, and a skip here
-  # would cascade into skipping the whole engine on regular pushes.
-  # Placed after the `release` caller on purpose: `repomatic init` treats the last
-  # job referencing the upstream repo as the boundary and discards anything above it,
-  # so a downstream job declared earlier in the file is silently dropped on every sync.
-  # The pack invocation below is duplicated from the `pack` job of
-  # tests-gnome-extension.yaml, which round-trips the same zip through
-  # `gnome-extensions install`. Keep the `--extra-source` whitelist identical in
-  # both, or the released artifact stops being the one that was tested.
-  build-gnome-extension:
-    name: 🐚 Pack GNOME Shell extension
-    # For `release_commits_matrix` alone, not for ordering: the job stays unconditional
-    # (the build lane is too), so the engine never cascade-skips on a regular push.
-    needs: build
-    runs-on: ubuntu-26.04
-    timeout-minutes: 15
-    permissions:
-      # Checkout only. The packed zip leaves as a run artifact, which rides the
-      # Actions runtime token and needs no scope of its own.
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          # Pack the commit the engine tags, not the pushed head. A release run is
-          # triggered by the post-release bump commit and tags its parent, so every
-          # engine-built asset comes from `matrix.commit` while a default checkout
-          # here would pack the tree one commit later: v7.6.1 shipped an extension
-          # advertising `version-name` 7.6.2.dev0 that way. Resolves to the empty
-          # string on a regular push, which checkout reads as the pushed head. The
-          # matrix is ordered newest first, so a push carrying several release
-          # commits packs the latest: the same single-release assumption the
-          # engine's extra-assets job already makes by uploading one artifact.
-          ref: >-
-            ${{ fromJSON(needs.build.outputs.release_commits_matrix
-            || '{"include":[{"commit":""}]}').include[0].commit }}
-      # The gnome-extensions CLI ships in the gnome-shell package, whose hard
-      # dependencies pull in the whole desktop. So install only the libraries the
-      # CLI links against, and extract the CLI from the package without installing it.
-      - name: Install gnome-extensions CLI
-        working-directory: ${{ runner.temp }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install --yes --no-install-recommends libgnome-autoar-0-0 libjson-glib-1.0-0 libsoup-3.0-0
-          apt-get download gnome-shell
-          dpkg-deb --extract gnome-shell_*.deb gnome-shell
-          echo "${RUNNER_TEMP}/gnome-shell/usr/bin" >> "${GITHUB_PATH}"
-      # The canonical packer: validates metadata.json, copies the schemas, and
-      # packs from an explicit file whitelist so stray files never leak into the
-      # zip. Non-standard files must be declared via --extra-source.
-      - name: Pack the extension
-        run: >
-          gnome-extensions pack --force
-          --extra-source=mpm.js
-          --extra-source=icons
-          --extra-source=license
-          --out-dir "$RUNNER_TEMP"
-          "gnome-shell/mpm@kdeldycke.github.io"
-      - name: Rename to the release asset name
-        run: >
-          mv "$RUNNER_TEMP/mpm@kdeldycke.github.io.shell-extension.zip"
-          "$RUNNER_TEMP/mpm-gnome-shell-extension.zip"
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: release-asset-mpm-gnome-shell-extension.zip
-          path: ${{ runner.temp }}/mpm-gnome-shell-extension.zip
 
   # Prepare a Guix package definition after the release job. Unlike Homebrew, Scoop,
   # NixOS, and AUR, the Guix definition is maintained in this repo (see packaging/guix/).

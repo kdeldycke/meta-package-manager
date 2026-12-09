@@ -38,7 +38,6 @@
    tests.test_docstring_corpus
    tests.test_doctor
    tests.test_execution
-   tests.test_gnome_extension
    tests.test_help
    tests.test_logo
    tests.test_main

@@ -30,7 +30,7 @@ Each rule sits beside the code or the page it governs: a docstring, a comment, a
 | Benchmark data and cell evidence                                               | `docs/benchmark.toml`, `docs/benchmark.md`                                                 |
 | Packaging channels, install tabs, distributor jobs                             | `docs/add-packaging-channel.md`, `.github/workflows/tests-install.yaml`                    |
 | Brand assets, vendored logos                                                   | `docs/brand_update.py`, `docs/logos_update.py`                                             |
-| Captured screenshots                                                           | `.github/workflows/docs-screenshots.yaml` and its two drivers in `docs/`                   |
+| Captured screenshots                                                           | `docs/cli_screenshots_update.py`, run by hand                                              |
 | Test suite conventions                                                         | `tests/__init__.py`, `tests/conftest.py`, `tests/test_cli.py`, `tests/destructive_plan.py` |
 | Manager member order (`CANONICAL_ATTRS`)                                       | `tests/test_managers.py`                                                                   |
 | Test matrix, coverage floor                                                    | `pyproject.toml`                                                                           |

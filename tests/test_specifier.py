@@ -247,8 +247,9 @@ def test_parse_specs(spec_string, expected):
 PURL_CASES = json.loads(
     (Path(__file__).parent / "purl-cases.json").read_text(encoding="UTF-8")
 )
-"""Manager-tied pURLs shared with `tests/gnome/run-tests.js`, which holds the GNOME
-Shell extension's builder to the same strings."""
+"""Manager-tied pURLs, which the GNOME Shell extension of
+[kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app) copies to hold its
+builder to the same strings."""
 
 
 @pytest.mark.parametrize("case", PURL_CASES, ids=lambda case: case["purl"])

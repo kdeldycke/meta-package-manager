@@ -560,8 +560,8 @@ def _debug_rerun_command(ctx: Context, restrict_to: Iterable[str] | None = None)
     copy-paste away, rather than an exercise left to the reader: the frontends
     make the argv genuinely hard to guess, since a click in the
     [menu bar plugin](https://mpm.run/app/bar-plugin/) or the
-    {doc}`GNOME Shell extension <gnome-shell>` opens a terminal on a command the
-    user never typed.
+    [GNOME Shell extension](https://mpm.run/app/gnome-shell/) opens a terminal on
+    a command the user never typed.
 
     `--verbosity` is a group-level option, so it is inserted right after the
     program name, ahead of the subcommand. Any occurrence already in the argv is

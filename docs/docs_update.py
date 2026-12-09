@@ -73,8 +73,6 @@ KEYWORDS_EXTRAS = (
     "cli-tools",
     "cyclonedx",
     "gnome",
-    "gnome-shell",
-    "gnome-shell-extension",
     "lazy.nvim",
     "mac app store",
     "macos",

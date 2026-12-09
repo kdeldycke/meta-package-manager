@@ -407,9 +407,9 @@ html_show_sourcelink = False
 
 # Individual files are copied to the root of _static/, which is where Furo looks
 # for the light_logo/dark_logo pair. The landing page, `index.html`, loads the
-# same pair from there, with a GNOME Shell capture and the `mpm outdated`
-# capture. The other two entries are read by no theme and shown on no page:
-# `banner-social-dark.png` is the og:image social crawlers fetch, and `icon.png`
+# same pair from there, with the `mpm outdated` capture. The other two entries
+# are read by no theme and shown on no page: `banner-social-dark.png` is the
+# og:image social crawlers fetch, and `icon.png`
 # is where the Chocolatey nuspec points its `<iconUrl>`, that community
 # repository refusing GitHub raw as an icon host and asking for a static CDN
 # (CPMR0033). Both are URLs published outside this repository, so dropping
@@ -418,8 +418,6 @@ html_show_sourcelink = False
 html_static_path = [
     "_static",
     "assets/banner-social-dark.png",
-    "assets/gnome-shell-grouped-standard-rendering-dark.png",
-    "assets/gnome-shell-grouped-standard-rendering-light.png",
     "assets/icon.png",
     "assets/logo-square-dark.png",
     "assets/logo-square-light.png",
@@ -517,6 +515,30 @@ def mpm_release_role(
     return [reference, nodes.Text(f" ({release_date})")], []
 
 
+def open_external_sidebar_links(
+    app: Sphinx,
+    pagename: str,
+    templatename: str,
+    context: dict[str, object],
+    doctree: nodes.document | None,
+) -> None:
+    """Open the external entries of the sidebar in a new tab.
+
+    A toctree entry naming a URL renders as a plain link, which Sphinx gives no
+    `target`. Furo renders the sidebar in its own `html-page-context` handler, at
+    the default priority, so this one runs after it and edits the HTML it leaves
+    in `furo_navigation_tree`. `rel="noopener"` keeps the opened page from
+    reaching back to this one. `custom.css` ends the same links on an
+    external-link icon.
+    """
+    tree = context.get("furo_navigation_tree")
+    if tree:
+        context["furo_navigation_tree"] = str(tree).replace(
+            'class="reference external"',
+            'class="reference external" target="_blank" rel="noopener"',
+        )
+
+
 def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
     """Delete what Sphinx leaves in the output tree that is not content.
 
@@ -554,8 +576,11 @@ def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
 def setup(app: Sphinx) -> None:
     """Sphinx extension entry point.
 
-    Registers the `mpm-release` role, and removes what the build leaves in the
-    output tree that is not content, with `prune_build_artifacts`.
+    Registers the `mpm-release` role, opens the external entries of the sidebar
+    in a new tab with `open_external_sidebar_links`, and removes what the build
+    leaves in the output tree that is not content, with `prune_build_artifacts`.
     """
     app.add_role("mpm-release", mpm_release_role)
+    # After Furo's own handler, which runs at the default priority of 500.
+    app.connect("html-page-context", open_external_sidebar_links, priority=900)
     app.connect("build-finished", prune_build_artifacts)

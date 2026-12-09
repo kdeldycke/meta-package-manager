@@ -56,8 +56,6 @@ security
 :hidden:
 cli-parameters
 man
-SwiftBar & Xbar plugin <https://mpm.run/app/bar-plugin/>
-gnome-shell
 ```
 
 ```{toctree}
@@ -108,6 +106,8 @@ changelog
 history
 todolist
 license
+SwiftBar & Xbar plugin <https://mpm.run/app/bar-plugin/>
+GNOME Shell extension <https://mpm.run/app/gnome-shell/>
 GitHub repository <https://github.com/kdeldycke/meta-package-manager>
 Funding <https://github.com/sponsors/kdeldycke>
 ```

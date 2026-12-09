@@ -155,7 +155,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 packaging/guix/update.py
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         if: steps.check.outputs.needs_update == 'true' || steps.check.outputs.existing != ''
         with:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
@@ -202,7 +202,7 @@ jobs:
           # The PAT, so the branch `pr-sync` pushes starts the `nix-source` job of
           # tests-install.yaml: a push made with `GITHUB_TOKEN` starts no workflow.
           token: ${{ secrets.REPOMATIC_PAT || github.token }}
-      - uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
       - name: Check for new release
         id: check
         env:
@@ -246,7 +246,7 @@ jobs:
           for definition in click-extra extra-platforms package; do
           python3 packaging/nix/update.py "packaging/nix/${definition}.nix";
           done
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
         if: steps.check.outputs.needs_update == 'true' || steps.check.outputs.existing != ''
         with:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv

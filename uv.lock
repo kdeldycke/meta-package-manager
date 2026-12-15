@@ -12,7 +12,6 @@ exclude-newer-span = "P1W"
 
 [options.exclude-newer-package]
 click-extra = "2026-11-29T00:00:00Z"
-extra-platforms = "2026-12-05T00:00:00Z"
 
 [[package]]
 name = "accessible-pygments"
@@ -525,11 +524,11 @@ wheels = [
 
 [[package]]
 name = "extra-platforms"
-version = "15.0.0"
+version = "15.0.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/0a/10/c8f5dd96d1a6d17a878d553a961ce8e1f14af70c3a4f4da9b234a7933ca6/extra_platforms-15.0.0.tar.gz", hash = "sha256:7bfa858e83ff6600ed339c26d8a93ece0aa26bc7fba8f3281bb1bdcf092115a0", size = 525868, upload-time = "2026-12-03T15:38:24.371Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/5c/b0/d4a3f979726c95f336911ebe6a2a20dcf7e2212a218f1727d4c3f08afe41/extra_platforms-15.0.1.tar.gz", hash = "sha256:ed67e144745b39511e4b2a9703740d18e37e71116994c027f483281552a33f18", size = 526963, upload-time = "2026-12-08T07:52:44.588Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c6/b3/6f1e2e2454977037913ea777baf8ea99bb00706410be9d7d5c37454278d7/extra_platforms-15.0.0-py3-none-any.whl", hash = "sha256:c63d1b2553bcc72f4fee6ccf37d50c62dbfd8aa1460a2ea1814f50e4deb3d528", size = 111983, upload-time = "2026-12-03T15:38:22.803Z" },
+    { url = "https://files.pythonhosted.org/packages/a0/83/94c4d1b44c36574be699ad20495fba6321a0803401424785c6aef40c4b4b/extra_platforms-15.0.1-py3-none-any.whl", hash = "sha256:77ad3196ca87b3dbad3742289f6df6ede07376b1ba0af28edca8bbd56418f8e3", size = 112298, upload-time = "2026-12-08T07:52:43.289Z" },
 ]
 
 [[package]]

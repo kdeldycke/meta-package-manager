@@ -51,7 +51,7 @@ env:
 jobs:
 
   build:
-    uses: kdeldycke/repomatic/.github/workflows/_release-build.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
+    uses: kdeldycke/repomatic/.github/workflows/_release-build.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
     permissions:
       contents: read
       id-token: write
@@ -83,12 +83,12 @@ jobs:
       # The PyPI Trusted Publishing token.
       id-token: write
     steps:
-      - uses: kdeldycke/repomatic/.github/actions/publish-pypi@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
+      - uses: kdeldycke/repomatic/.github/actions/publish-pypi@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
         with:
           artifact-name: ${{ github.event.repository.name }}-${{ matrix.short_sha }}
 
   release:
-    uses: kdeldycke/repomatic/.github/workflows/_release-engine.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
+    uses: kdeldycke/repomatic/.github/workflows/_release-engine.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
     needs: build
     with:
       metadata: ${{ needs.build.outputs.metadata }}
@@ -175,7 +175,7 @@ jobs:
           GH_TOKEN: ${{ secrets.REPOMATIC_PAT || github.token }}
           VERSION: ${{ steps.check.outputs.version }}
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0'
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.6.0'
           pr-sync --template-file .github/pr-templates/update-package-spec.md
           --template-arg channel=Guix
           --template-arg version="${VERSION}"
@@ -265,7 +265,7 @@ jobs:
           GH_TOKEN: ${{ secrets.REPOMATIC_PAT || github.token }}
           VERSION: ${{ steps.check.outputs.version }}
         run: >
-          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.5.0'
+          uvx --no-progress --exclude-newer-package repomatic=P0D 'repomatic==8.6.0'
           pr-sync --template-file .github/pr-templates/update-package-spec.md
           --template-arg channel=Nix
           --template-arg version="${VERSION}"

@@ -2,6 +2,17 @@
 
 Everything needed to rebuild the documentation site's hosting from nothing, and the reasoning behind each deviation from a stock setup. No account, zone or project identifier is recorded here: this repository is public, and every one of them is resolved at runtime from the credential instead. Find them with `wrangler whoami` or in any dashboard URL.
 
+```{todo}
+Move this site under `/cli/`, and hand the root of `mpm.run` to [mpm-app](https://github.com/kdeldycke/mpm-app), in the pull request that upgrades repomatic to `9.0.0`. That release moves the site lane from Pages to Workers ([kdeldycke/repomatic@15d352a](https://github.com/kdeldycke/repomatic/commit/15d352a52dd4003e261fb550b8607dd24a38c589)). It also adds `site.path-prefix`, which serves a site under a folder of its host through the routes of its own Worker ([kdeldycke/repomatic@f684f69](https://github.com/kdeldycke/repomatic/commit/f684f696fc2e40e8ac5245d0459ebe042249c725)). [The todo-list of mpm-app](https://mpm.run/app/todolist/) holds the other half of the move. In this repository:
+
+- Set `site.path-prefix = "cli"`, and rename `cli.md` to `index.md`, so the home of the CLI documentation stays at `/cli/`.
+- Point `[project.urls] Documentation`, `DOCS_SITE_URL` and the absolute links of the readme at `https://mpm.run/cli/`.
+- Prefix the links of `404.html` with `/cli/`, since it answers at every depth of the prefix.
+- Point the `<iconUrl>` of the Chocolatey nuspec at `/cli/_static/icon.png`. mpm-app keeps serving the old path for the packages already published.
+- Remove the landing page, with its rule in `AGENTS.md`, and `robots.txt`: mpm-app serves both at the root.
+- Move the sections of this page about the zone and the root to mpm-app, and keep the ones about this site alone.
+```
+
 ## What the site runs on
 
 | Piece          | Where                                             | Notes                                                      |

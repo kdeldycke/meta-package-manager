@@ -5,9 +5,14 @@ name: 📈 Forge metrics
   schedule:
     - cron: "41 5 3 1,4,7,10 *"
 
+permissions: {}
+
 jobs:
 
   metrics:
-    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
+    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
+    permissions:
+      contents: write
+      pull-requests: write
     secrets:
       REPOMATIC_PAT: ${{ secrets.REPOMATIC_PAT }}

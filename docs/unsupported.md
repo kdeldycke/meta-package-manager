@@ -53,6 +53,22 @@ The app installer of LG's webOS command line, `@webos-tools/cli`, also shipped b
 
 Declined in {mpm-release}`8.3.1`.
 
+<a name="asahi-linux"></a>
+
+## [`asahi-linux`](https://asahilinux.org) ❌
+
+Brings Linux to Apple Silicon Macs. Its installer, run from macOS with `curl https://alx.sh | sh`, downloads "*an image of the distribution to install*" and writes it to disk ([`README.md`](https://github.com/AsahiLinux/asahi-installer/blob/0259acb983e77b1499629c62f96cc690fb8aa9cd/README.md#L5-L6)). On Fedora Asahi Remix, its flagship distribution, the [`asahi-repos`](https://forge.fedoraproject.org/asahi/asahi-repos/src/commit/5f63813fc4c1b73368b126dce9ee579ef243eb25) package adds the Copr repositories of the `@asahi` group, like its kernel, Mesa and U-Boot builds, for [`dnf5`](managers/dnf5.md) to read. Its [distribution guidelines](https://github.com/AsahiLinux/docs/blob/91f1406b16b0cd0d2ff9c08d9f3cabc041b33e47/docs/alt/policy.md#L52-L57) ask any other distribution that wants a listing in its documentation to carry the same packages in its own repositories. That is the [`omarchy`](#omarchy) verdict, which [`aurora-silicon`](#aurora-silicon), built on Asahi Linux, shares.
+
+Three of its tools install one fixed thing each, and take no package argument:
+
+- `update-m1n1` copies the bootloader that a package installed to the EFI partition ([`update-m1n1`](https://github.com/AsahiLinux/asahi-scripts/blob/11a9b757c164051f7fa2e0895b660b74541c3c43/update-m1n1#L16-L19)).
+- `asahi-fwupdate` unpacks the firmware archive that the installer collected from macOS ([`asahi-fwupdate`](https://github.com/AsahiLinux/asahi-scripts/blob/11a9b757c164051f7fa2e0895b660b74541c3c43/asahi-fwupdate#L25-L44)).
+- `widevine-installer` downloads and installs Google's Widevine CDM ([`widevine-installer`](https://github.com/AsahiLinux/widevine-installer/blob/eab8c668ad3f9db27a444ee1f94b82d8f3ab5336/widevine-installer#L41-L48)).
+
+Wikipedia: [Asahi Linux](https://en.wikipedia.org/wiki/Asahi_Linux).
+
+Declined in {mpm-release}`8.4.0`.
+
 <a name="aurora-silicon"></a>
 
 ## [`aurora-silicon`](https://aurorasilicon.org) ❌

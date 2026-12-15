@@ -235,6 +235,13 @@ jobs:
       - name: APT - Linux upgrade
         if: runner.os == 'Linux'
         run: |
+          # Deny the service actions of maintainer scripts until the job ends: `invoke-rc.d` and `deb-systemd-invoke`
+          # skip a start, stop or restart while `policy-rc.d` exits `101`. A `libc6` upgrade makes the systemd trigger
+          # re-execute PID 1 without waiting for it. For a fraction of a second after, `systemctl` cannot connect. A
+          # service restart in that window fails its maintainer script, and `apt-get` with it. The policy covers every
+          # dpkg run from here on, the drain below and the `upgrade --all` round-trips of the test suite included.
+          printf '#!/bin/sh\nexit 101\n' | sudo tee /usr/sbin/policy-rc.d > /dev/null
+          sudo chmod +x /usr/sbin/policy-rc.d
           sudo apt-get --quiet --yes update
           # lxml has no pre-built wheel for development Python (3.15+), so it
           # must compile from source, which needs libxml2 and libxslt headers.

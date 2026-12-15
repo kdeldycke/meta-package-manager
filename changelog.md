@@ -26,6 +26,7 @@
 - [mpm] Record `omarchy` as unsupported: its package commands wrap `pacman` and `yay`, and `topgrade` drives its update.
 - [mpm] Record `asahi-linux` as unsupported: its installer writes a whole system, and `dnf5` reads the Copr repositories of Fedora Asahi Remix.
 - [mpm] Record `aurora-silicon` as unsupported: `pacman` and `dnf5` read its package repositories, and `aurora-update` rebuilds the whole NixOS system.
+- [mpm] Record `gravity-linux` as unsupported: `dnf5` reads both the Fedora repositories and its COPR repository.
 - [aura,pacaur,pacman,paru,pikaur,trizen] Skip `upgrade --all` on Omarchy `4.0.0` and later, where a pacman hook aborts each full upgrade that `omarchy update` did not start.
 - [yay] Limit `upgrade --all` and `outdated` to the AUR packages on Omarchy `4.0.0` and later, where `omarchy update` runs the repository upgrade.
 - [mise] Stop listing a lazy tool that is not installed yet as outdated.

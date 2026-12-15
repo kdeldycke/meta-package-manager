@@ -341,6 +341,14 @@ Go package manager and build tool, archived on GitHub with a last push of 2019-0
 
 Declined in {mpm-release}`8.0.0`.
 
+<a name="gravity-linux"></a>
+
+## [`gravity-linux`](https://gravitylinux.org) ❌
+
+A Fedora remix for Apple Silicon Macs, installed beside macOS. Its release package requires the Fedora repository files ([`gravity-release.spec`](https://github.com/GravityLinux/packages/blob/244ea67627d8c33ea27a69189a87f34ec5b2b237/gravity-release/gravity-release.spec#L182)). Its `gravity-repos` package adds a COPR repository of its own to `/etc/yum.repos.d/` ([`gravity-repos.spec`](https://github.com/GravityLinux/packages/blob/244ea67627d8c33ea27a69189a87f34ec5b2b237/gravity-repos/gravity-repos.spec#L25)). [`dnf5`](managers/dnf5.md), the package manager of its Fedora 44 image ([`config.xml`](https://github.com/GravityLinux/kiwi-descriptions/blob/3279eb72f9ec4f33678fb9bdbc38e404c1a63411/config.xml#L11-L16)), reads both. That is the [`omarchy`](#omarchy) verdict: a manager that `mpm` already wraps reaches each of these packages.
+
+Declined in {mpm-release}`8.4.0`.
+
 <a name="helix"></a>
 
 ## [`helix`](https://helix-editor.com) ❌ 🛟

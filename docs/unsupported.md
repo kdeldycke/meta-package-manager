@@ -53,6 +53,16 @@ The app installer of LG's webOS command line, `@webos-tools/cli`, also shipped b
 
 Declined in {mpm-release}`8.3.1`.
 
+<a name="aurora-silicon"></a>
+
+## [`aurora-silicon`](https://aurorasilicon.org) ❌
+
+Brings Linux to Apple Silicon Macs. Its macOS app installs a whole Arch Linux ARM, Fedora or NixOS system. On the first two, the project's packages come from a repository that the distribution's own manager reads, as its [update overview](https://github.com/aurora-silicon/aurora-distributions/blob/eaa2ad556ef6506154fb1da3bbd7a54e798b5d48/docs/updates.md#L47-L53) shows: an `[aurora]` repository in `/etc/pacman.conf` for [`pacman`](managers/pacman.md), and an `aurora.repo` file in `/etc/yum.repos.d/` for [`dnf5`](managers/dnf5.md). That is the [`omarchy`](#omarchy) verdict: a manager that `mpm` already wraps reaches each of these packages.
+
+On NixOS, the update command `aurora-update` takes no package. It runs `nix flake update` on the `aurora` input, then `nixos-rebuild switch` on the whole system ([`aurora-update.py`](https://github.com/aurora-silicon/nixos-aurora/blob/1f66ec885b85812962bb874e2f04994d4ec2f088/scripts/aurora-update.py#L202-L293)). That is the verdict of the [Nix configuration front-ends](#nix-configuration-front-ends).
+
+Declined in {mpm-release}`8.4.0`.
+
 <a name="auto-cpufreq"></a>
 
 ## [`auto-cpufreq`](https://github.com/AdnanHodzic/auto-cpufreq) ❌ 🛟

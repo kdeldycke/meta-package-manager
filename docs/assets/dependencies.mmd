@@ -3,6 +3,7 @@ flowchart LR
 
     subgraph primary-deps [Primary dependencies]
         click_extra{{"`click-extra`"}}
+        tomlrt{{"`tomlrt`"}}
         extra_platforms{{"`extra-platforms`"}}
         tomli_w{{"`tomli-w`"}}
     end
@@ -107,10 +108,9 @@ flowchart LR
         pytest_cov{{"`pytest-cov >=7`"}}
         pytest_xdist{{"`pytest-xdist >=3.7`"}}
         sphinx_datatables{{"`sphinx-datatables >=1`"}}
-        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=1.2.3`"}}
+        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=2.1`"}}
         sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=3.14`"}}
         sphinxcontrib_jquery{{"`sphinxcontrib-jquery >=4`"}}
-        tomlrt{{"`tomlrt >=2`"}}
         coverage{{"`coverage >=7.11`"}}
         packageurl_python{{"`packageurl-python`"}}
         pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.3`"}}
@@ -131,7 +131,6 @@ flowchart LR
         grp_test_pyyaml{{"`pyyaml >=6`"}}
         grp_test_pytest_cov{{"`pytest-cov >=7`"}}
         grp_test_pytest_xdist{{"`pytest-xdist >=3.7`"}}
-        grp_test_tomlrt{{"`tomlrt >=2`"}}
         grp_test_coverage{{"`coverage >=7.11`"}}
         grp_test_packageurl_python{{"`packageurl-python`"}}
         grp_test_pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.3`"}}
@@ -145,8 +144,9 @@ flowchart LR
         types_pyyaml{{"`types-pyyaml >=6.0.12.9`"}}
     end
 
-    meta_package_manager ==>|" >=10 "| click_extra
-    meta_package_manager ==>|" >=13.10 "| extra_platforms
+    meta_package_manager ==>|" >=10.4.0 "| click_extra
+    meta_package_manager ==>|" >=2.2 "| tomlrt
+    meta_package_manager ==>|" >=15 "| extra_platforms
     meta_package_manager ==>|" >=1 "| tomli_w
     sphinx --> pygments
     sphinx --> requests
@@ -303,7 +303,6 @@ flowchart LR
     grp_test_pyyaml -.- pyyaml
     grp_test_pytest_cov -.- pytest_cov
     grp_test_pytest_xdist -.- pytest_xdist
-    grp_test_tomlrt -.- tomlrt
     grp_test_coverage -.- coverage
     grp_test_packageurl_python -.- packageurl_python
     grp_test_pytest_github_actions_annotate_failures -.- pytest_github_actions_annotate_failures
@@ -430,7 +429,6 @@ flowchart LR
     click grp_test_pyyaml "https://pypi.org/project/pyyaml/" _blank
     click grp_test_pytest_cov "https://pypi.org/project/pytest-cov/" _blank
     click grp_test_pytest_xdist "https://pypi.org/project/pytest-xdist/" _blank
-    click grp_test_tomlrt "https://pypi.org/project/tomlrt/" _blank
     click grp_test_coverage "https://pypi.org/project/coverage/" _blank
     click grp_test_packageurl_python "https://pypi.org/project/packageurl-python/" _blank
     click grp_test_pytest_github_actions_annotate_failures "https://pypi.org/project/pytest-github-actions-annotate-failures/" _blank
@@ -480,7 +478,6 @@ flowchart LR
     style grp_test_pyyaml stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_cov stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_xdist stroke-width:3px,stroke-dasharray:5 5
-    style grp_test_tomlrt stroke-width:3px,stroke-dasharray:5 5
     style grp_test_coverage stroke-width:3px,stroke-dasharray:5 5
     style grp_test_packageurl_python stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_github_actions_annotate_failures stroke-width:3px,stroke-dasharray:5 5

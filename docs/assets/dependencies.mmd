@@ -3,15 +3,17 @@ flowchart LR
 
     subgraph primary-deps [Primary dependencies]
         click_extra{{"`click-extra`"}}
+        tomlrt{{"`tomlrt`"}}
         extra_platforms{{"`extra-platforms`"}}
         tomli_w{{"`tomli-w`"}}
     end
 
     jsonschema(["`jsonschema`"])
     typing_extensions(["`typing-extensions`"])
-    referencing(["`referencing`"])
     pygments(["`pygments`"])
+    referencing(["`referencing`"])
     requests(["`requests`"])
+    docutils(["`docutils`"])
     idna(["`idna`"])
     jinja2(["`jinja2`"])
     packaging(["`packaging`"])
@@ -21,17 +23,16 @@ flowchart LR
     certifi(["`certifi`"])
     click_0(["`click`"])
     cloup(["`cloup`"])
-    docutils(["`docutils`"])
     httpcore(["`httpcore`"])
     license_expression(["`license-expression`"])
     markdown_it_py(["`markdown-it-py`"])
+    pluggy(["`pluggy`"])
     accessible_pygments(["`accessible-pygments`"])
     attrs(["`attrs`"])
     colorama(["`colorama`"])
     isoduration(["`isoduration`"])
     jsonschema_specifications(["`jsonschema-specifications`"])
     mdit_py_plugins(["`mdit-py-plugins`"])
-    pluggy(["`pluggy`"])
     py_serializable(["`py-serializable`"])
     python_dateutil(["`python-dateutil`"])
     rdflib(["`rdflib`"])
@@ -97,20 +98,19 @@ flowchart LR
 
     subgraph grp_docs [--group docs]
         sphinx{{"`sphinx >=9.1`"}}
-        pytest{{"`pytest >=9,<9.2`"}}
+        pytest{{"`pytest >=9`"}}
         spdx_tools{{"`spdx-tools`"}}
         cyclonedx_python_lib{{"`cyclonedx-python-lib`"}}
         myst_parser{{"`myst-parser >=5.2`"}}
         furo{{"`furo >=2025.12.19`"}}
         httpx{{"`httpx >=0.27`"}}
+        pytest_xdist{{"`pytest-xdist >=3.9`"}}
         pyyaml{{"`pyyaml >=6`"}}
-        pytest_cov{{"`pytest-cov >=7`"}}
-        pytest_xdist{{"`pytest-xdist >=3.7`"}}
-        sphinx_datatables{{"`sphinx-datatables >=1`"}}
-        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=1.2.3`"}}
         sphinx_autodoc_typehints{{"`sphinx-autodoc-typehints >=3.14`"}}
+        pytest_cov{{"`pytest-cov >=7`"}}
+        sphinx_datatables{{"`sphinx-datatables >=1`"}}
+        sphinxcontrib_mermaid{{"`sphinxcontrib-mermaid >=2.1`"}}
         sphinxcontrib_jquery{{"`sphinxcontrib-jquery >=4`"}}
-        tomlrt{{"`tomlrt >=2`"}}
         coverage{{"`coverage >=7.11`"}}
         packageurl_python{{"`packageurl-python`"}}
         pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.3`"}}
@@ -124,14 +124,13 @@ flowchart LR
     end
 
     subgraph grp_test [--group test]
-        grp_test_pytest{{"`pytest >=9,<9.2`"}}
+        grp_test_pytest{{"`pytest >=9`"}}
         grp_test_spdx_tools{{"`spdx-tools`"}}
         grp_test_cyclonedx_python_lib{{"`cyclonedx-python-lib`"}}
         grp_test_httpx{{"`httpx >=0.27`"}}
+        grp_test_pytest_xdist{{"`pytest-xdist >=3.9`"}}
         grp_test_pyyaml{{"`pyyaml >=6`"}}
         grp_test_pytest_cov{{"`pytest-cov >=7`"}}
-        grp_test_pytest_xdist{{"`pytest-xdist >=3.7`"}}
-        grp_test_tomlrt{{"`tomlrt >=2`"}}
         grp_test_coverage{{"`coverage >=7.11`"}}
         grp_test_packageurl_python{{"`packageurl-python`"}}
         grp_test_pytest_github_actions_annotate_failures{{"`pytest-github-actions-annotate-failures >=0.3`"}}
@@ -145,14 +144,15 @@ flowchart LR
         types_pyyaml{{"`types-pyyaml >=6.0.12.9`"}}
     end
 
-    meta_package_manager ==>|" >=10 "| click_extra
-    meta_package_manager ==>|" >=13.10 "| extra_platforms
+    meta_package_manager ==>|" >=10.4 "| click_extra
+    meta_package_manager ==>|" >=2.2 "| tomlrt
+    meta_package_manager ==>|" >=15 "| extra_platforms
     meta_package_manager ==>|" >=1 "| tomli_w
     sphinx --> pygments
     sphinx --> requests
+    sphinx --> docutils
     sphinx --> jinja2
     sphinx --> packaging
-    sphinx --> docutils
     sphinx --> colorama
     sphinx --> alabaster
     sphinx --> babel
@@ -170,10 +170,10 @@ flowchart LR
     click_extra --> myst_parser
     click_extra --> pygments
     click_extra --> pyyaml
+    click_extra --> docutils
     click_extra --> packaging
     click_extra --> click_0
     click_extra --> cloup
-    click_extra --> docutils
     click_extra --> tomlrt
     click_extra --> extra_platforms
     click_extra --> tabulate
@@ -183,8 +183,8 @@ flowchart LR
     click_extra --> json5
     pytest --> pygments
     pytest --> packaging
-    pytest --> colorama
     pytest --> pluggy
+    pytest --> colorama
     pytest --> iniconfig
     spdx_tools --> pyyaml
     spdx_tools --> click_0
@@ -205,8 +205,8 @@ flowchart LR
     cyclonedx_python_lib --> sortedcontainers
     myst_parser --> sphinx
     myst_parser --> pyyaml
-    myst_parser --> jinja2
     myst_parser --> docutils
+    myst_parser --> jinja2
     myst_parser --> markdown_it_py
     myst_parser --> mdit_py_plugins
     furo --> sphinx
@@ -218,20 +218,23 @@ flowchart LR
     httpx --> anyio
     httpx --> certifi
     httpx --> httpcore
-    pytest_cov --> pytest
-    pytest_cov --> coverage
-    pytest_cov --> pluggy
     pytest_xdist --> pytest
+    pytest_xdist --> pluggy
     pytest_xdist --> execnet
     pytest_xdist --> psutil
+    sphinx_autodoc_typehints --> sphinx
+    sphinx_autodoc_typehints --> typing_extensions
+    sphinx_autodoc_typehints --> pygments
+    sphinx_autodoc_typehints --> docutils
+    pytest_cov --> pytest
+    pytest_cov --> pluggy
+    pytest_cov --> coverage
     sphinx_datatables --> sphinx
     sphinx_datatables --> packaging
     sphinx_datatables --> sphinxcontrib_jquery
     sphinxcontrib_mermaid --> sphinx
     sphinxcontrib_mermaid --> pyyaml
     sphinxcontrib_mermaid --> jinja2
-    sphinx_autodoc_typehints --> sphinx
-    sphinx_autodoc_typehints --> typing_extensions
     sphinxcontrib_jquery --> sphinx
     tomlrt --> typing_extensions
     pytest_github_actions_annotate_failures --> pytest
@@ -300,10 +303,9 @@ flowchart LR
     grp_test_spdx_tools -.- spdx_tools
     grp_test_cyclonedx_python_lib -.- cyclonedx_python_lib
     grp_test_httpx -.- httpx
+    grp_test_pytest_xdist -.- pytest_xdist
     grp_test_pyyaml -.- pyyaml
     grp_test_pytest_cov -.- pytest_cov
-    grp_test_pytest_xdist -.- pytest_xdist
-    grp_test_tomlrt -.- tomlrt
     grp_test_coverage -.- coverage
     grp_test_packageurl_python -.- packageurl_python
     grp_test_pytest_github_actions_annotate_failures -.- pytest_github_actions_annotate_failures
@@ -427,10 +429,9 @@ flowchart LR
     click grp_test_spdx_tools "https://pypi.org/project/spdx-tools/" _blank
     click grp_test_cyclonedx_python_lib "https://pypi.org/project/cyclonedx-python-lib/" _blank
     click grp_test_httpx "https://pypi.org/project/httpx/" _blank
+    click grp_test_pytest_xdist "https://pypi.org/project/pytest-xdist/" _blank
     click grp_test_pyyaml "https://pypi.org/project/pyyaml/" _blank
     click grp_test_pytest_cov "https://pypi.org/project/pytest-cov/" _blank
-    click grp_test_pytest_xdist "https://pypi.org/project/pytest-xdist/" _blank
-    click grp_test_tomlrt "https://pypi.org/project/tomlrt/" _blank
     click grp_test_coverage "https://pypi.org/project/coverage/" _blank
     click grp_test_packageurl_python "https://pypi.org/project/packageurl-python/" _blank
     click grp_test_pytest_github_actions_annotate_failures "https://pypi.org/project/pytest-github-actions-annotate-failures/" _blank
@@ -477,10 +478,9 @@ flowchart LR
     style grp_test_spdx_tools stroke-width:3px,stroke-dasharray:5 5
     style grp_test_cyclonedx_python_lib stroke-width:3px,stroke-dasharray:5 5
     style grp_test_httpx stroke-width:3px,stroke-dasharray:5 5
+    style grp_test_pytest_xdist stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pyyaml stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_cov stroke-width:3px,stroke-dasharray:5 5
-    style grp_test_pytest_xdist stroke-width:3px,stroke-dasharray:5 5
-    style grp_test_tomlrt stroke-width:3px,stroke-dasharray:5 5
     style grp_test_coverage stroke-width:3px,stroke-dasharray:5 5
     style grp_test_packageurl_python stroke-width:3px,stroke-dasharray:5 5
     style grp_test_pytest_github_actions_annotate_failures stroke-width:3px,stroke-dasharray:5 5

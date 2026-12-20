@@ -113,7 +113,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Run repomatic show-metadata
         id: metadata
         run: >
@@ -199,7 +199,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
 
       # Pip and Pipx
       - name: Pip, Setuptools & Pipx - Upgrade
@@ -764,7 +764,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         env:
           PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
@@ -798,7 +798,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Unpack the source distribution
         run: |
           uv --no-progress build --sdist --out-dir "${RUNNER_TEMP}/dist"
@@ -834,7 +834,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin what CI downloads, as in `once-tests` above.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         env:
           PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
@@ -882,7 +882,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         env:
           PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
@@ -960,7 +960,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           # Pin what CI downloads, as in `dnf5-container` above.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         env:
           PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}

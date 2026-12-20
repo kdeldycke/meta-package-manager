@@ -1129,7 +1129,7 @@ provides-extras = ["hjson", "json5", "sbom-offline", "sbom-online", "toml", "yam
 [package.metadata.requires-dev]
 docs = [
     { name = "click-extra", extras = ["pytest"], marker = "python_full_version >= '3.14'" },
-    { name = "click-extra", extras = ["sphinx"], marker = "python_full_version >= '3.14'", specifier = ">=10.2" },
+    { name = "click-extra", extras = ["sphinx"], marker = "python_full_version >= '3.14'" },
     { name = "click-extra", extras = ["toml"], marker = "python_full_version >= '3.14'" },
     { name = "coverage", marker = "python_full_version >= '3.14'", specifier = ">=7.11" },
     { name = "cyclonedx-python-lib", extras = ["validation"], marker = "python_full_version >= '3.14'" },

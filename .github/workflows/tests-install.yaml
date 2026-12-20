@@ -841,7 +841,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         run: uv --no-progress venv --python 3.14
       - name: Run CLI via pip
@@ -875,7 +875,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         run: uv --no-progress venv --python 3.14
       # The Ubuntu images set `PIPX_HOME` to `/opt/pipx`. Other accounts can write to `/opt`, so pipx refuses to reuse
@@ -992,7 +992,7 @@ jobs:
         run: git config --global --add safe.directory "${GITHUB_WORKSPACE}"
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Assemble the source tree
         run: uv run --script ./packaging/ppa/build-source.py --series ${{ matrix.series }} --output ./dist
       # build-essential compiles nothing here, but dpkg-checkbuilddeps requires
@@ -1109,7 +1109,7 @@ jobs:
           # Pin what CI downloads: unpinned, setup-uv installs the newest uv
           # satisfying `required-version`. `sync-workflow-pins` bumps it once a
           # uv release clears the cooldown window.
-          version: "0.13.6"
+          version: "0.13.12"
       - name: Install Python
         run: uv --no-progress venv --python 3.14
       - name: Run stable CLI

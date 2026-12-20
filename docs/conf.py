@@ -77,9 +77,7 @@ extensions = [
 # https://myst-parser.readthedocs.io/en/latest/syntax/optional.html
 myst_enable_extensions = [
     # Render GitHub-style alerts (`> [!NOTE]`, `> [!WARNING]`, ...) as
-    # admonitions. Native to myst-parser >= 5.1, which click-extra's converter
-    # defers to from that version on; uv resolves 5.1 on Python 3.11+ and the
-    # docs build runs on >= 3.12.
+    # admonitions. myst-parser 5.1 added this extension.
     "alert",
     "attrs_inline",
     # No source file holds a definition list: `manager_card()` in

@@ -54,6 +54,7 @@
    meta_package_manager.managers.nix
    meta_package_manager.managers.npm
    meta_package_manager.managers.oh_my_fish
+   meta_package_manager.managers.oma
    meta_package_manager.managers.pacman
    meta_package_manager.managers.pacstall
    meta_package_manager.managers.pear

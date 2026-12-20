@@ -211,6 +211,7 @@ PACKAGE_IDS = {
     # The smallest model in ollama's library, at a few hundred megabytes;
     # every model is a large download and this is the lightest.
     "ollama": "tinyllama:latest",
+    "oma": "sl",  # AOSC OS packages no nyancat.
     "opam": "zarith",  # Small pure-OCaml-adjacent leaf library.
     "opkg": "lolcat",
     "pacaur": "nyancat",

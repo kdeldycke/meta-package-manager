@@ -60,6 +60,7 @@
    tests.test_manager_mise
    tests.test_manager_nala
    tests.test_manager_oh_my_fish
+   tests.test_manager_oma
    tests.test_manager_overrides
    tests.test_manager_pacman
    tests.test_manager_pip

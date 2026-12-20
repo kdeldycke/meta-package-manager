@@ -103,7 +103,15 @@ class LockFamily:
 SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
     LockFamily(
         "dpkg lock",
-        frozenset({"apt", "apt-mint", "aptitude", "deb-get", "nala", "pacstall"}),
+        frozenset({
+            "apt",
+            "apt-mint",
+            "aptitude",
+            "deb-get",
+            "nala",
+            "oma",
+            "pacstall",
+        }),
         "they all install through `dpkg` and serialize on its `/var/lib/dpkg/lock`",
     ),
     LockFamily(
@@ -166,7 +174,7 @@ Different managers are otherwise independent processes over disjoint state, so r
 them in parallel is safe. The exception is a handful that drive a *shared* backend and
 serialize on its lock:
 
-- `apt`, `apt-mint`, `deb-get`, `nala` and `pacstall` all reach {command}`dpkg`
+- `apt`, `apt-mint`, `deb-get`, `nala`, `oma` and `pacstall` all reach {command}`dpkg`
   (`/var/lib/dpkg/lock`). `pacstall` belongs here despite its `pac` prefix and its
   AUR-inspired design: it builds its pacscripts into `.deb` archives and installs
   those, so it contends with the Debian family and never touches pacman's database.

@@ -147,6 +147,7 @@ MANAGER_LABEL_GROUPS: TLabelGroup = {
         "deb-get",
         "fink",
         "nala",
+        "oma",
         "opkg",
         "pacstall",
     }),

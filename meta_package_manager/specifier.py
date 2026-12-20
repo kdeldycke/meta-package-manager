@@ -87,7 +87,7 @@ PURL_MAP: dict[str, set[str] | None] = {
     "cran": {"cran"},
     "crystal": None,
     "ctan": None,
-    "deb": {"apt", "apt-mint", "aptitude", "nala"},
+    "deb": {"apt", "apt-mint", "aptitude", "nala", "oma"},
     "docker": None,
     "drupal": None,
     "dtype": None,

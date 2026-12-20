@@ -9,6 +9,7 @@
 - **Deprecated:** [mpm] Deprecate `--bar-plugin-path` and `outdated --plugin-output`, which `9.0.0` removes.
 - [gnome-shell] Move the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), whose releases now carry its zip instead of those of `mpm`.
 - [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
+- [oma] Add `oma`, the package manager of AOSC OS, with `installed`, `outdated`, `orphans`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.
 - [mpm] Keep the comments, the blank lines and the order of the file that `dump --merge` and `dump --update-version` edit.
 - [dnf,dnf5,yum] Skip the manager on a host booted from ostree, like Fedora IoT or Silverblue, where `rpm-ostree` manages the packages.

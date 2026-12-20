@@ -64,6 +64,7 @@ print(augmentations_table())
 | [`nix`](managers/nix.md)                   |                      |              |                  |      ✅      |       ✅        |               |
 | [`npm`](managers/npm.md)                   |                      |              |                  |      ✅      |                 |               |
 | [`octave`](managers/octave.md)             |                      |              |                  |      ✅      |       ✅        |               |
+| [`oma`](managers/oma.md)                   |                      |              |        ✅        |      ✅      |       ✅        |               |
 | [`opam`](managers/opam.md)                 |                      |              |                  |      ✅      |       ✅        |               |
 | [`opkg`](managers/opkg.md)                 |                      |              |                  |      ✅      |       ✅        |               |
 | [`pacaur`](managers/pacaur.md)             |                      |      ✅      |        ✅        |              |       ✅        |               |

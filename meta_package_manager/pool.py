@@ -67,6 +67,7 @@ from .managers.nimble import Nimble
 from .managers.nix import Nix
 from .managers.npm import NPM
 from .managers.oh_my_fish import OhMyFish
+from .managers.oma import Oma
 from .managers.pacman import (
     Aura,
     DkpPacman,
@@ -175,6 +176,7 @@ manager_classes = (
     Nix,
     NPM,
     OhMyFish,
+    Oma,
     Pacaur,
     Pacman,
     Pacstall,

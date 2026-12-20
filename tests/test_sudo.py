@@ -137,6 +137,7 @@ def test_default_sudo_matches_system_managers():
         "macports",
         "microdnf",
         "nala",
+        "oma",
         "pacman",
         "pkg",
         "pkg-tools",

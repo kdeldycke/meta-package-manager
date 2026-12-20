@@ -16,6 +16,7 @@ keywords = [
   "antidote",
   "antigen",
   "antigravity-cli-plugins",
+  "aosc",
   "apk",
   "apm",
   "app store",
@@ -145,6 +146,7 @@ keywords = [
   "octave",
   "oh-my-fish",
   "ollama",
+  "oma",
   "opam",
   "openbsd",
   "opensuse",
@@ -1171,6 +1173,7 @@ metrics.subjects.npm = "https://github.com/npm/cli"
 metrics.subjects.octave = "https://github.com/gnu-octave/octave"
 metrics.subjects.oh-my-fish = "https://github.com/oh-my-fish/oh-my-fish"
 metrics.subjects.ollama = "https://github.com/ollama/ollama"
+metrics.subjects.oma = "https://github.com/AOSC-Dev/oma"
 metrics.subjects.opam = "https://github.com/ocaml/opam"
 metrics.subjects.pacaptr = "rami3l/pacaptr"
 metrics.subjects.pacaur = "https://github.com/E5ten/pacaur"
@@ -1254,7 +1257,7 @@ labels.content-rules."📦 manager: composer" = [ "php" ]
 labels.content-rules."📦 manager: conda-based" = [ "anaconda", "conda-forge", "miniconda", "prefix.dev" ]
 labels.content-rules."📦 manager: cpan" = [ "perl" ]
 labels.content-rules."📦 manager: dotnet" = [ "nuget" ]
-labels.content-rules."📦 manager: dpkg-based" = [ "debian", "dpkg", "ubuntu" ]
+labels.content-rules."📦 manager: dpkg-based" = [ "aosc", "debian", "dpkg", "ubuntu" ]
 labels.content-rules."📦 manager: ebuild-based" = [ "gentoo", "pkgcore", "portage" ]
 labels.content-rules."📦 manager: eopkg" = [ "solus" ]
 labels.content-rules."📦 manager: flatpak" = [ "flathub" ]
@@ -1366,6 +1369,7 @@ labels.file-rules."📦 manager: dpkg-based" = [
   "meta_package_manager/managers/deb_get.*",
   "meta_package_manager/managers/fink.*",
   "meta_package_manager/managers/nala.*",
+  "meta_package_manager/managers/oma.*",
   "meta_package_manager/managers/opkg.*",
   "meta_package_manager/managers/pacstall.*",
   "tests/test_manager_apt.py",
@@ -1374,6 +1378,7 @@ labels.file-rules."📦 manager: dpkg-based" = [
   "tests/test_manager_deb_get.py",
   "tests/test_manager_fink.py",
   "tests/test_manager_nala.py",
+  "tests/test_manager_oma.py",
   "tests/test_manager_opkg.py",
   "tests/test_manager_pacstall.py",
 ]
@@ -1718,7 +1723,7 @@ description = "dotnet"
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: dpkg-based"
 color = "bfdadc"
-description = "apt, apt-mint, aptitude, deb-get, fink, nala, opkg, pacstall"
+description = "apt, apt-mint, aptitude, deb-get, fink, nala, oma, opkg, pacstall"
 
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: ebuild-based"

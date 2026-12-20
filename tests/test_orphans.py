@@ -588,6 +588,7 @@ def test_explicit_install_exemptions_remove_orphans():
         ("dnf5", ["mark", "user", "firefox"]),
         ("flatpak", ["pin", "firefox"]),
         ("nala", ["manual", "firefox"]),
+        ("oma", ["mark", "manual", "firefox"]),
         ("pacaur", ["--database", "--asexplicit", "firefox"]),
         ("pacman", ["--database", "--asexplicit", "firefox"]),
         ("pamac", ["--database", "--asexplicit", "firefox"]),

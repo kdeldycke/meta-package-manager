@@ -74,8 +74,8 @@ config: {"sankey": {"showValues": false, "width": 800, "height": 600}}
 sankey-beta
 
 Serialized managers,pacman database,8
+Serialized managers,dpkg lock,7
 Serialized managers,RPM database,6
-Serialized managers,dpkg lock,6
 Serialized managers,Homebrew prefix,3
 Serialized managers,conda environment prefix,3
 Serialized managers,Gentoo package database,2
@@ -89,18 +89,19 @@ pacman database,paru,1
 pacman database,pikaur,1
 pacman database,trizen,1
 pacman database,yay,1
+dpkg lock,apt,1
+dpkg lock,apt-mint,1
+dpkg lock,aptitude,1
+dpkg lock,deb-get,1
+dpkg lock,nala,1
+dpkg lock,oma,1
+dpkg lock,pacstall,1
 RPM database,dnf,1
 RPM database,dnf5,1
 RPM database,microdnf,1
 RPM database,urpmi,1
 RPM database,yum,1
 RPM database,zypper,1
-dpkg lock,apt,1
-dpkg lock,apt-mint,1
-dpkg lock,aptitude,1
-dpkg lock,deb-get,1
-dpkg lock,nala,1
-dpkg lock,pacstall,1
 Homebrew prefix,brew,1
 Homebrew prefix,cask,1
 Homebrew prefix,vcpkg,1
@@ -129,8 +130,8 @@ print(lock_families_table())
 | Shared backend           | Managers                                                                                                                                                                                                                                       | Why?                                                                                                                                                                                                                   |
 | :----------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | pacman database          | [`aura`](managers/aura.md), [`pacaur`](managers/pacaur.md), [`pacman`](managers/pacman.md), [`pamac`](managers/pamac.md), [`paru`](managers/paru.md), [`pikaur`](managers/pikaur.md), [`trizen`](managers/trizen.md), [`yay`](managers/yay.md) | they all reach the pacman database (`/var/lib/pacman/db.lck`), and two of them mutating at once fail to init their transaction                                                                                         |
+| dpkg lock                | [`apt`](managers/apt.md), [`apt-mint`](managers/apt-mint.md), [`aptitude`](managers/aptitude.md), [`deb-get`](managers/deb-get.md), [`nala`](managers/nala.md), [`oma`](managers/oma.md), [`pacstall`](managers/pacstall.md)                   | they all install through `dpkg` and serialize on its `/var/lib/dpkg/lock`                                                                                                                                              |
 | RPM database             | [`dnf`](managers/dnf.md), [`dnf5`](managers/dnf5.md), [`microdnf`](managers/microdnf.md), [`urpmi`](managers/urpmi.md), [`yum`](managers/yum.md), [`zypper`](managers/zypper.md)                                                               | they all reach the RPM database, where a second writer either waits for the first one to finish or fails on its lock                                                                                                   |
-| dpkg lock                | [`apt`](managers/apt.md), [`apt-mint`](managers/apt-mint.md), [`aptitude`](managers/aptitude.md), [`deb-get`](managers/deb-get.md), [`nala`](managers/nala.md), [`pacstall`](managers/pacstall.md)                                             | they all install through `dpkg` and serialize on its `/var/lib/dpkg/lock`                                                                                                                                              |
 | Homebrew prefix          | [`brew`](managers/brew.md), [`cask`](managers/cask.md), [`vcpkg`](managers/vcpkg.md)                                                                                                                                                           | `brew` and `cask` are the same `brew` binary, and two concurrent `brew update` collide on Homebrew's own update lock, while `vcpkg` builds its ports with Homebrew's `cmake`, which a `brew upgrade` deletes mid-build |
 | conda environment prefix | [`conda`](managers/conda.md), [`mamba`](managers/mamba.md), [`micromamba`](managers/micromamba.md)                                                                                                                                             | they act on one environment prefix and one package cache, and `conda` honors none of the locks `mamba` takes on them                                                                                                   |
 | Gentoo package database  | [`emerge`](managers/emerge.md), [`pmerge`](managers/pmerge.md)                                                                                                                                                                                 | they record into the same database of installed packages, and each one sees what the other installed                                                                                                                   |

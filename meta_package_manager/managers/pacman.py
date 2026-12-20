@@ -1128,8 +1128,15 @@ class Yay(Pacman):
 
         Returns an empty mapping when no cooldown is set or the installed yay predates
         the Lua hooks (see {attr}`supports_cooldown`).
+
+        ```{todo}
+        Remove the three `ty: ignore[unsound-return]` of the empty `return {}` once
+        ty infers an empty `{}` from the `Mapping` it is returned as, which
+        [astral-sh/ty#4697](https://github.com/astral-sh/ty/issues/4697) tracks.
+        ```
         """
         # ty types an empty `{}` returned as a `Mapping` as `dict[str, Unknown]`.
+        # See https://github.com/astral-sh/ty/issues/4697.
         if self.cooldown is None:
             return {}  # ty: ignore[unsound-return]
         # Resolving `supports_cooldown` reads `version`, which runs `yay --version`

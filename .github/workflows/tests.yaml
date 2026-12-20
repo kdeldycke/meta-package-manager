@@ -211,7 +211,7 @@ jobs:
           # `[tool.repomatic] minimum-release-age`, in the whole days that `repomatic show-metadata` derives for npm.
           PIP_UPLOADED_PRIOR_TO: P${{ fromJSON(needs.metadata.outputs.metadata).npm_min_release_age_days }}D
         run: >
-          uvx --no-progress 'pip==26.3' --python "$(python -c 'import sys; print(sys.executable)')"
+          uvx --no-progress 'pip==26.3.1' --python "$(python -c 'import sys; print(sys.executable)')"
           install --upgrade pip pipx setuptools
 
       # Homebrew
@@ -330,19 +330,19 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get --quiet --yes install --no-install-recommends npm
-          sudo npm install --global npm@12.2.2
+          sudo npm install --global npm@12.2.3
       - name: NPM - macOS install
         if: runner.os == 'macOS'
         run: brew install npm
       - name: NPM - Windows upgrade
         if: runner.os == 'Windows'
-        run: npm install --global npm@12.2.2 # zizmor: ignore[adhoc-packages]
+        run: npm install --global npm@12.2.3 # zizmor: ignore[adhoc-packages]
 
       # pnpm
       # Installed through npm, which the steps above set up on every OS (Node itself is
       # pre-installed on all GitHub-hosted runners), so one cross-platform step suffices.
       - name: pnpm - install
-        run: npm install --global pnpm@12.21.0 # zizmor: ignore[adhoc-packages]
+        run: npm install --global pnpm@12.29.0 # zizmor: ignore[adhoc-packages]
 
       # Cargo
       - name: Cargo - macOS install
@@ -403,7 +403,7 @@ jobs:
           arch="${RUNNER_ARCH,,}"
           cd "${RUNNER_TEMP}"
           patterns=(--pattern "powershell-*-linux-${arch}.tar.gz" --pattern hashes.sha256)
-          gh release download v7.7.0 --repo PowerShell/PowerShell "${patterns[@]}"
+          gh release download v7.7.1 --repo PowerShell/PowerShell "${patterns[@]}"
           # The release writes its hashes in UTF-16, with CRLF line ends.
           iconv --from-code=UTF-16 --to-code=UTF-8 hashes.sha256 | tr --delete '\r' > hashes.txt
           grep --fixed-strings -- "-linux-${arch}.tar.gz" hashes.txt | sha256sum --check --strict
@@ -523,7 +523,7 @@ jobs:
           case "${RUNNER_ARCH}" in X64) arch=x86_64 ;; ARM64) arch=arm64 ;; *) exit 1 ;; esac
           cd "${RUNNER_TEMP}"
           tarball="nvim-linux-${arch}.tar.gz"
-          gh release download v0.12.6 --repo neovim/neovim --pattern "${tarball}"
+          gh release download v0.13.0 --repo neovim/neovim --pattern "${tarball}"
           sha="$(sha256sum "${tarball}" | cut --delimiter=' ' --fields=1)"
           digests="$(gh api --paginate repos/neovim/neovim/releases --jq '.[].assets[].digest')"
           grep --quiet --line-regexp "sha256:${sha}" <<< "${digests}"

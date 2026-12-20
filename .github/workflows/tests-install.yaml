@@ -878,6 +878,18 @@ jobs:
           version: "0.13.6"
       - name: Install Python
         run: uv --no-progress venv --python 3.14
+      # The Ubuntu images set `PIPX_HOME` to `/opt/pipx`. Other accounts can write to `/opt`, so pipx refuses to reuse
+      # the environments that `pipx run` caches there. Move the pipx paths to a private directory, as the pipx guide
+      # does: https://github.com/pypa/pipx/blob/1.21.2/docs/how-to/troubleshoot.rst
+      - name: Set pipx paths
+        if: runner.os == 'Linux'
+        run: |
+          pipx_dir=$(mktemp -d "$RUNNER_TEMP/pipx.XXXXXX")
+          {
+            printf 'PIPX_HOME=%s/home\n' "$pipx_dir"
+            printf 'PIPX_BIN_DIR=%s/bin\n' "$pipx_dir"
+            printf 'PIPX_MAN_DIR=%s/man\n' "$pipx_dir"
+          } >> "$GITHUB_ENV"
       # pipx is a tool of this job, not its subject, so its install keeps the cooldown that this workflow lifts. The
       # window is a literal equal to `[tool.repomatic] minimum-release-age`, as no job here reads the metadata.
       - name: Run stable CLI via pipx

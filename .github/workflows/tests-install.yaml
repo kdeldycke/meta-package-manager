@@ -187,8 +187,9 @@ jobs:
   #   upstream and the matrix carries no 22.04 entry.
   # - macOS: 15+. ``macos-26`` is the current latest GitHub runner; add
   #   ``macos-27`` (Golden Gate) once GitHub ships a runner image.
-  # - Intel: ``macos-15-intel`` is the last Intel macOS runner. brew has
-  #   announced upcoming Intel deprecation; drop this row when brew flips.
+  # - Intel: no entry. brew builds no Intel macOS bottle of the formula since
+  #   Intel moved to its Tier 3, so the install compiles from source and runs
+  #   past the job timeout. See: https://docs.brew.sh/Support-Tiers#tier-3
   brew:
     name: "✅ brew (${{ matrix.os }})"
     needs: newest-release
@@ -198,7 +199,6 @@ jobs:
         os:
           - ubuntu-26.04-arm
           - ubuntu-26.04
-          - macos-15-intel
           - macos-26
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20

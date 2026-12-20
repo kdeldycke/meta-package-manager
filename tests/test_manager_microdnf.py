@@ -118,7 +118,7 @@ def test_version_probe(output, expected):
         return
     assert version is not None
     assert str(version) == expected
-    assert version in VersionRange(MicroDNF.requirement)
+    assert version in VersionRange(MicroDNF.requirement)  # ty: ignore[invalid-argument-type]
 
 
 def replay(

@@ -432,7 +432,7 @@ Regenerate first, then test: several checks compare a generated artifact against
 $ uv run --frozen -- python docs/docs_update.py
 $ uv run --frozen -- click-extra refresh-directives readme.md docs
 $ uv run --frozen -- pytest tests/test_pool.py tests/test_managers.py tests/test_manager_definition.py tests/test_docstring_corpus.py tests/test_docs.py tests/test_orphans.py tests/test_specifier.py tests/test_sudo.py -q --numprocesses=auto
-$ uv run --with mypy --group typing mypy meta_package_manager/managers/<name>.py
+$ uvx --exclude-newer '1 week' repomatic run ty
 ```
 
 That selection covers everything a manager touches and runs in about twenty seconds. `docs/logos_update.py` is run by hand and only when a `logo` is declared: it re-downloads every mark, and the manifest records which managers each is credited to, so a new manager reusing an existing mark fails `test_manager_logos_resolve` until it is re-run.

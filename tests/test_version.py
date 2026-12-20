@@ -197,7 +197,7 @@ def test_token_len(value, expected):
     ),
 )
 def test_token_int(value, expected):
-    assert int(Token(value)) == expected  # type: ignore[call-overload]
+    assert int(Token(value)) == expected  # ty: ignore[invalid-argument-type]
 
 
 @pytest.mark.parametrize("value", ("abc", "ABC", "123abc"))
@@ -271,12 +271,12 @@ def test_tokenized_string_hash():
 
 
 def test_tokenized_string_noop_instantiation():
-    assert TokenizedString(None) is None  # type: ignore[arg-type]
+    assert TokenizedString(None) is None  # ty: ignore[invalid-argument-type]
 
 
 def test_tokenized_string_idempotent_instantiation():
     tok1 = TokenizedString("1.2.3")
-    tok2 = TokenizedString(tok1)  # type: ignore[arg-type]
+    tok2 = TokenizedString(tok1)  # ty: ignore[invalid-argument-type]
     assert tok1 is tok2
     assert hash(tok1) == hash(tok2)
     assert tok1 == tok2
@@ -927,7 +927,7 @@ def styled_split(styled: str) -> tuple[str, str]:
     did, which is how this file spent its first year asserting nothing about
     where `diff_versions()` actually cut.
     """
-    runs = re.findall(r"\x1b\[[0-9;]*m(.*?)\x1b\[0m", styled, re.DOTALL)
+    runs: list[str] = re.findall(r"\x1b\[[0-9;]*m(.*?)\x1b\[0m", styled, re.DOTALL)
     # A common prefix is emitted as its own run ahead of the suffix. With none,
     # the whole string is the suffix.
     return (runs[0], runs[1]) if len(runs) > 1 else ("", runs[0] if runs else "")

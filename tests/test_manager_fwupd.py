@@ -31,6 +31,12 @@ import pytest
 
 from meta_package_manager.managers.fwupd import FWUPD
 
+TYPE_CHECKING = False
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+    from meta_package_manager.package import Package
+
 DBX_ID = "362301da643102b9f38477387e2193e57abaa590"
 """The `UEFI dbx` device of both captured samples."""
 
@@ -85,7 +91,9 @@ def payload(*devices) -> str:
     return json.dumps({"Devices": devices})
 
 
-def reported(packages) -> tuple[tuple[str, str | None, str | None, str | None], ...]:
+def reported(
+    packages: Iterable[Package],
+) -> tuple[tuple[str, str | None, str | None, str | None], ...]:
     """Reduce packages to the four fields these two parsers populate."""
     return tuple(
         (

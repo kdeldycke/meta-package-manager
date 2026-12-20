@@ -64,7 +64,7 @@ class _StubManager:
 
     def installed_or_empty(self) -> tuple[Package, ...]:
         """Mirror of {meth}`PackageManager.installed_or_empty`: a stub never fails."""
-        return tuple(self.installed)
+        return tuple(self.installed_packages)
 
     def brewfile_entry(self, package: Package):
         """Default-shape hook matching {meth}`PackageManager.brewfile_entry`."""

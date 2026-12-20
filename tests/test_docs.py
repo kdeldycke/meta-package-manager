@@ -75,8 +75,8 @@ def _load_docs_update():
         "docs_update",
         Path(__file__).parent.parent / "docs" / "docs_update.py",
     )
-    module = importlib.util.module_from_spec(spec)  # type: ignore[arg-type]
-    spec.loader.exec_module(module)  # type: ignore[union-attr]
+    module = importlib.util.module_from_spec(spec)  # ty: ignore[invalid-argument-type]
+    spec.loader.exec_module(module)  # ty: ignore[missing-union-attribute]
     return module
 
 
@@ -352,7 +352,7 @@ def test_new_package_manager_issue_template():
     for p_obj in MAIN_PLATFORMS:
         label = f"{p_obj.icon} {p_obj.name}"
         if isinstance(p_obj, Group) and len(p_obj) > 1:
-            members = p_obj.members.values()  # type: ignore[attr-defined]
+            members = p_obj.members.values()  # ty: ignore[missing-attribute]
             label += f" ({', '.join(p.name for p in members)})"
         reference_labels.append({"label": label})
 
@@ -2260,7 +2260,7 @@ def _row_manager_id(row: str) -> str:
     """
     match = re.search(r"\[`([a-z0-9.-]+)`\]", row)
     assert match, f"no manager ID in row: {row}"
-    return match.group(1)
+    return str(match.group(1))
 
 
 def test_managers_index_table_renders():

@@ -64,7 +64,7 @@ class FakeManager(PackageManager):
     requirement = ">=0"
 
     @cached_property
-    def cli_path(self) -> Path:
+    def cli_path(self) -> Path:  # ty: ignore[incompatible-mutable-override]
         return Path(sys.executable)
 
     @cached_property

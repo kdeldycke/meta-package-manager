@@ -206,7 +206,7 @@ def relative_luminance(hex_color: str) -> float:
 
     See the [WCAG definition](https://www.w3.org/WAI/GL/wiki/Relative_luminance).
     """
-    channels = []
+    channels: list[float] = []
     for offset in (0, 2, 4):
         channel = int(hex_color[offset : offset + 2], 16) / 255
         if channel <= 0.04045:

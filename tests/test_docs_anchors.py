@@ -131,7 +131,7 @@ def github_anchors(path: Path) -> set[str]:
     A repeated slug gets the suffix GitHub gives it: `-1` for the second
     heading, `-2` for the third.
     """
-    anchors = set()
+    anchors: set[str] = set()
     seen: dict[str, int] = {}
     for _number, line in uncoded_lines(path):
         anchors.update(HTML_ANCHOR.findall(INLINE_CODE.sub("", line)))
@@ -146,7 +146,7 @@ def github_anchors(path: Path) -> set[str]:
 
 def site_anchors(path: Path) -> set[str]:
     """Collect the anchors the site gives to the headings and labels of a page."""
-    anchors = set()
+    anchors: set[str] = set()
     for _number, line in uncoded_lines(path):
         heading = ATX_HEADING.match(line)
         if heading:

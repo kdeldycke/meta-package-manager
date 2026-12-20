@@ -1129,17 +1129,18 @@ class Yay(Pacman):
         Returns an empty mapping when no cooldown is set or the installed yay predates
         the Lua hooks (see {attr}`supports_cooldown`).
         """
+        # ty types an empty `{}` returned as a `Mapping` as `dict[str, Unknown]`.
         if self.cooldown is None:
-            return {}
+            return {}  # ty: ignore[unsound-return]
         # Resolving `supports_cooldown` reads `version`, which runs `yay --version`
         # through `run()`, re-entering this method. Break that loop: a version probe
         # needs no cooldown env, and the outer call finishes once `version` is cached.
         if self._resolving_cooldown_env:
-            return {}
+            return {}  # ty: ignore[unsound-return]
         self._resolving_cooldown_env = True
         try:
             if not self.supports_cooldown:
-                return {}
+                return {}  # ty: ignore[unsound-return]
             cutoff = datetime.now(tz=UTC) - self.cooldown
             # Clamp to the Unix epoch: a cooldown reaching before 1970 yields a
             # negative timestamp, and yay's Lua (gopher-lua) parses that back to nil,

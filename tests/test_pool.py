@@ -518,7 +518,7 @@ def test_warm_availability_skips_without_context():
     """No active CLI context: leave probing to the lazy, sequential filter loop."""
     accessed: list = []
     managers = [_RecordingManager(accessed), _RecordingManager(accessed)]
-    warm_availability(managers)  # type: ignore[arg-type]
+    warm_availability(managers)  # ty: ignore[invalid-argument-type]
     assert accessed == []
 
 
@@ -534,7 +534,7 @@ def test_warm_availability_skips_when_not_concurrent(jobs, verbosity, count):
     accessed: list = []
     managers = [_RecordingManager(accessed) for _ in range(count)]
     with _jobs_context(jobs, verbosity):
-        warm_availability(managers)  # type: ignore[arg-type]
+        warm_availability(managers)  # ty: ignore[invalid-argument-type]
     assert accessed == []
 
 
@@ -543,7 +543,7 @@ def test_warm_availability_probes_concurrently():
     threads: list = []
     managers = [_RecordingManager(threads) for _ in range(4)]
     with _jobs_context(jobs=4):
-        warm_availability(managers)  # type: ignore[arg-type]
+        warm_availability(managers)  # ty: ignore[invalid-argument-type]
     assert len(threads) == 4
     assert all(thread is not threading.main_thread() for thread in threads)
 
@@ -554,7 +554,7 @@ def test_merge_into_probe_lanes_groups_by_signature():
     twins = [_RecordingManager(accessed, probe="shared-cli") for _ in range(3)]
     loners = [_RecordingManager(accessed) for _ in range(2)]
 
-    lanes = merge_into_probe_lanes([*twins, *loners])  # type: ignore[list-item]
+    lanes = merge_into_probe_lanes([*twins, *loners])  # ty: ignore[invalid-argument-type]
 
     assert [len(lane) for lane in lanes] == [3, 1, 1]
     assert lanes[0] == tuple(twins)
@@ -581,7 +581,7 @@ def test_warm_availability_shares_one_cache_within_a_lane():
     twins[1].run_cache = sentinel
 
     with _jobs_context(jobs=4):
-        warm_availability([*twins, loner])  # type: ignore[list-item]
+        warm_availability([*twins, loner])  # ty: ignore[invalid-argument-type]
 
     assert twins[0].cache_seen is twins[1].cache_seen is not None
     # A lane of one gets no cache at all: there is no peer to share with.

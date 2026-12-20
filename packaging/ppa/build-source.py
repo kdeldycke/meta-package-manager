@@ -59,7 +59,10 @@ def run(*args: str, **kwargs) -> subprocess.CompletedProcess[str]:
     """Run a command, echoing it the way the workflows disclose theirs."""
     print(f"$ {' '.join(map(str, args))}", file=sys.stderr)
     try:
-        return subprocess.run(args, check=True, text=True, encoding="UTF-8", **kwargs)
+        result: subprocess.CompletedProcess[str] = subprocess.run(
+            args, check=True, text=True, encoding="UTF-8", **kwargs
+        )
+        return result
     except subprocess.CalledProcessError as error:
         # The child already printed its own diagnosis to stderr, and uv's is
         # good: it names the package a cooldown filtered and the cutoff it hit.
@@ -137,7 +140,7 @@ def python_floor(project: Path) -> str:
     if not match:
         msg = "No `requires-python` floor found in the tag's pyproject.toml."
         raise SystemExit(msg)
-    return match.group(1)
+    return str(match.group(1))
 
 
 def build_vendor_tree(version: str, project: Path, target: Path) -> None:

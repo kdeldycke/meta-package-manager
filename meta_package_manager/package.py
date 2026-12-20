@@ -533,8 +533,8 @@ class Package:
 
     def __post_init__(self) -> None:
         # Make sure version strings are parsed into proper objects.
-        self.installed_version = parse_version(self.installed_version)  # type: ignore[arg-type]
-        self.latest_version = parse_version(self.latest_version)  # type: ignore[arg-type]
+        self.installed_version = parse_version(self.installed_version)  # ty: ignore[invalid-argument-type]
+        self.latest_version = parse_version(self.latest_version)  # ty: ignore[invalid-argument-type]
 
     @staticmethod
     @lru_cache(maxsize=64)
@@ -548,7 +548,7 @@ class Package:
         `search`/`installed`/`outdated` query matching. Cached, since a run
         asks it the same question once per package of every manager.
         """
-        return frozenset(p for p in re.split(r"\W+", query) if p)
+        return frozenset(str(p) for p in re.split(r"\W+", query) if p)
 
     def matches(
         self,

@@ -183,7 +183,8 @@ def build_rows() -> tuple[tuple[str, str], ...]:
     overflows the terminal. Joined up, this metadata is wide enough to cost a binary
     its version screen on an 80-column terminal; stacked, it costs no width at all.
     """
-    if not __build_time__:
+    # Prebake rewrites the empty literal in a release build.
+    if not __build_time__:  # ty: ignore[redundant-condition]
         return ()
     target = __build_target__ or " ".join(
         part for part in (__build_os__, __build_target_arch__) if part

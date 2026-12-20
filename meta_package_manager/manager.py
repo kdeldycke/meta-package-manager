@@ -339,10 +339,14 @@ class MetaPackageManager(type):
                 setattr(cls, link, None)
 
         if "virtual" not in dct:
-            cls.virtual = name == "PackageManager" or not cls.cli_names
+            cls.virtual = name == "PackageManager" or not cls.cli_names  # ty: ignore[redundant-condition]
 
         if "platforms" in dct:
-            cls.platforms = frozenset(extract_members(dct["platforms"]))
+            # `extract_members` yields any trait: the assert below holds them to
+            # platforms.
+            cls.platforms = cast(
+                "frozenset[Platform]", frozenset(extract_members(dct["platforms"]))
+            )
             assert all(isinstance(p, Platform) for p in cls.platforms), (
                 f"Manager {cls} has invalid entries in its platforms list."
             )
@@ -647,7 +651,7 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         match = self._NAME_VERSION_REGEXP.match(token)
         if not match:
             return None
-        return match.group("package_id"), match.group("version")
+        return str(match.group("package_id")), str(match.group("version"))
 
     def parse_json(self, output: str) -> Any | None:
         """Parse a query's JSON `output`, tolerating empty and malformed captures.

@@ -857,9 +857,9 @@ def _collect_class_members(klass: type, name: str) -> tuple[list[str], list[str]
     methods: list[str] = []
     for node in class_node.body:
         if isinstance(node, ast.AnnAssign):
-            attributes.append(node.target.id)  # type: ignore[union-attr]
+            attributes.append(node.target.id)  # ty: ignore[missing-union-attribute]
         if isinstance(node, ast.Assign):
-            attributes.extend(t.id for t in node.targets)  # type: ignore[attr-defined]
+            attributes.extend(t.id for t in node.targets)  # ty: ignore[missing-attribute]
         if isinstance(node, ast.FunctionDef):
             methods.append(node.name)
     return attributes, methods
@@ -1007,9 +1007,9 @@ def test_content_order(manager_class):
     assert isinstance(class_node, ast.ClassDef)
     for node in class_node.body:
         if isinstance(node, ast.AnnAssign):
-            collected_props.append(node.target.id)  # type: ignore[union-attr]
+            collected_props.append(node.target.id)  # ty: ignore[missing-union-attribute]
         if isinstance(node, ast.Assign):
-            collected_props.extend([t.id for t in node.targets])  # type: ignore[attr-defined]
+            collected_props.extend([t.id for t in node.targets])  # ty: ignore[missing-attribute]
         if isinstance(node, ast.FunctionDef):
             collected_props.append(node.name)
 
@@ -1429,8 +1429,8 @@ def declared_keywords(manager) -> tuple[str, ...]:
     ownership is only what a class declares for itself.
     """
     # Annotated local, as in `_load_benchmark_toml`: a class `__dict__` is typed
-    # as `Any`, and this laundering keeps the function clean of `no-any-return`
-    # without an ignore that a different mypy then calls unused.
+    # as `Any`, and this laundering keeps the function clean of `unsound-return`
+    # without an ignore.
     keywords: tuple[str, ...] = type(manager).__dict__.get("keywords", ())
     return keywords
 

@@ -1000,7 +1000,7 @@ def test_factory_operation_sudo(monkeypatch):
         lambda *args, **kwargs: captured.update(kwargs) or "",
     )
     # Each phase clears the dict so its assert reads the state its own call
-    # captured, and reads through a local: mypy narrows the `captured["sudo"]`
+    # captured, and reads through a local: a type checker narrows the `captured["sudo"]`
     # subscript on each assert and cannot see the monkeypatched methods mutate
     # the dict, so re-asserting the same subscript with alternating values
     # would mark the later phases unreachable.
@@ -1110,8 +1110,8 @@ def test_factory_search_refinements(monkeypatch, extended, exact, expected_args)
     list(manager.search("vim", extended=extended, exact=exact))
     assert captured["args"] == expected_args
     search_func = type(manager).search
-    assert search_func.exact_support is True  # type: ignore[attr-defined]
-    assert search_func.extended_support is True  # type: ignore[attr-defined]
+    assert search_func.exact_support is True  # ty: ignore[missing-attribute]
+    assert search_func.extended_support is True  # ty: ignore[missing-attribute]
 
 
 def test_factory_search_without_refinements_relies_on_refiltering():
@@ -1126,8 +1126,8 @@ def test_factory_search_without_refinements_relies_on_refiltering():
         ),
     )()
     search_func = type(manager).search
-    assert search_func.exact_support is False  # type: ignore[attr-defined]
-    assert search_func.extended_support is False  # type: ignore[attr-defined]
+    assert search_func.exact_support is False  # ty: ignore[missing-attribute]
+    assert search_func.extended_support is False  # ty: ignore[missing-attribute]
 
 
 def test_factory_json_array_field(stub_run_cli):

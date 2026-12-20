@@ -865,7 +865,7 @@ def _format_requirement(requirement: str) -> str:
     the exact upstream release it was verified against.
     """
 
-    def trim(match: re.Match) -> str:
+    def trim(match: re.Match[str]) -> str:
         components = match.group(0).split(".")
         while len(components) > 1 and components[-1] == "0":
             components.pop()
@@ -914,8 +914,8 @@ def _load_benchmark_toml() -> dict:
     content = toml_path.read_text(encoding="UTF-8")
     # Bound to an annotated local rather than returned straight: whether
     # `tomllib.loads` is typed as `Any` or as a `dict` varies with the typeshed
-    # in use, and this laundering keeps the function clean of `no-any-return`
-    # without an ignore that a different mypy then calls unused.
+    # in use, and this laundering keeps the function clean of `unsound-return`
+    # without an ignore.
     document: dict = tomllib.loads(content)
     return document
 
@@ -1882,7 +1882,7 @@ def _native_invocation(manager, member: str) -> tuple[list[str], str | None] | N
     """
     forced = set(manager.pre_args) | set(manager.post_args)
 
-    tokens = None
+    tokens: list[str] | None = None
     source = getattr(manager, "definition_source", None)
     if source:
         operations = _toml_definition(source)["mpm"][OVERRIDES_SECTION][manager.id].get(
@@ -2060,7 +2060,7 @@ def _platform_coverage(p_obj, platforms: frozenset) -> tuple[str, str | None] | 
         )
         names = ", ".join(sorted((p.name for p in side), key=str.casefold))
         annotation = template.format(names)
-    return p_obj.icon, annotation
+    return str(p_obj.icon), annotation
 
 
 def manager_platforms(manager_id: str) -> str:

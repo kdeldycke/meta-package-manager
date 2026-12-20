@@ -150,7 +150,7 @@ def _manager_class(
     manager: PackageManager | type[PackageManager],
 ) -> type[PackageManager]:
     """The class a capability question is asked of, from an instance or a class."""
-    return manager if isinstance(manager, type) else type(manager)
+    return manager if isinstance(manager, type) else type(manager)  # ty: ignore[invalid-explicit-return]
 
 
 def implements(manager: PackageManager | type[PackageManager], op: Operations) -> bool:
@@ -359,10 +359,10 @@ def search_capabilities(extended_support: bool = True, exact_support: bool = Tru
             if refilter:
                 logging.debug("Refiltering of raw results has been activated.")
 
-            return function(self, query, extended, exact)  # type: ignore
+            return function(self, query, extended, exact)  # ty: ignore[unsound-return]
 
-        wrapper.extended_support = extended_support  # type: ignore[attr-defined]
-        wrapper.exact_support = exact_support  # type: ignore[attr-defined]
+        wrapper.extended_support = extended_support  # ty: ignore[missing-attribute]
+        wrapper.exact_support = exact_support  # ty: ignore[missing-attribute]
         return wrapper
 
     return decorator
@@ -378,7 +378,7 @@ def version_not_implemented(func: Callable[P, T]) -> Callable[P, T]:
     def print_warning(*args: P.args, **kwargs: P.kwargs) -> T:
         if kwargs.get("version"):
             logging.warning(
-                f"{func.__qualname__} does not implement version parameter. "
+                f"{func.__qualname__} does not implement version parameter. "  # ty: ignore[missing-attribute]
                 "Let the package manager choose the version.",
             )
         return func(*args, **kwargs)
@@ -415,11 +415,11 @@ class DelegatedMethod:
             logging.debug(
                 f"Delegating {obj.id}.{self.attr_name} to {cli_name} at {cli_path}.",
             )
-            obj._delegate_cli_path = cli_path  # type: ignore[attr-defined]
+            obj._delegate_cli_path = cli_path  # ty: ignore[missing-attribute]
             try:
                 return method(obj, *args, **kwargs)
             finally:
-                del obj._delegate_cli_path  # type: ignore[attr-defined]
+                del obj._delegate_cli_path  # ty: ignore[missing-attribute]
 
         return wrapper
 

@@ -275,7 +275,7 @@ class Token:
                 msg = "Negative integers not allowed."
                 raise TypeError(msg)
         else:
-            msg = "Only string and integer allowed."  # type: ignore[unreachable]
+            msg = "Only string and integer allowed."
             raise TypeError(msg)
 
         # Parse user-value and stores its string and integer representations.
@@ -402,7 +402,7 @@ class TokenizedString:
         elif isinstance(value, str):
             self.string = value.strip()
         else:
-            msg = f"{type(value)} not supported"  # type: ignore[unreachable]
+            msg = f"{type(value)} not supported"
             raise TypeError(msg)
         self.tokens, self.separators, self.original_segments = self.tokenize(
             self.string,
@@ -496,7 +496,7 @@ class TokenizedString:
              pre   m   sep   m   sep   m   sep    m     sep   m   suf
         """
         normalized_str = string.lower()
-        parts = ALNUM_EXTRACTOR.split(normalized_str)
+        parts: list[str] = ALNUM_EXTRACTOR.split(normalized_str)
 
         # Normalize well-known pre-release aliases to their canonical short
         # form so that `1.0alpha1` and `1.0a1` compare equal, and the
@@ -517,7 +517,7 @@ class TokenizedString:
         if normalized_str == string:
             orig_segments = tuple(parts[i] for i in range(1, len(parts), 2))
         else:
-            orig_parts = ALNUM_EXTRACTOR_CI.split(string)
+            orig_parts: list[str] = ALNUM_EXTRACTOR_CI.split(string)
             orig_segments = tuple(orig_parts[i] for i in range(1, len(orig_parts), 2))
             # Lowercasing changed the split structure: fall back to normalized.
             if len(orig_segments) != len(tokens):

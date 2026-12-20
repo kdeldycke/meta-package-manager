@@ -1219,7 +1219,8 @@ class CLIExecutor:
             or self.cooldown_env_var is None
             or self.cooldown_policy is CooldownPolicy.off
         ):
-            return {}
+            # ty types an empty `{}` returned as a `Mapping` as `dict[str, Unknown]`.
+            return {}  # ty: ignore[unsound-return]
         return {self.cooldown_env_var: self.cooldown_env_value()}
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
@@ -1471,8 +1472,8 @@ class CLIExecutor:
         to test.
         """
         # `supported` is declared on the `PackageManager` subclass, not on
-        # this mixin: mypy does not see it, but every concrete instance does.
-        if not self.supported:  # type: ignore[attr-defined]
+        # this mixin: ty does not see it, but every concrete instance does.
+        if not self.supported:  # ty: ignore[missing-attribute]
             return None
         if not self.executable:
             return None
@@ -1562,7 +1563,7 @@ class CLIExecutor:
         instead.
         """
         return operation_subject(
-            self.id,  # type: ignore[attr-defined]
+            self.id,  # ty: ignore[missing-attribute]
             self._active_operation,
         )
 
@@ -1859,7 +1860,7 @@ class CLIExecutor:
             # what is tested here. See _MUTATING_OPERATIONS and PLAN_RECORDER.
             # `id` is declared on the `PackageManager` subclass, not this mixin.
             plan_command = format_plan_command(clean_args, extra_env)
-            PLAN_RECORDER.record(self.id, plan_command)  # type: ignore[attr-defined]
+            PLAN_RECORDER.record(self.id, plan_command)  # ty: ignore[missing-attribute]
         elif self.dry_run and not self.plan:
             logging.warning(f"Dry-run: {cli_msg}", extra={"label": self.subject})
         else:
@@ -1877,7 +1878,7 @@ class CLIExecutor:
             # it reaches neither a plan nor the cache key above.
             # `id` is declared on the `PackageManager` subclass, not this mixin.
             spawn_args = (
-                escalator.name_unit(clean_args, self.id)  # type: ignore[attr-defined]
+                escalator.name_unit(clean_args, self.id)  # ty: ignore[missing-attribute]
                 if escalator is not None
                 else clean_args
             )
@@ -2134,7 +2135,7 @@ class CLIExecutor:
         """
         error = exception.error
         # `id` is declared on the `PackageManager` subclass, not this mixin.
-        manager_id = self.id  # type: ignore[attr-defined]
+        manager_id = self.id  # ty: ignore[missing-attribute]
         # A non-interactive escalation that could not authenticate is a
         # missing-credential problem, not a real command failure. Point the user
         # at the fix the escalator needs, under the manager's label (this also
@@ -2317,7 +2318,7 @@ class CLIExecutor:
             params.extend(escalator.escalate_args)
             params.extend(escalator.supported_options())
         elif override_pre_cmds:
-            params.extend(override_pre_cmds)  # type: ignore[arg-type]
+            params.extend(override_pre_cmds)  # ty: ignore[invalid-argument-type]
         elif auto_pre_cmds:
             params.extend(self.pre_cmds)
 
@@ -2327,7 +2328,7 @@ class CLIExecutor:
             params.append(self.cli_path)
 
         if override_pre_args:
-            params.extend(override_pre_args)  # type: ignore[arg-type]
+            params.extend(override_pre_args)  # ty: ignore[invalid-argument-type]
         elif auto_pre_args:
             params.extend(self.pre_args)
 
@@ -2337,11 +2338,11 @@ class CLIExecutor:
         params.extend(self.active_extra_args(auto_extra_args))
 
         if override_post_args:
-            params.extend(override_post_args)  # type: ignore[arg-type]
+            params.extend(override_post_args)  # ty: ignore[invalid-argument-type]
         elif auto_post_args:
             params.extend(self.post_args)
 
-        return args_cleanup(params)  # type: ignore[arg-type]
+        return args_cleanup(params)  # ty: ignore[invalid-argument-type]
 
     def run_cli(
         self,

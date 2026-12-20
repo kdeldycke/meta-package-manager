@@ -601,7 +601,7 @@ class YUM(DNF):
         ```
         """
         on_dnf5 = self.version is not None and self.version in VersionRange(
-            DNF5.requirement
+            DNF5.requirement  # ty: ignore[invalid-argument-type]
         )
         verb = "user" if on_dnf5 else "install"
         return self.run_cli("mark", verb, package_id, sudo=True)

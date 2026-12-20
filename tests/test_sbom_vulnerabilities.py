@@ -514,7 +514,7 @@ def test_vulnerability_dataclass_is_frozen():
     """Vulnerability instances are immutable, safe to share across purls."""
     vuln = Vulnerability(id="GHSA-x")
     with pytest.raises((AttributeError, TypeError)):
-        vuln.id = "changed"  # type: ignore[misc]
+        vuln.id = "changed"  # ty: ignore[invalid-assignment]
 
 
 def test_batch_chunks_beyond_limit(client, monkeypatch):

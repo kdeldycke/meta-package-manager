@@ -502,7 +502,7 @@ class Homebrew(PackageManager):
             return ()
 
         source_id = f"SPDXRef-Archive-{formula_name}-src"
-        purls = []
+        purls: list[str] = []
         for spdx_package in document.get("packages") or ():
             if spdx_package.get("SPDXID") != source_id:
                 continue
@@ -1143,7 +1143,7 @@ class Cask(Homebrew):
 
     brewfile_entry_type = "cask"
 
-    platforms = MACOS  # type: ignore[assignment]
+    platforms = MACOS
     """Casks are only available on macOS, not Linux or WSL."""
 
     internal_sudo = True

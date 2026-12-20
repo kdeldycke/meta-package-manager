@@ -292,7 +292,7 @@ class Specifier:
 
     @cached_property
     def parsed_version(self) -> TokenizedString:
-        return parse_version(self.version)  # type:ignore[arg-type]
+        return parse_version(self.version)  # ty: ignore[invalid-argument-type]
 
     def __str__(self) -> str:
         """Human readable string of the spec.

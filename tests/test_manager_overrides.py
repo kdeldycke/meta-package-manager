@@ -123,7 +123,7 @@ def test_empty_section_is_noop(reset_overrides, section):
 
 def test_non_dict_top_level_raises():
     with pytest.raises(ValidationError, match=r"expected a table"):
-        apply_manager_overrides(pool, "not a table")  # type: ignore[arg-type]
+        apply_manager_overrides(pool, "not a table")  # ty: ignore[invalid-argument-type]
 
 
 def test_unknown_manager_raises():
@@ -135,7 +135,7 @@ def test_non_dict_manager_section_raises():
     with pytest.raises(ValidationError, match=r"expected a table"):
         apply_manager_overrides(
             pool,
-            {OVERRIDE_TARGET: "not a table"},  # type: ignore[dict-item]
+            {OVERRIDE_TARGET: "not a table"},  # ty: ignore[invalid-argument-type]
         )
 
 

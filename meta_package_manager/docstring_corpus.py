@@ -101,7 +101,9 @@ def dissect(block: str) -> tuple[list[str], str]:
     A command may also continue onto unprefixed lines via a trailing backslash, so
     those are absorbed too. Every remaining line is output.
     """
-    tokens, output, in_command = [], [], False
+    tokens: list[str] = []
+    output: list[str] = []
+    in_command = False
     for line in block.splitlines():
         stripped = line.lstrip()
         if stripped.startswith(("$ ", "> ")) or in_command:

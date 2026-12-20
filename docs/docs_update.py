@@ -321,7 +321,7 @@ def generate_metrics_subjects(forges: dict[str, str]) -> dict[str, str]:
     :param forges: The `[tool.repomatic.metrics] forges` table.
     """
     sampled = {*SAMPLED_FORGES, *forges}
-    subjects = {}
+    subjects: dict[str, str] = {}
     for manager_id, manager in pool.items():
         url = METRICS_MIRRORS.get(manager_id, manager.repository_url)
         if url and urlparse(url).netloc in sampled:

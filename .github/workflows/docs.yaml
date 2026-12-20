@@ -6,7 +6,6 @@ name: 📚 Docs
     branches:
       - main
     paths:
-      - .claude/skills/add-manager/SKILL.md
       - ".github/*.md"
       - .github/workflows/docs.yaml
       - AGENTS.md
@@ -19,6 +18,7 @@ name: 📚 Docs
       - readme.md
       - uv.lock
       - "**/*.py"
+      - .claude/skills/add-manager/SKILL.md
   schedule:
     - cron: "43 6 15 * *"
 

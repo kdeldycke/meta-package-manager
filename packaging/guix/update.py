@@ -157,7 +157,7 @@ def get_current_version(scm_path: Path) -> str:
     if not match:
         msg = f"Cannot find version string in {scm_path}"
         raise RuntimeError(msg)
-    return match.group(1)
+    return str(match.group(1))
 
 
 def update_scm(scm_path: Path, version: str, base32_hash: str) -> None:

@@ -154,9 +154,7 @@ def _fixtures():
     is exercised whole.
     """
     for manager in pool.values():
-        # The pool yields untyped instances, and mypy cannot match type[Any]
-        # against the cache wrapper's Hashable parameter.
-        blocks_by_member = class_blocks(type(manager))  # type: ignore[arg-type]
+        blocks_by_member = class_blocks(type(manager))
         for member in ("installed", "orphans", "version_regexes"):
             for index, block in enumerate(blocks_by_member.get(member, ())):
                 output = split_session(block)
@@ -353,8 +351,8 @@ def test_display_blocks_align_with_raw():
     two sides.
     """
     for manager in pool.values():
-        raw = class_blocks(type(manager))  # type: ignore[arg-type]
-        display = class_display_blocks(type(manager))  # type: ignore[arg-type]
+        raw = class_blocks(type(manager))
+        display = class_display_blocks(type(manager))
         assert raw.keys() == display.keys(), manager.id
         for member, blocks in raw.items():
             assert len(blocks) == len(display[member]), f"{manager.id}:{member}"
@@ -370,7 +368,7 @@ def test_fixtures_carry_no_truncation_marker():
     contains it, like apt's `Listing...` header or a `guix` store path.
     """
     for manager in pool.values():
-        blocks_by_member = class_blocks(type(manager))  # type: ignore[arg-type]
+        blocks_by_member = class_blocks(type(manager))
         for member in (
             "installed",
             "outdated",
@@ -399,7 +397,7 @@ def test_query_fixtures_run_verbatim():
     internally) stays one token and is not a shell pipe at mpm's level.
     """
     for manager in pool.values():
-        blocks_by_member = class_blocks(type(manager))  # type: ignore[arg-type]
+        blocks_by_member = class_blocks(type(manager))
         for member in ("installed", "outdated", "orphans", "version_regexes"):
             for index, block in enumerate(blocks_by_member.get(member, ())):
                 for raw_tokens in block_commands(block):

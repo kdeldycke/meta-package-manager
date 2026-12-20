@@ -103,7 +103,7 @@ def _split_dep_spec(spec: str) -> tuple[str, str, str]:
     match = _DEP_SPEC_SPLIT_REGEX.match(spec.strip())
     if not match:
         return "", "", ""
-    return match["name"], match["extras"] or "", match["rest"].strip()
+    return str(match["name"]), str(match["extras"] or ""), str(match["rest"]).strip()
 
 
 _EXTRA_MARKER_REGEX = re.compile(r"\bextra\s*==")

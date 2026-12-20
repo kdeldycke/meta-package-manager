@@ -127,8 +127,8 @@ def pytest_configure(config):
 
 def solve_destructive_options(config: Config) -> tuple[bool, bool]:
     """Solve the destructive options to determine which tests to run."""
-    run_destructive = config.getoption("--run-destructive")
-    run_non_destructive = config.getoption("--run-non-destructive")
+    run_destructive: bool = config.getoption("--run-destructive")
+    run_non_destructive: bool = config.getoption("--run-non-destructive")
 
     # Skip options take precedence over run options.
     if config.getoption("--skip-destructive"):

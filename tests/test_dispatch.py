@@ -157,9 +157,9 @@ def test_runs_sequentially_in_main_thread(jobs, verbosity, manager_count):
     collect_from_managers(
         "Testing",
         "Tested",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         _record_thread(threads, threading.Lock()),
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     assert threads, "work was never called"
     assert all(thread is threading.main_thread() for thread in threads)
@@ -172,9 +172,9 @@ def test_runs_concurrently_off_the_main_thread():
     collect_from_managers(
         "Testing",
         "Tested",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         _record_thread(threads, threading.Lock()),
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     assert len(threads) == 4
     assert all(thread is not threading.main_thread() for thread in threads)
@@ -194,9 +194,9 @@ def test_preserves_input_order_despite_completion_order():
     results = collect_from_managers(
         "Testing",
         "Tested",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     assert [manager_id for manager_id, _ in results] == [f"m{i}" for i in range(8)]
 
@@ -216,9 +216,9 @@ def test_per_manager_spinners_follow_the_job_count(jobs, count, progress):
     collect_from_managers(
         "Testing",
         "Tested",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         lambda manager: (manager.id, {}),
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     assert all(manager.progress is progress for manager in managers)
 
@@ -231,7 +231,7 @@ def test_empty_manager_list_returns_empty():
             "Tested",
             [],
             lambda manager: (manager.id, {}),
-            ctx=ctx,  # type: ignore[arg-type]
+            ctx=ctx,  # ty: ignore[invalid-argument-type]
         )
         == []
     )
@@ -267,9 +267,9 @@ def test_no_finisher_line_off_terminal(capsys):
     collect_from_managers(
         "Searching",
         "Searched",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         lambda manager: (manager.id, {}),
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     assert "Searched" not in capsys.readouterr().err
 
@@ -291,9 +291,9 @@ def test_finisher_line_when_progress_bar_shown(monkeypatch):
     collect_from_managers(
         "Searching",
         "Searched",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         slow_work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     output = _squeeze(tty.getvalue())
     # The bar draws its label and seeded running count before any manager lands...
@@ -326,9 +326,9 @@ def test_failure_trail_marks_errored_managers(monkeypatch):
     collect_from_managers(
         "Searching",
         "Searched",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     output = tty.getvalue()
     assert KO_GLYPH in output  # The failure glyph, for m2.
@@ -375,9 +375,9 @@ def test_trail_detail_composes_on_the_subject(monkeypatch):
     collect_from_managers(
         "Cleaning up",
         "Cleaned",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     output = strip_ansi(tty.getvalue())
     # Every line closes on its duration, the detail sitting before it when present.
@@ -411,9 +411,9 @@ def test_trail_includes_managers_that_finish_before_the_indicator_shows(monkeypa
     collect_from_managers(
         "Checking",
         "Checked",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     output = tty.getvalue()
     # Every manager — fast and slow alike — appears, not just the slow three.
@@ -449,7 +449,7 @@ def test_per_package_runs_sequentially_in_main_thread(jobs, verbosity, manager_c
         return task
 
     tasks = [(StubManager(f"m{i}"), make_task(f"m{i}")) for i in range(manager_count)]
-    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert threads, "no task was called"
     assert all(thread is threading.main_thread() for thread in threads)
 
@@ -468,7 +468,7 @@ def test_per_package_runs_concurrently_off_the_main_thread():
         return task
 
     tasks = [(StubManager(f"m{i}"), make_task(f"m{i}")) for i in range(4)]
-    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert len(threads) == 4
     assert all(thread is not threading.main_thread() for thread in threads)
 
@@ -497,7 +497,7 @@ def test_per_package_tasks_of_one_manager_share_a_thread():
 
     managers = [StubManager(f"m{i}") for i in range(4)]
     tasks = [(manager, make_task(manager.id)) for manager in managers for _ in range(3)]
-    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Doing", "Done", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert set(threads_by_manager) == {f"m{i}" for i in range(4)}
     for manager_id, threads in threads_by_manager.items():
         assert len(threads) == 3, manager_id
@@ -507,7 +507,7 @@ def test_per_package_tasks_of_one_manager_share_a_thread():
 def test_per_package_empty_is_a_noop():
     ctx = FakeContext(jobs=4)
     # No tasks: returns without dispatching anything (and raises nothing).
-    collect_per_package("Doing", "Done", [], ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Doing", "Done", [], ctx=ctx)  # ty: ignore[invalid-argument-type]
 
 
 def test_per_package_finisher_when_progress_bar_shown(monkeypatch):
@@ -527,7 +527,7 @@ def test_per_package_finisher_when_progress_bar_shown(monkeypatch):
 
     managers = [StubManager(f"m{i}", progress=True) for i in range(3)]
     tasks = [(m, make_task(m.id, k)) for m in managers for k in range(2)]
-    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     output = _squeeze(tty.getvalue())
     assert "Removing [" in output
     assert "0/6 packages" in output  # 3 managers × 2 packages.
@@ -553,7 +553,7 @@ def test_per_package_failure_trail_marks_failed_tasks(monkeypatch):
     managers = [StubManager(f"m{i}", progress=True) for i in range(3)]
     # m1's single task fails; the other two succeed.
     tasks = [(m, make_task(m.id, m.id != "m1")) for m in managers]
-    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     output = tty.getvalue()
     assert KO_GLYPH in output  # m1.
     assert OK_GLYPH in output  # m0 and m2.
@@ -570,7 +570,7 @@ def test_per_package_finisher_survives_off_terminal(capsys):
     ctx = FakeContext(jobs=4)
     managers = [StubManager(f"m{i}", progress=True) for i in range(4)]
     tasks = [(m, lambda mid=m.id: (True, f"{mid} ok")) for m in managers]
-    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert "Removed" in capsys.readouterr().err
 
 
@@ -616,10 +616,10 @@ def test_lock_family_members_share_one_lane_when_mutating():
     collect_from_managers(
         "Syncing",
         "Synced",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
         report_state=True,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     # Each manager still ran exactly once.
     assert {mid: len(threads) for mid, threads in threads_by_id.items()} == {
@@ -654,9 +654,9 @@ def test_lock_family_not_serialized_for_reads():
     collect_from_managers(
         "Listing",
         "Listed",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     threads = [recorded[0] for recorded in threads_by_id.values()]
     assert len(set(threads)) == 3
@@ -689,7 +689,7 @@ def test_lock_family_members_share_one_lane_in_collect_per_package():
         (StubManager("cask"), make_task("cask")),
         (StubManager("gem"), make_task("gem", rendezvous=True)),
     ]
-    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # type: ignore[arg-type]
+    collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert threads_by_id["brew"] == threads_by_id["cask"]
     assert threads_by_id["gem"] != threads_by_id["brew"]
 
@@ -707,10 +707,10 @@ def test_lock_family_lane_shares_a_run_cache():
     collect_from_managers(
         "Syncing",
         "Synced",
-        [brew, cask, gem],  # type: ignore[list-item]
+        [brew, cask, gem],  # ty: ignore[invalid-argument-type]
         work,
         report_state=True,
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
     # brew and cask saw the very same cache; the solo gem lane saw none.
     assert seen_caches["brew"] is seen_caches["cask"]
@@ -807,11 +807,11 @@ def test_internal_escalator_runs_in_a_sequential_tail(
         collect_from_managers(
             "Upgrading",
             "Upgraded",
-            managers,  # type: ignore[arg-type]
+            managers,  # ty: ignore[invalid-argument-type]
             work,
             report_state=True,
             operation=operation,
-            ctx=ctx,  # type: ignore[arg-type]
+            ctx=ctx,  # ty: ignore[invalid-argument-type]
         )
     finally:
         _SUDO_CACHE_WARM.clear()
@@ -846,11 +846,11 @@ def test_sequential_tail_reports_one_batch_wide_finisher(monkeypatch):
     collect_from_managers(
         "Upgrading",
         "Upgraded",
-        managers,  # type: ignore[arg-type]
+        managers,  # ty: ignore[invalid-argument-type]
         work,
         report_state=True,
         operation="upgrade_all",
-        ctx=ctx,  # type: ignore[arg-type]
+        ctx=ctx,  # ty: ignore[invalid-argument-type]
     )
 
     output = _squeeze(tty.getvalue())
@@ -875,7 +875,7 @@ def test_operation_trail_echoes_marks_and_finisher_on_tty(monkeypatch):
     """
     tty = TTYStringIO()
     monkeypatch.setattr("sys.stderr", tty)
-    trail = OperationTrail([StubManager("brew", progress=True)])  # type: ignore[list-item]
+    trail = OperationTrail([StubManager("brew", progress=True)])  # ty: ignore[invalid-argument-type]
     trail.mark(True, "brew.install: foo")
     trail.mark(False, "bar failed with brew")
     trail.finish(False, "Installed 1/2 packages")
@@ -896,7 +896,7 @@ def test_operation_trail_silent_without_progress(capsys):
     the latter only moves the aggregate indicator, and where that cannot draw
     each outcome line prints instead, so gating on it would silence nothing.
     """
-    trail = OperationTrail([StubManager("brew", progress=False)])  # type: ignore[list-item]
+    trail = OperationTrail([StubManager("brew", progress=False)])  # ty: ignore[invalid-argument-type]
     trail.mark(True, "brew.install: foo")
     trail.finish(True, "Installed 1/1 packages")
     assert capsys.readouterr().err == ""
@@ -909,7 +909,7 @@ def test_operation_trail_echoes_off_terminal(capsys):
     redrawing in place could not. Progress off is what silences them, through
     `visible`, not the absence of a terminal.
     """
-    trail = OperationTrail([StubManager("brew", progress=True)])  # type: ignore[list-item]
+    trail = OperationTrail([StubManager("brew", progress=True)])  # ty: ignore[invalid-argument-type]
     trail.mark(True, "brew.install: foo")
     trail.finish(True, "Installed 1/1 packages")
     output = capsys.readouterr().err

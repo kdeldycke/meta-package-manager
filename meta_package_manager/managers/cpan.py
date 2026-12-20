@@ -448,7 +448,7 @@ class CPAN(PackageManager):
         output = self.run_cli(
             "-l",
             override_extra_env={
-                **self.extra_env,
+                **(self.extra_env or {}),
                 "PERL5LIB": os.pathsep.join(search_path),
             },
             auto_extra_args=True,

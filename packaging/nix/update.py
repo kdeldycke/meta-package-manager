@@ -90,7 +90,7 @@ def get_current_version(nix_path: Path) -> str:
     if not match:
         msg = f"Cannot find version string in {nix_path}"
         raise RuntimeError(msg)
-    return match.group(1)
+    return str(match.group(1))
 
 
 def get_hold_reason(nix_path: Path) -> str | None:

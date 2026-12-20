@@ -97,7 +97,7 @@ def _pinned_repomatic() -> str:
         r"repomatic==(\d+\.\d+\.\d+)", workflow.read_text(encoding="UTF-8")
     )
     assert match, "No pinned repomatic version found in tests.yaml."
-    return match.group(1)
+    return str(match.group(1))
 
 
 def test_requires_python_floor_in_classifiers():

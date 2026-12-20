@@ -6,17 +6,17 @@ name: 🔬 Tests
     branches:
       - main
     paths:
+      - meta_package_manager/**
+      - tests/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/tests.yaml
       - .claude/skills/**
       - .github/ISSUE_TEMPLATE/**
-      - .github/workflows/tests.yaml
       - AGENTS.md
       - changelog.md
       - docs/**
-      - meta_package_manager/**
-      - pyproject.toml
       - readme.md
-      - tests/**
-      - uv.lock
   pull_request:
     branches-ignore:
       # This filter matches the PR's *base* branch (always `main`), not its
@@ -31,17 +31,17 @@ name: 🔬 Tests
       - minor-version-increment
       - prepare-release
     paths:
+      - meta_package_manager/**
+      - tests/**
+      - pyproject.toml
+      - uv.lock
+      - .github/workflows/tests.yaml
       - .claude/skills/**
       - .github/ISSUE_TEMPLATE/**
-      - .github/workflows/tests.yaml
       - AGENTS.md
       - changelog.md
       - docs/**
-      - meta_package_manager/**
-      - pyproject.toml
       - readme.md
-      - tests/**
-      - uv.lock
   schedule:
     # Run tests monthly to catch regressions from dependency or environment changes.
     - cron: "17 9 1 * *"

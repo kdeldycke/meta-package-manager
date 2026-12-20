@@ -154,13 +154,15 @@ def _to_str_tuple(value: Any) -> tuple[str, ...]:
         raise TypeError(
             f"expected a list of strings, got {type(value).__name__}: {value!r}"
         )
+    items: list[str] = []
     for item in value:
         if not isinstance(item, str):
             raise TypeError(
                 f"expected all entries to be strings, "
                 f"got {type(item).__name__}: {item!r}"
             )
-    return tuple(value)
+        items.append(item)
+    return tuple(items)
 
 
 def _to_str_dict(value: Any) -> dict[str, str]:
@@ -790,7 +792,7 @@ def _parse_operations(
             "must be a non-empty table of operations.",
             code="invalid_type",
         )
-    operations = {}
+    operations: dict[str, OperationSpec] = {}
     for op_name, op_section in raw.items():
         if op_name == "cleanup":
             raise ValidationError(
@@ -1218,10 +1220,10 @@ def _make_search(
     # Same introspection surface as the search_capabilities decorator on class
     # managers: a declared refinement template advertises native support, its
     # absence signals reliance on mpm's refiltering.
-    search.extended_support = (  # type: ignore[attr-defined]
+    search.extended_support = (  # ty: ignore[missing-attribute]
         spec.extended_args is not None or spec.id_name_only_args is not None
     )
-    search.exact_support = spec.exact_args is not None  # type: ignore[attr-defined]
+    search.exact_support = spec.exact_args is not None  # ty: ignore[missing-attribute]
     return search
 
 

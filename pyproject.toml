@@ -491,14 +491,14 @@ docs = [
   { include-group = "test" },
 ]
 # Stubs for the untyped libraries the tests import: docutils and PyYAML in
-# tests/test_docs.py. mypy needs the docutils stub even though the library
-# itself ships with the docs group alone.
+# tests/test_docs.py. Neither library ships inline types, so ty reads these
+# stubs in place of their source.
 # These floors are freshness markers rather than API minima: typeshed
 # republishes a stub on every upstream change and ships no changelog to pin a
 # symbol against, so each floor is the release current when the stub was
-# declared. Raise one only when mypy reports a symbol the older stub lacks.
+# declared. Raise one only when ty reports a symbol the older stub lacks.
 typing = [
-  # Declared for `docutils.nodes`, which mypy follows into tests/test_docs.py even
+  # Declared for `docutils.nodes`, which ty follows into tests/test_docs.py even
   # though the import there is guarded by `ImportError`. Floor is the stub current
   # when the missing-stub error first turned the Lint workflow red.
   "types-docutils>=0.22.3.20260724",
@@ -701,24 +701,17 @@ files.extend-exclude = [ ".git", ".gitignore", ".mailmap", "tests/purl-spec" ]
 # file type, so no glob is needed here. Filenames stay checked.
 type.svg.check-file = false
 
-[tool.mypy]
-explicit_package_bases = true
-check_untyped_defs = true
-warn_redundant_casts = true
-warn_unused_ignores = true
-warn_return_any = true
-warn_unreachable = true
-pretty = true
-warn_unused_configs = true
-# Sphinx >= 9.1 uses PEP 695 `type` statements, which mypy rejects under the
-# project's --python-version 3.11 floor. tests/test_docs.py imports
-# click_extra.sphinx.matrix (which imports sphinx), so skip following imports
-# into sphinx instead of analyzing its 3.12+ source. The entry is the one
-# repomatic's bundled `mypy.toml` carries.
-overrides = [
-  { module = [ "packageurl.*" ], ignore_missing_imports = true },
-  { module = [ "sphinx.*" ], ignore_missing_imports = true, follow_imports = "skip" },
-]
+[tool.ty]
+# https://docs.astral.sh/ty/reference/rules/#unsound-return
+# Flag a value returned under a declared type it fits only through `Any`, even
+# in part, like a `str | Any` returned as a `str`.
+rules.unsound-return = "error"
+# py-serializable types its class decorator as returning a union of the class and
+# two serializer protocols. ty applies that type, so each cyclonedx-python-lib
+# model reads as a union, and every constructor call of sbom/cyclonedx.py fails.
+# Typing the models as `Any` keeps the rest of that module checked.
+# XXX https://github.com/madpah/serializable/issues/8
+analysis.replace-imports-with-any = [ "cyclonedx.model.**" ]
 
 [tool.pytest]
 # https://docs.pytest.org/en/latest/customize.html#pyproject-toml
@@ -933,44 +926,24 @@ sphinx.builder = "dirhtml"
 sphinx.fail-on-warning = true
 # Source paths for workflow trigger filters.
 workflow.source-paths = [ "meta_package_manager" ]
-# Wholesale replacement of tests.yaml's `paths:` filter (this override is
-# authoritative and ignores source-paths). The canonical filter covers only the
-# package and tests/, but the suite also asserts on files outside both.
-# test_docs.py holds changelog.md, readme.md and the whole docs/ tree to
-# byte-identity with their generators, and scans AGENTS.md, the bundled skills
-# and the new-manager issue template. Without these entries a hand-edit to any
-# of them never runs the test that guards it.
-workflow.paths."tests.yaml" = [
+# Appended to the canonical `paths:` filter of tests.yaml, which covers only the
+# package, tests/, pyproject.toml, uv.lock and the workflow itself. The suite
+# also asserts on files outside them: test_docs.py holds changelog.md, readme.md
+# and the whole docs/ tree to byte-identity with their generators, and scans
+# AGENTS.md, the bundled skills and the new-manager issue template. Without these
+# entries a hand-edit to any of them never runs the test that guards it.
+workflow.extend-paths."tests.yaml" = [
   ".claude/skills/**",
   ".github/ISSUE_TEMPLATE/**",
-  ".github/workflows/tests.yaml",
   "AGENTS.md",
   "changelog.md",
   "docs/**",
-  "meta_package_manager/**",
-  "pyproject.toml",
   "readme.md",
-  "tests/**",
-  "uv.lock",
 ]
-# Wholesale replacement of docs.yaml's `paths:` filter: the canonical list plus
-# the add-manager skill, which docs/add-new-manager.md includes. Without it, an
-# edit to the skill alone never redeploys the page that renders it.
-workflow.paths."docs.yaml" = [
-  ".claude/skills/add-manager/SKILL.md",
-  ".github/*.md",
-  ".github/workflows/docs.yaml",
-  "AGENTS.md",
-  "changelog.md",
-  "citation.cff",
-  "docs/**",
-  "license",
-  "pyproject.toml",
-  "readme.*.md",
-  "readme.md",
-  "uv.lock",
-  "**/*.py",
-]
+# Appended to the canonical `paths:` filter of docs.yaml: the add-manager skill,
+# which docs/add-new-manager.md includes. Without it, an edit to the skill alone
+# never redeploys the page that renders it.
+workflow.extend-paths."docs.yaml" = [ ".claude/skills/add-manager/SKILL.md" ]
 # Intel macOS is left out for cost, not capability. macOS 26 is Apple's last
 # Intel release, so Homebrew scheduled Intel Tahoe 26 into Tier 3 from
 # September 2026, where "bottles will rarely be built or published". The cell's

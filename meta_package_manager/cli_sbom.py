@@ -192,7 +192,9 @@ def sbom(ctx, spdx, export_format, overwrite, bundled, query, exact, export_path
             ctx.exit(2)
         sbom_class = CycloneDX
 
-    sbom = sbom_class(export_format)
+    # Each branch above either sets `export_format` or exits, which ty cannot see
+    # through the untyped `ctx`.
+    sbom = sbom_class(export_format)  # ty: ignore[invalid-argument-type]
     sbom.init_doc()
 
     managers = list(

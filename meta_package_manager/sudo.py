@@ -1101,7 +1101,7 @@ def _running_as_root() -> bool:
 
     Windows has no `os.geteuid`, and never counts as root.
     """
-    return getattr(os, "geteuid", lambda: 1)() == 0
+    return bool(getattr(os, "geteuid", lambda: 1)() == 0)
 
 
 def _escalates_in(manager: CLIExecutor, operations: frozenset[str]) -> bool:
@@ -2061,7 +2061,7 @@ def _hidden_prompt_risk(manager: CLIExecutor, operation: str | None) -> bool:
     {func}`~meta_package_manager.dispatch.dispatch`, which runs once the batch,
     and its indicator, are done.
     """
-    return (
+    return bool(
         manager.internal_sudo
         and operation in manager.internal_sudo_operations
         and sys.stderr.isatty()

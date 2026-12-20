@@ -34,7 +34,7 @@ class CannedMAS(MAS):
     """`mas` found on any host."""
 
     @cached_property
-    def cli_path(self) -> Path:
+    def cli_path(self) -> Path:  # ty: ignore[incompatible-mutable-override]
         return Path(sys.executable)
 
 

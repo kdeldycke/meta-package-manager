@@ -71,11 +71,12 @@ The sequential command cannot interleave `sudo` prompts and spares a workstation
 
 ### Type checking
 
-The `typing` group carries the stub packages alone, so mypy itself rides along as an overlay:
-
 ```shell-session
-$ uv run --with mypy --group typing mypy meta_package_manager
+$ uv sync --frozen --all-extras --all-groups
+$ uvx --exclude-newer '1 week' repomatic run ty
 ```
+
+Pass no file list. The tool runner resolves the targets of ty from the Python files of the repository, `tests/` and `docs/` included, as the `Lint types` job does. ty reads the types of each dependency from the project virtualenv, so sync every group first: a missing group turns its imports into `import-not-found` errors.
 
 ### Documentation
 

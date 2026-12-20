@@ -53,7 +53,7 @@ from .base import SBOM, ExportFormat, writer_unavailable_reason
 spdx_support = True
 spdx_unavailable_reason = ""
 try:
-    from spdx_tools.common.spdx_licensing import (  # type: ignore[import-untyped]
+    from spdx_tools.common.spdx_licensing import (
         spdx_licensing,
     )
     from spdx_tools.spdx.model import (
@@ -107,7 +107,7 @@ if TYPE_CHECKING:
     from ..package import Package
 
 
-# `Any`-valued maps to dodge cascading mypy errors at every call site: the
+# `Any`-valued maps to dodge cascading type errors at every call site: the
 # values are typed instances of `spdx_tools` enums but the conditional
 # `try/except` import above hides that fact from the type checker.
 _SPDX_CHECKSUM_MAP: dict[str, Any] = {}
@@ -719,17 +719,18 @@ class SPDX(SBOM):
         elif self.export_format == ExportFormat.RDF_XML:
             writer = rdf_writer
             # RDF writer expects a binary-mode IO stream.
-            stream = io.BytesIO()  # type: ignore[assignment]
+            stream = io.BytesIO()
         else:
             raise ValueError(f"{self.export_format} not supported.")
 
         logging.debug("Validate document...")
         errors = validate_full_spdx_document(self.document)
         if errors:
-            document_dict = convert(self.document, None)  # type: ignore[arg-type]
+            document_dict = convert(self.document, None)  # ty: ignore[invalid-argument-type]
             logging.debug(document_dict)
             raise ValueError(f"Document is not valid. Errors: {errors}")
 
         logging.debug(f"Export with {writer.__name__}")
-        writer.write_document_to_stream(self.document, stream, validate=False)
-        return stream.getvalue()
+        # Each writer takes its own stream type, and the RDF one returns bytes.
+        writer.write_document_to_stream(self.document, stream, validate=False)  # ty: ignore[invalid-argument-type]
+        return stream.getvalue()  # ty: ignore[invalid-explicit-return]

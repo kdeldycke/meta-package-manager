@@ -1438,7 +1438,7 @@ def test_inspect_install_root_swallows_probe_failures():
 
     class _BrokenProbe(FakeManager):
         @property
-        def install_root(self):
+        def install_root(self):  # ty: ignore[incompatible-property-override]
             raise RuntimeError("probe exploded")
 
     assert inspect_install_root(_BrokenProbe()) is None

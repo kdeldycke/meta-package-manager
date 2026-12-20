@@ -23,6 +23,13 @@ The license-normalization helper is shared with {mod}`.spdx` and is
 imported from there rather than duplicated: SPDX license expressions are
 the lingua franca CycloneDX builds on, so the dependency direction is
 intentional and acyclic.
+
+```{todo}
+Drop the `analysis.replace-imports-with-any` entry of `[tool.ty]` in
+`pyproject.toml` once
+[madpah/serializable#8](https://github.com/madpah/serializable/issues/8) types
+`serializable_class` as returning the decorated class.
+```
 """
 
 from __future__ import annotations
@@ -96,7 +103,7 @@ if TYPE_CHECKING:
     from ..package import Package
 
 
-# `Any`-valued map to avoid cascading mypy errors at every call site: the
+# `Any`-valued map to avoid cascading type errors at every call site: the
 # values are typed `HashAlgorithm` instances but the conditional
 # `try/except` import above hides that fact from the type checker.
 _CYCLONEDX_HASH_MAP: dict[str, Any] = {}
@@ -446,7 +453,7 @@ class CycloneDX(SBOM):
         )
         self._track_addition(manager.id, package.id, metadata)
         self.document.register_dependency(
-            self.document.metadata.component,  # type:ignore[arg-type]
+            self.document.metadata.component,
             [data],
         )
         for dep in metadata.dependencies:

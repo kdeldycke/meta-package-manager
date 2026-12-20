@@ -22,10 +22,17 @@ name: 📚 Docs
   schedule:
     - cron: "43 6 15 * *"
 
+permissions: {}
+
 jobs:
 
   docs:
-    uses: kdeldycke/repomatic/.github/workflows/docs.yaml@f5a1fc2736b87f146466ad6f85729f484fb212d0 # v8.5.0
+    uses: kdeldycke/repomatic/.github/workflows/docs.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
+    permissions:
+      contents: read
+      id-token: write
+      issues: write
+      pages: write
     secrets:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_R2_ACCESS_KEY_ID: ${{ secrets.CLOUDFLARE_R2_ACCESS_KEY_ID }}

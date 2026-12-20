@@ -585,14 +585,6 @@ def test_loadgroup_keeps_a_group_on_one_worker(tmp_path):
     pytest-xdist `3.8.0`, pytest `9.2.0` drops the `@<group>` suffix from the node
     IDs, so the groups spread across workers and `apt` meets `aptitude` on the dpkg
     lock. This runs a real session, with no other plugin, to catch such a release.
-
-    ```{todo}
-    Drop the `pytest<9.2` cap of the `test` dependency group once a pytest-xdist
-    release ships
-    [pytest-dev/pytest-xdist#1388](https://github.com/pytest-dev/pytest-xdist/pull/1388),
-    which [pytest-dev/pytest-xdist#1407](https://github.com/pytest-dev/pytest-xdist/issues/1407)
-    asks for.
-    ```
     """
     pytest.importorskip("xdist")
     fruits = ("apple", "pear", "plum", "quince")

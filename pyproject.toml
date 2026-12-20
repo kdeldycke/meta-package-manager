@@ -422,17 +422,17 @@ test = [
   # hermetic distro builds working. 2.25.1 is the verified style.
   "pyproject-fmt>=2.25.1",
   # pytest 9.0.0 reads native TOML config from the [tool.pytest] table used in this file.
-  # XXX 9.2 stops --dist=loadgroup from grouping: https://github.com/pytest-dev/pytest-xdist/issues/1407
-  "pytest>=9,<9.2",
+  "pytest>=9",
   # pytest-cov 7.x is the release series wired to pytest 9's plugin interface.
   "pytest-cov>=7",
   # CI annotation plugin; auto-registers, so any recent release works.
   "pytest-github-actions-annotate-failures>=0.3",
   # pytest-randomly 4.x is the series compatible with pytest 9.
   "pytest-randomly>=4.0.1",
-  # pytest-xdist 3.7 added the requires-python guard that keeps pre-3.14 releases
-  # off Python 3.14; the [psutil] extra backs --numprocesses=auto.
-  "pytest-xdist[psutil]>=3.7",
+  # pytest-xdist 3.9.0 keeps each `xdist_group` on one worker under pytest 9.2:
+  # below it, `--dist=loadgroup` spreads a group across workers, and `apt` meets
+  # `aptitude` on the dpkg lock. The [psutil] extra backs --numprocesses=auto.
+  "pytest-xdist[psutil]>=3.9",
   # Imported by tests/test_docs.py to parse workflow YAML; 6.0 is the modern API.
   "pyyaml>=6",
   # respx mocks httpx calls in the sbom._network tests so the OSV adapter

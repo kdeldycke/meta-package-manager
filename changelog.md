@@ -22,6 +22,7 @@
 - [mpm] Add `tomlrt` `2.2` or newer to the runtime dependencies. Packagers who list it in the test dependencies move it to the runtime ones.
 - [mpm] Raise the docs floor of `myst-parser` to `5.2`, below which the docs build fails.
 - [mpm] Raise the docs floor of `sphinxcontrib-mermaid` to `2.1`, which fixes the zoom of the diagrams.
+- [mpm] Remove the `pytest` cap of the `test` group, and raise its `pytest-xdist` floor to `3.9.0`, which groups tests under `--dist=loadgroup` with `pytest` `9.2`.
 - [mpm] Refresh the benchmark against `topgrade` `17.17.0`: 13 tools it drives get a row, and `pkg-tools` gets its `topgrade` support.
 - [mpm] Record `bootc`, `freebsd-update`, `pkgbase`, `syspatch` and `sysupgrade` as unsupported operating system updaters, and `lucidlink` and `tailscale` as self-updating applications.
 - [mpm] Record `omarchy` as unsupported: its package commands wrap `pacman` and `yay`, and `topgrade` drives its update.

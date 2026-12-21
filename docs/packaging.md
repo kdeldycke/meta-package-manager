@@ -75,9 +75,10 @@ Building the sdist needs [`uv-build`](https://pypi.org/project/uv-build/), which
 
 <!-- matrix click-extra package=mpm show-spec -->
 
-| `mpm` ↴ \\ `click-extra` → | Spec   | `10.x` |
-| :------------------------- | :----- | :----: |
-| `8.3.x`                    | `>=10` |   ✅   |
+| `mpm` ↴ \\ `click-extra` → | Spec     | `10.x` ← `10.4.x` | `10.3.x` ← `10.0.x` |
+| :------------------------- | :------- | :---------------: | :-----------------: |
+| `8.4.0`                    | `>=10.4` |        ✅         |         ❌          |
+| `8.3.x`                    | `>=10`   |        ✅         |         ✅          |
 
 <!-- matrix-end -->
 

@@ -1447,6 +1447,15 @@ def visible_entries(entries: Iterable[EntryT], suffix: str) -> list[EntryT]:
     as its file patterns do not match a leading dot. So the eager configuration
     discovery of {mod}`meta_package_manager.config` picks the file that click-extra
     loads.
+
+    ```{todo}
+    Raise the `click-extra` floor to the first release that carries
+    [kdeldycke/click-extra@a79022d](https://github.com/kdeldycke/click-extra/commit/a79022d83b01854501a043f52781ab99da5f077d),
+    which makes the configuration search skip a file that no format matches or
+    that is not UTF-8. Add this changelog bullet in the same change: "[mpm] Fix
+    the start of `mpm`, which crashed on an AppleDouble `._*.toml` file next to
+    its configuration file."
+    ```
     """
     return sorted(
         (

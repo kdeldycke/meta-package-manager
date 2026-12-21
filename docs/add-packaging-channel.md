@@ -67,4 +67,4 @@ Retire the spec as soon as one release of `mpm` reaches the distribution: its re
 
 ## Maintenance
 
-A spec that pins a released version (Alpine, Chocolatey, openSUSE) is bumped by hand at each release, and so is the upload of the Ubuntu PPA. The Nix and Guix definitions are bumped automatically by dedicated `release.yaml` jobs. A channel packaged downstream is bumped there, by the process its [packaging section](packaging.md#packaged-downstream) gives. See the [releasing page](releasing.md) for which is which.
+A spec that pins a released version (Alpine, Chocolatey, openSUSE) is bumped by hand at each release, and so is the upload of the Ubuntu PPA. The Nix definition is bumped automatically by a dedicated `release.yaml` job. A channel packaged downstream is bumped there, by the process its [packaging section](packaging.md#packaged-downstream) gives. See the [releasing page](releasing.md) for which is which.

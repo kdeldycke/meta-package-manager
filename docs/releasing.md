@@ -6,7 +6,6 @@ The release process is automated via reusable workflows from [`kdeldycke/repomat
 
 - Python source distributions (`.whl`, `.tar.gz`) uploaded to [PyPI](https://pypi.org/project/meta-package-manager/)
 - Nuitka-compiled standalone binaries for Linux, macOS, and Windows (x64 and ARM64) attached to [GitHub Releases](https://github.com/kdeldycke/meta-package-manager/releases)
-- A [Guix package definition](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/guix) for GNU Guix
 - A [Nix package definition](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix) for NixOS/Nix
 
 All release artifacts are signed with [GitHub Artifact Attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) providing [SLSA v1 provenance](https://slsa.dev/spec/v1.0/).
@@ -21,7 +20,7 @@ The package directory name must match the nuspec basename: this is enforced by [
 
 ## Guix
 
-`meta-package-manager` and its dependencies are [part of GNU Guix](https://packages.guix.gnu.org/packages/meta-package-manager/) upstream, merged via [guix/guix#8047](https://codeberg.org/guix/guix/pulls/8047) on 2026-06-28. The package definition is also maintained in-tree at `packaging/guix/`. The [`guix`](managers/guix.md) job in `release.yaml` runs after the main release, computes the `git-fetch` hash of the tagged checkout (the NAR SHA256 in Nix-style base32, see `packaging/guix/update.py`), and updates the `.scm` file. Dependencies newer than the Guix channel ships live in `packaging/guix/meta-package-manager/dependencies.scm`, which the job does not bump. Since Guix packages live on [Codeberg](https://codeberg.org/guix/guix) and require reviewed PRs, the job only opens a PR to this repository with the updated definition, and none when the definition is already current; each version bump is then forwarded upstream as a new Guix PR.
+`meta-package-manager` and its dependencies are [part of GNU Guix](https://packages.guix.gnu.org/packages/meta-package-manager/) upstream, merged via [guix/guix#8047](https://codeberg.org/guix/guix/pulls/8047) on 2026-06-28. No job of this repository prepares a Guix bump: each one is a pull request to [guix/guix](https://codeberg.org/guix/guix), as the [packaging page](packaging.md#guix) describes.
 
 ## Nix
 

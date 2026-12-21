@@ -8,7 +8,6 @@ name: 🏪 Test distributors
       - .github/workflows/tests-install.yaml
       - packaging/alpine/**
       - packaging/choco/**
-      - packaging/guix/**
       - packaging/nix/**
       - packaging/opensuse/**
       - packaging/ppa/**
@@ -17,7 +16,6 @@ name: 🏪 Test distributors
       - .github/workflows/tests-install.yaml
       - packaging/alpine/**
       - packaging/choco/**
-      - packaging/guix/**
       - packaging/nix/**
       - packaging/opensuse/**
       - packaging/ppa/**
@@ -35,8 +33,8 @@ concurrency:
 # Test that mpm is installable from each distribution channel. Most jobs
 # install the released artifact from external feeds (PyPI, Homebrew, Scoop,
 # GitHub Releases, etc.). The `*-source` jobs install from the in-repo
-# packaging specs (packaging/alpine/, packaging/choco/, packaging/guix/,
-# packaging/nix/, packaging/opensuse/, packaging/ppa/) and validate the build
+# packaging specs (packaging/alpine/, packaging/choco/, packaging/nix/,
+# packaging/opensuse/, packaging/ppa/) and validate the build
 # instructions documented in docs/packaging.md. A channel keeps an in-repo spec
 # only until mpm lands in its distribution, per docs/add-packaging-channel.md.
 #
@@ -359,85 +357,6 @@ jobs:
           mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
-
-  # https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/guix
-  # The Guix package definition is also maintained locally (it landed upstream
-  # via https://codeberg.org/guix/guix/pulls/8047). Install from the in-repo
-  # definition to validate the documented build instructions.
-  # Guix is Linux-only and the official install script is heavyweight; mark
-  # as continue-on-error until the setup is proven stable.
-  #
-  # The definition needs newer dependencies than the Guix channel ships, so
-  # packaging/guix/meta-package-manager/dependencies.scm defines them, and this
-  # job builds them from source.
-  guix-source:
-    name: ⁉️ guix-source
-    continue-on-error: true
-    runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      # Fetched from Codeberg, where Guix development moved: Savannah answers
-      # this runner with an HTTP error (wget exit 8), which is what kept both
-      # Guix jobs red. `--no-verbose` over `--quiet` so the next such failure
-      # names itself instead of costing a log dig.
-      - name: Install Guix
-        run: >
-          wget --no-verbose --output-document=guix-install.sh
-          --tries=5 --retry-on-http-error=429,500,502,503,504
-          https://codeberg.org/guix/guix/raw/branch/master/etc/guix-install.sh
-      # `yes ''` feeds the newlines the script reads with `read -r`, which is the
-      # only automation upstream supports: plain `yes` answers `y`, which it
-      # rejects with "that (y) was not a return!" and warns is "likely to break
-      # in future". The script downloads the release tarball from its `GNU_URL`
-      # host and checks its GPG signature, so each attempt points it at another
-      # host of the GNU mirror list.
-      - name: Run Guix installer
-        run: |
-          chmod +x guix-install.sh
-          for host in https://ftp.gnu.org https://mirrors.kernel.org https://mirror.csclub.uwaterloo.ca; do
-            sed --in-place "s|^GNU_URL=.*|GNU_URL=\"${host}/gnu/guix/\"|" guix-install.sh
-            yes '' | sudo ./guix-install.sh && exit 0
-            echo "Guix installer failed with ${host}, retrying in 20s."
-            sleep 20
-          done
-          exit 1
-      # The installer lays down the 1.5.0 binary, whose bundled channel predates
-      # `python-click-extra` and `python-extra-platforms` landing in Guix. The
-      # definition below inherits both from upstream, so without this pull they
-      # resolve to "unbound variable" and nothing gets built.
-      - name: Refresh channel and expose the pulled guix
-        run: |
-          guix pull
-          echo "${HOME}/.config/guix/current/bin" >> "${GITHUB_PATH}"
-      # The installer confines the daemon with an AppArmor profile. Its builds run under the nested `guix-builder`
-      # and `guix-helper` profiles, which deny the runner's `/etc/gitconfig` to the `git-fetch` checkout of the
-      # definition below: git then stops with "unknown error occurred while reading the configuration files". The
-      # profile must stay, since its `userns` rule is what lets the build container set up its network, so the
-      # job moves the file aside instead: git skips a system config that does not exist.
-      - name: Move the runner's git config out of the Guix checkout's way
-        run: "[ ! -e /etc/gitconfig ] || sudo mv /etc/gitconfig /etc/gitconfig.runner"
-      # Guix leaves a failed builder's log on disk and prints only its path, so
-      # the job goes red saying nothing. Dump the recent ones: a break in an
-      # upstream dependency can be read off ci.guix.gnu.org, but one in the
-      # definition below is built nowhere else and has no log to consult.
-      - name: Install mpm from the local definition and expose its profile
-        run: |
-          set -o pipefail
-          echo "${HOME}/.guix-profile/bin" >> "${GITHUB_PATH}"
-          guix install --load-path=./packaging/guix meta-package-manager \
-            2>&1 | tee guix-install.log && exit 0
-          echo "::group::Tail of the failed build logs"
-          sed -n "s/.*View build log at '\(.*\)'.*/\1/p" guix-install.log \
-            | while read -r log; do
-                echo "===== ${log}"
-                sudo zcat "${log}" | tail -60
-              done
-          echo "::endgroup::"
-          exit 1
-      - run: mpm --version
 
   # https://ports.macports.org/port/meta-package-manager/
   # https://github.com/macports/macports-ports/blob/master/sysutils/meta-package-manager/Portfile

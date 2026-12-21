@@ -93,7 +93,7 @@ The channels packaged downstream:
 | Channel          | Recipe                                                                                                                                                                       | Status                                                                           | CI check                                                                             | How a release reaches it        |
 | :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------ |
 | Arch Linux (AUR) | [`meta-package-manager`](https://aur.archlinux.org/packages/meta-package-manager), [`meta-package-manager-bin`](https://aur.archlinux.org/packages/meta-package-manager-bin) | released                                                                         | [`pacaur`](managers/pacaur.md), [`paru`](managers/paru.md), [`yay`](managers/yay.md) | [pull request](#arch-linux-aur) |
-| Guix             | [`package-management.scm`](https://codeberg.org/guix/guix/src/branch/master/gnu/packages/package-management.scm)                                                             | [landed on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047), ships `7.6.1` | [`guix`](managers/guix.md), `guix-source`                                            | [pull request](#guix)           |
+| Guix             | [`package-management.scm`](https://codeberg.org/guix/guix/src/branch/master/gnu/packages/package-management.scm)                                                             | [landed on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047), ships `7.6.1` | [`guix`](managers/guix.md)                                                           | [pull request](#guix)           |
 | Homebrew         | [`meta-package-manager.rb`](https://github.com/Homebrew/homebrew-core/blob/main/Formula/m/meta-package-manager.rb)                                                           | released                                                                         | [`brew`](managers/brew.md)                                                           | [automated](#homebrew)          |
 | MacPorts         | [`Portfile`](https://github.com/macports/macports-ports/blob/master/sysutils/meta-package-manager/Portfile)                                                                  | [landed on 2026-07-22](https://github.com/macports/macports-ports/pull/33609)    | [`macports`](managers/macports.md)                                                   | [pull request](#macports)       |
 | Scoop            | [`meta-package-manager.json`](https://github.com/ScoopInstaller/Main/blob/master/bucket/meta-package-manager.json)                                                           | released                                                                         | [`scoop`](managers/scoop.md)                                                         | [automated](#scoop)             |
@@ -123,19 +123,15 @@ Each recipe below lives in the repository of its distribution. A fix or a versio
 
 `meta-package-manager` is in [`gnu/packages/package-management.scm`](https://codeberg.org/guix/guix/src/branch/master/gnu/packages/package-management.scm), and `python-click-extra` and `python-extra-platforms` are in `gnu/packages/python-xyz.scm`. A bump is a pull request to [guix/guix](https://codeberg.org/guix/guix) on Codeberg:
 
+- Guix accepts no contribution written by an LLM, or based on code an LLM wrote: see [its policy](https://codeberg.org/guix/guix/src/commit/225af1ee9ffba7cbd8e6425127189e78f399e85e/doc/contributing.texi#L2177-L2182).
 - One signed commit per package, dependencies first. The subject reads `gnu: <package>: Update to <version>.`, and the body `* gnu/packages/<module>.scm (<package>): Update to <version>.`
 - `guix lint <package>` passes, including its 80-column limit.
-- [`packaging/guix/update.py`](https://github.com/kdeldycke/meta-package-manager/blob/main/packaging/guix/update.py) computes the `git-fetch` hash of a release tag.
+- No fork is needed: the [AGit workflow](https://codeberg.org/guix/guix/src/commit/225af1ee9ffba7cbd8e6425127189e78f399e85e/doc/contributing.texi#L2208-L2237) pushes the branch to `refs/for/master` of guix/guix, which opens the pull request.
 
-Guix ships `mpm` `7.6.1`, which fails at startup on a missing data file. Until Guix ships `8.0.2` or later, the definition maintained in this repository is the route to a working `mpm`:
-
-```{code-block} shell-session
-$ git clone https://github.com/kdeldycke/meta-package-manager.git
-$ guix install --load-path=./meta-package-manager/packaging/guix meta-package-manager
-```
+Guix ships `mpm` `7.6.1`, which fails at startup on a missing data file. `8.0.2` and later fix it.
 
 ```{todo}
-Once Guix ships `mpm` `8.0.2` or later, delete `packaging/guix/`, the `guix-source` job of `tests-install.yaml` and the `guix` job of `release.yaml`. Point the Guix tab of `install.md` back to `guix install meta-package-manager`, and add `mpm --guix install` back to its self-install commands.
+Once Guix ships `mpm` `8.0.2` or later, add `mpm --guix install` back to the self-install commands of `install.md`, drop the warning of its Guix tab, and make the `⁉️ guix` job of `tests-install.yaml` gate.
 ```
 
 ### Homebrew

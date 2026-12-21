@@ -678,6 +678,9 @@ default.extend-ignore-identifiers-re = [
   # `HashiCorp` is a company name; typos splits it on the camel-case boundary and
   # reads the first half as a misspelling of `Hash`.
   "HashiCorp",
+  # `IOS` is the extra-platforms constant of the iOS platform. The `IOS = "iOS"`
+  # item of `extend-identifiers` rewrites it to `iOS`, which breaks its import.
+  "^IOS$",
   # `mis` is the prefix of `mis-split` and `mis-parsed`. typos cannot correct
   # it, `miss` and `mist` being equally likely, so the autofix job fails on it.
   "(?i)^mis$",

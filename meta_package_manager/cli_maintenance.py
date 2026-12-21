@@ -251,22 +251,11 @@ def _dispatch_sourced_operation(
 
     # Subset of selected managers implementing `installed`, queried to discover which
     # manager(s) a spec untied to one was installed with. A manager with no inventory
-    # (`sheldon`, `zeroinstall`) still acts on a spec tied to it, so an empty subset
-    # is skipped rather than handed to the selection, which exits when nothing is left.
-    sourcing_ids = tuple(
-        manager.id
+    # (`sheldon`, `zeroinstall`) still acts on a spec tied to it.
+    sourcing_managers = tuple(
+        manager
         for manager in selected_managers
         if implements(manager, Operations.installed)
-    )
-    sourcing_managers = (
-        tuple(
-            ctx.obj.selected_managers(
-                keep=sourcing_ids,
-                implements_operation=Operations.installed,
-            ),
-        )
-        if sourcing_ids
-        else ()
     )
 
     # Collect every (package, manager) attempt that genuinely failed, to exit non-zero.
@@ -296,9 +285,13 @@ def _dispatch_sourced_operation(
             logging.info(
                 f"{spec} not tied to a manager. Search all managers recognizing it.",
             )
-            # Find all the managers that have the package installed.
+            # Find all the managers that have the package installed. The read runs
+            # under the `installed` stamp, scoped so that the gate below labels its
+            # warning with the operation of the command.
             for manager in sourcing_managers:
-                if package_id in manager.installed_ids:
+                with manager.acting_as(Operations.installed.name):
+                    installed = package_id in manager.installed_ids
+                if installed:
                     logging.info(
                         f"{package_id} has been installed "
                         f"with {theme().invoked_command(manager.id)}.",
@@ -352,10 +345,6 @@ def _dispatch_sourced_operation(
                     failures_lock,
                     action=action,
                     verb=verb,
-                    # Each task re-stamps the mutating operation for its own
-                    # attempt: the sourcing selection above stamped `installed` on
-                    # the shared manager singletons, and the timeout and stall
-                    # watchdog are keyed on the active operation.
                     operation=operation.name,
                     record_failure=lambda s: failures.append(package_label(s)),
                 ),

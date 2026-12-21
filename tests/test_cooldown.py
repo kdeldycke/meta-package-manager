@@ -1139,7 +1139,11 @@ def test_release_introducing_commands_leave_a_skipped_manager_unread(
 def test_release_introducing_commands_warn_once_per_skipped_manager(
     invoke, patch_pool_with, args
 ):
-    """A manager the gate skips is named once, however often the command asks."""
+    """A manager the gate skips is named once, however often the command asks.
+
+    The warning labels the manager with the operation of the command, like the
+    `⊘` line of the trail.
+    """
     skipped = ChangingFakeManager()
     patch_pool_with(skipped, ProbedFakeManager())
     command = tuple(arg.format(skipped=skipped.id) for arg in args)
@@ -1148,6 +1152,7 @@ def test_release_introducing_commands_warn_once_per_skipped_manager(
 
     assert result.exit_code == 0
     assert result.stderr.count("Skipped: cannot enforce") == 1
+    assert f":{skipped.id}.{command[0]}: Skipped: cannot enforce" in result.stderr
 
 
 class CannedEmerge(Emerge):

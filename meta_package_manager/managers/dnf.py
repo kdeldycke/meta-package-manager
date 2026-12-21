@@ -518,8 +518,12 @@ class DNF5(DNF):
     wikipedia_url = "https://en.wikipedia.org/wiki/DNF_(software)"
     logo = "fedora"
 
-    requirement = ">=5.0.0"
-    """dnf5 is the new reference package manager as of Fedora 41."""
+    requirement = ">=5.0.14"
+    """`5.0.14` is the first release whose `repoquery` takes `--upgrades`
+    ([rpm-software-management/dnf5@2f7d35b](https://github.com/rpm-software-management/dnf5/commit/2f7d35b1cbe5c965789deb76d07bd05f7a8770e4)),
+    which `outdated` runs. Below it, `dnf5` rejects that option as an unknown
+    argument, so `mpm outdated` relays the error and lists nothing for `dnf5`.
+    """
 
     cli_names = ("dnf5",)
 
@@ -612,8 +616,8 @@ class YUM(DNF):
         $ sudo yum --color=never --quiet mark user pip
         ```
         """
-        on_dnf5 = self.version is not None and self.version in VersionRange(
-            DNF5.requirement  # ty: ignore[invalid-argument-type]
-        )
+        # The major version picks the verb. `DNF5.requirement` follows the
+        # features mpm uses, so a dnf5 below it still takes `user`.
+        on_dnf5 = self.version is not None and self.version in VersionRange(">=5")
         verb = "user" if on_dnf5 else "install"
         return self.run_cli("mark", verb, package_id, sudo=True)

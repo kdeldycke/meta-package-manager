@@ -10,6 +10,7 @@
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.
 - [cask] Add the manual fix to the leftover Caskroom warning: move the directory to the Trash when `brew uninstall --cask --force` cannot load the cask.
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
+- [dnf5] Raise the `dnf5` floor to `5.0.14`: below it, `outdated` fails because `repoquery` has no `--upgrades` option.
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 

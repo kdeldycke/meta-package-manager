@@ -611,10 +611,20 @@ def test_mark_explicit_uses_native_command(monkeypatch, manager_id, expected):
 
 @pytest.mark.parametrize(
     ("version", "verb"),
-    ((None, "install"), ("4.24.0", "install"), ("5.4.3.0", "user")),
+    (
+        (None, "install"),
+        ("4.24.0", "install"),
+        # Below the floor of the `dnf5` manager, and still dnf5.
+        ("5.0.13", "user"),
+        ("5.4.3.0", "user"),
+    ),
 )
 def test_yum_mark_explicit_follows_dnf_generation(monkeypatch, version, verb):
-    """`yum` fronts dnf4 or dnf5, whose `mark` verbs differ."""
+    """`yum` fronts dnf4 or dnf5, whose `mark` verbs differ.
+
+    The major version picks the verb. The floor of the `dnf5` manager follows
+    the features `mpm` uses, so a version below it is still dnf5.
+    """
     monkeypatch.setitem(
         pool["yum"].__dict__, "version", parse_version(version) if version else None
     )

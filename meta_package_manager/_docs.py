@@ -54,6 +54,8 @@ after such an edit. CI builds from scratch each time.
 ```{warning}
 The generated Mermaid syntax targets the version bundled with
 `sphinxcontrib-mermaid`, currently `11.12.1`. Avoid features introduced later.
+With `mermaid_d3_zoom`, the site fits every diagram into a box 500 pixels high,
+so a tall layout shrinks its text: lay a generated diagram out wide and short.
 ```
 """
 

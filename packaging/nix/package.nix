@@ -6,14 +6,14 @@
 
 python3Packages.buildPythonApplication (finalAttrs: {
   pname = "meta-package-manager";
-  version = "8.3.1";
+  version = "8.4.0";
   pyproject = true;
 
   src = fetchFromGitHub {
     owner = "kdeldycke";
     repo = "meta-package-manager";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-tIRTAE6CbuXKpH19FkvFnpm4b+UG2RBn+H861kbq5zo=";
+    hash = "sha256-jNqsaQU92AE6XZ1ixxFcIagekY8fTPsCUsvWDYKK3g8=";
   };
 
   build-system = with python3Packages; [ uv-build ];

@@ -16,8 +16,7 @@ self: super: {
   # click-extra, and runs the test suites of those it rebuilds, some of which
   # turn the deprecation warnings of a newer click into errors.
   #
-  # Drop this once nixpkgs ships click 8.5.1 or newer. NixOS/nixpkgs#506145
-  # needs it there too, with cloup 4, before it can package mpm 8.3.0.
+  # Drop this once the nixpkgs channels ship click 8.5.1 or newer.
   click = super.click.overridePythonAttrs (_: rec {
     version = "8.5.1";
     src = pkgs.fetchFromGitHub {

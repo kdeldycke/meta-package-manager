@@ -1,13 +1,13 @@
-# Install meta-package-manager from a local checkout while the nixpkgs PR is
-# pending (https://github.com/NixOS/nixpkgs/pull/506145).
+# Install the newest meta-package-manager from a local checkout, ahead of the
+# nixpkgs package (https://github.com/NixOS/nixpkgs/pull/506145 added it).
 #
 # Usage:
 #   nix-env -f ./packaging/nix -i
 #   nix-shell -p -f ./packaging/nix --run "mpm --version"
 #
-# Once click-extra and extra-platforms land in nixpkgs, and nixpkgs ships the
-# click and cloup releases they need, the overlay below becomes unnecessary and
-# this file reduces to a single callPackage.
+# Once nixpkgs ships the click-extra and extra-platforms releases mpm needs,
+# and the click and cloup releases they need, the overlay below becomes
+# unnecessary and this file reduces to a single callPackage.
 { pkgs ? import <nixpkgs> { } }:
 
 let

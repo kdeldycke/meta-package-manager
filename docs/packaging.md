@@ -105,7 +105,7 @@ The channels built from this repository:
 | :----------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :------------------ | :----------- |
 | Alpine Linux | [`packaging/alpine/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/alpine)                    | [pending review](https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/105566) | `apk-source`        | manual       |
 | Chocolatey   | [`packaging/choco/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager) | [community repository rejected the submission](binaries.md#impact-on-chocolatey)       | `choco-source`      | manual       |
-| Nix          | [`packaging/nix/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix)                          | [pending review](https://github.com/NixOS/nixpkgs/pull/506145)                         | `nix-source`        | automated    |
+| Nix          | [`packaging/nix/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix)                          | [landed on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), ships `8.3.1`    | `nix-source`        | automated    |
 | openSUSE     | [`packaging/opensuse/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/opensuse)                | [pending review](https://build.opensuse.org/request/show/1399593)                      | `opensuse-source`   | manual       |
 | Ubuntu (PPA) | [`packaging/ppa/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/ppa)                          | [published](https://launchpad.net/~kdeldycke/+archive/ubuntu/mpm)                      | `ppa-source`, `ppa` | manual       |
 
@@ -211,9 +211,12 @@ On flake-enabled systems:
 $ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
 ```
 
-````{admonition} Help land it in nixpkgs
-:class: important
-The nixpkgs package is pending review at [NixOS/nixpkgs#506145](https://github.com/NixOS/nixpkgs/pull/506145). Once merged, installation will be a one-liner:
+`meta-package-manager` [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), in [`package.nix`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/me/meta-package-manager/package.nix), with `python3Packages.click-extra` and `python3Packages.extra-platforms`. A bump is a pull request to [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs):
+
+- One commit per package, dependencies first. The subject reads `python3Packages.<package>: <old> -> <new>`, and the body links the release notes.
+- `nixfmt` passes on each file the bump touches.
+
+Once the unstable channels ship it, it installs with:
 
 ```{code-block} shell-session
 $ nix-env --install --attr nixpkgs.meta-package-manager
@@ -231,8 +234,9 @@ On flake-enabled systems:
 $ nix run nixpkgs#meta-package-manager -- --version
 ```
 
-You can help move it forward by showing your support on [the pull request](https://github.com/NixOS/nixpkgs/pull/506145).
-````
+```{todo}
+Once the unstable channels of nixpkgs ship `meta-package-manager`, lead the Nix tab of `install.md` with `nix-env --install --attr nixpkgs.meta-package-manager`, and make the `⁉️ nix` job of `tests-install.yaml` gate.
+```
 
 ### openSUSE
 

@@ -208,15 +208,12 @@ On flake-enabled systems, you can run it without installing:
 $ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
 ```
 
-````{admonition} Help land it in nixpkgs
-:class: important
-The nixpkgs package is pending review at [NixOS/nixpkgs#506145](https://github.com/NixOS/nixpkgs/pull/506145). Once merged, installation will be a one-liner:
+````{tip}
+The package [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), after the `26.11` branch-off. Once the unstable channels ship it, it installs with:
 
 ```{code-block} shell-session
 $ nix-env --install --attr nixpkgs.meta-package-manager
 ```
-
-You can help move it forward by showing your support on [the pull request](https://github.com/NixOS/nixpkgs/pull/506145).
 ````
 `````
 

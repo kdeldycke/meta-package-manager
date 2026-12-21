@@ -495,11 +495,11 @@ jobs:
   nix:
     name: "⁉️ nix (${{ matrix.os }})"
     # The one external-feed job that does not gate, and for a reason the others
-    # do not share: mpm is not in nixpkgs yet (NixOS/nixpkgs#506145 is still
-    # open), so there is nothing published for a user to consume and nothing
-    # upstream a red run would prompt anyone to fix. Every other feed job gates
-    # because its channel ships mpm today and a failure there is actionable.
-    # Promote this one the day the PR lands.
+    # do not share: mpm landed in nixpkgs master (NixOS/nixpkgs#506145), but no
+    # channel ships it yet, so there is nothing published for a user to consume
+    # and nothing upstream a red run would prompt anyone to fix. Every other feed
+    # job gates because its channel ships mpm today and a failure there is
+    # actionable. Promote this one the day nixos-unstable ships it.
     continue-on-error: true
     strategy:
       fail-fast: false
@@ -522,7 +522,7 @@ jobs:
 
   # https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix
   # Install from the in-repo Nix definition, mirroring the documented build
-  # instructions while NixOS/nixpkgs#506145 is pending review.
+  # instructions, which give the newest release ahead of nixpkgs.
   # No macos-15-intel entry: nixpkgs 26.11 dropped x86_64-darwin support.
   nix-source:
     name: "✅ nix-source (${{ matrix.os }})"

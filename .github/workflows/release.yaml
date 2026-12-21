@@ -188,9 +188,9 @@ jobs:
           --label '📦 manager: guix'
 
   # Prepare a Nix package definition after the release job. Unlike Homebrew, Scoop,
-  # and AUR, the Nix definition is maintained in this repo (see packaging/nix/) while
-  # NixOS/nixpkgs#506145 is pending review. This job only updates the local definition
-  # and opens a PR.
+  # and AUR, the Nix definition is maintained in this repo (see packaging/nix/), and
+  # nixpkgs gets each bump as a pull request of its own. This job only updates the
+  # local definition and opens a PR.
   nix:
     name: ❄️ Nix
     needs: release

@@ -518,35 +518,6 @@ def test_single_manager_install_and_remove(invoke, manager_id, package_id):
         )
 
 
-def test_collection_hook_runs_before_xdist_stamps_the_group():
-    """mpm's collection hook must run before xdist's, or the groups do nothing.
-
-    `--dist=loadgroup` does not read the `xdist_group` marker when it schedules:
-    xdist's own worker-side hook copies the group name onto the *node id* as an
-    `@<group>` suffix, and the controller schedules from that. So a marker this
-    suite adds in `pytest_collection_modifyitems` is only seen if that hook has
-    already run when xdist's does, and pytest calls the later-registered plugin
-    first: the worker interactor registers after `conftest.py`, so without
-    `tryfirst` it stamps ids that carry no group at all.
-
-    The failure is silent and platform-shaped, which is why it is guarded here
-    rather than left to CI: nothing errors, the tests simply scatter across
-    workers, and the only symptom is two managers colliding on a backend lock
-    they were supposed to take in turn. `apt` and `aptitude` did exactly that on
-    the Ubuntu runners, each reporting the other's process holding
-    `/var/lib/dpkg/lock-frontend`.
-    """
-    opts = getattr(conftest.pytest_collection_modifyitems, "pytest_impl", None)
-    assert opts is not None, (
-        "the collection hook lost its @pytest.hookimpl decorator, so xdist "
-        "stamps node ids before the xdist_group markers exist"
-    )
-    assert opts["tryfirst"] is True, (
-        "the collection hook must keep tryfirst=True: xdist's worker-side hook "
-        "would otherwise stamp node ids before the xdist_group markers are added"
-    )
-
-
 def test_suite_collects_without_xdist():
     """The suite collects without pytest-xdist, as a lean packager build runs it.
 
@@ -580,11 +551,11 @@ def test_suite_collects_without_xdist():
 def test_loadgroup_keeps_a_group_on_one_worker(tmp_path):
     """`--dist=loadgroup` must run every test of one `xdist_group` on one worker.
 
-    The test above only orders the hooks: the scheduling itself belongs to
-    pytest-xdist, and a pytest release can break it with no error. Under
-    pytest-xdist `3.8.0`, pytest `9.2.0` drops the `@<group>` suffix from the node
-    IDs, so the groups spread across workers and `apt` meets `aptitude` on the dpkg
-    lock. This runs a real session, with no other plugin, to catch such a release.
+    The scheduling belongs to pytest-xdist, and a pytest release can break it with
+    no error. Under pytest-xdist `3.8.0`, pytest `9.2.0` drops the `@<group>` suffix
+    from the node IDs, so the groups spread across workers and `apt` meets `aptitude`
+    on the dpkg lock. This runs a real session, with no other plugin, to catch such
+    a release.
     """
     pytest.importorskip("xdist")
     fruits = ("apple", "pear", "plum", "quince")

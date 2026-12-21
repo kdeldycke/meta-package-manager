@@ -16,12 +16,13 @@
 
 """Every Markdown link to a heading also resolves on GitHub.
 
-`docs/conf.py` points `myst_heading_slug_func` at docutils' `make_id`, so a
-link written `unsupported.md#paq` is right on the published site. GitHub slugs
-the rendered text of the same heading instead, and keeps what `make_id` drops:
-the hyphen of each space around a glyph, and the variation selector after a
-glyph like `☠`. A link to a title that ends in a verdict glyph thus finds no
-anchor when the page is read on GitHub.
+`docs/conf.py` sets `myst_heading_slug_func` to the `docutils` preset of
+myst-parser, which returns the IDs of docutils' `make_id`. So a link written
+`unsupported.md#paq` is right on the published site. GitHub slugs the rendered
+text of the same heading instead, and keeps what `make_id` drops: the hyphen of
+each space around a glyph, and the variation selector after a glyph like `☠`. A
+link to a title that ends in a verdict glyph thus finds no anchor when the page
+is read on GitHub.
 
 Neither reader can be dropped, so a heading whose two slugs disagree carries an
 `<a name="{anchor}">` companion with the `make_id` spelling. That HTML anchor

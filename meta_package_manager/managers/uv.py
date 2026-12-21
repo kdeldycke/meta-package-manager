@@ -27,7 +27,7 @@ from extra_platforms import ALL_PLATFORMS
 
 from ..execution import READ_ONLY_TIMEOUT
 from ..manager import PackageManager
-from .pip import _EXTERNALLY_MANAGED_PROBE
+from .pip import _externally_managed
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -187,26 +187,17 @@ class UV(UVBase):
                 timeout=timeout,
                 check=False,
             )
-            lines = found.stdout.splitlines()
-            if found.returncode != 0 or len(lines) != 1:
-                return None
-            python = Path(lines[0])
-            probe = subprocess.run(
-                (str(python), "-c", _EXTERNALLY_MANAGED_PROBE),
-                capture_output=True,
-                encoding="UTF-8",
-                errors="replace",
-                stdin=subprocess.DEVNULL,
-                timeout=timeout,
-                check=False,
-            )
         except (OSError, subprocess.SubprocessError) as error:
             logging.debug(
                 f"Cannot tell which Python uv pip targets: {error}",
                 extra={"label": self.id},
             )
             return None
-        return python if probe.stdout.strip() == "1" else None
+        lines = found.stdout.splitlines()
+        if found.returncode != 0 or len(lines) != 1:
+            return None
+        python = Path(lines[0])
+        return python if _externally_managed(python, timeout) else None
 
     @property
     def installed(self) -> Iterator[Package]:

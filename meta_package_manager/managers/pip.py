@@ -87,6 +87,52 @@ and free of pip's own import-time side effects.
 """
 
 
+def _probe_interpreter(
+    python_path: Path,
+    code: str,
+    timeout: float | None,
+) -> subprocess.CompletedProcess[str] | None:
+    """Run the `code` one-liner inside the candidate interpreter at `python_path`.
+
+    The plumbing shared by the guards of the `pip` manager and by the {pep}`668`
+    guard of the `uv` manager. Each hands over its own one-liner and reads the
+    answer off the captured `<stdout>` and exit code. A `timeout` of `None`
+    takes the {data}`~meta_package_manager.execution.READ_ONLY_TIMEOUT`
+    read-only cap.
+
+    The output decodes as UTF-8, and each byte that does not decode becomes
+    a replacement character. The answers the guards read are ASCII, and a
+    candidate can print anything around them.
+
+    Returns `None` when the probe never ran to completion (a missing or
+    non-executable file, an interpreter hanging past the timeout), so the
+    caller keeps the candidate rather than hide a usable interpreter.
+    """
+    try:
+        return subprocess.run(
+            (str(python_path), "-c", code),
+            capture_output=True,
+            encoding="UTF-8",
+            errors="replace",
+            stdin=subprocess.DEVNULL,
+            timeout=READ_ONLY_TIMEOUT if timeout is None else timeout,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _externally_managed(python_path: Path, timeout: float | None) -> bool:
+    """Whether {pep}`668` blocks `pip install` into the default scope of a Python.
+
+    Runs {data}`_EXTERNALLY_MANAGED_PROBE` in the interpreter at `python_path`,
+    through {func}`_probe_interpreter`. A probe that does not complete, or that
+    prints anything but `1`, returns `False`.
+    """
+    result = _probe_interpreter(python_path, _EXTERNALLY_MANAGED_PROBE, timeout)
+    return result is not None and result.stdout.strip() == "1"
+
+
 _DEP_SPEC_SPLIT_REGEX = re.compile(
     r"^(?P<name>[A-Za-z0-9_.\-]+)(?P<extras>\[[^\]]+\])?(?P<rest>.*)$"
 )
@@ -346,40 +392,6 @@ class Pip(PackageManager):
             return False
         return installer.strip().lower() == "brew"
 
-    def _probe_interpreter(
-        self,
-        python_path: Path,
-        code: str,
-    ) -> subprocess.CompletedProcess[str] | None:
-        """Run the `code` one-liner inside the candidate interpreter at `python_path`.
-
-        The plumbing shared by the two eligibility guards below, which each hand
-        over their own one-liner and read the answer off the captured `<stdout>`
-        and exit code. The probe inherits the `--timeout` override when one is
-        set, else the {data}`~meta_package_manager.execution.READ_ONLY_TIMEOUT`
-        read-only cap.
-
-        The output decodes as UTF-8, and each byte that does not decode becomes
-        a replacement character. The answers the guards read are ASCII, and a
-        candidate can print anything around them.
-
-        Returns `None` when the probe never ran to completion (a missing or
-        non-executable file, an interpreter hanging past the timeout), so the
-        caller keeps the candidate rather than hide a usable interpreter.
-        """
-        timeout = self.timeout if self.timeout is not None else READ_ONLY_TIMEOUT
-        try:
-            return subprocess.run(
-                (str(python_path), "-c", code),
-                capture_output=True,
-                encoding="UTF-8",
-                errors="replace",
-                timeout=timeout,
-                check=False,
-            )
-        except (OSError, subprocess.SubprocessError):
-            return None
-
     def _pip_install_blocked(self, python_path: Path) -> bool:
         """Would {pep}`668` block `pip install` into `python_path`'s default scope?
 
@@ -395,10 +407,7 @@ class Pip(PackageManager):
         prints anything unexpected returns `False`, leaving discovery untouched
         rather than hiding a usable interpreter.
         """
-        result = self._probe_interpreter(python_path, _EXTERNALLY_MANAGED_PROBE)
-        if result is None:
-            return False
-        return result.stdout.strip() == "1"
+        return _externally_managed(python_path, self.timeout)
 
     def _pip_module_missing(self, python_path: Path) -> bool:
         """Does `python_path` carry no `pip`, leaving `python -m pip` unrunnable?
@@ -430,7 +439,7 @@ class Pip(PackageManager):
         returns `False`, leaving discovery untouched rather than hiding a usable
         interpreter.
         """
-        result = self._probe_interpreter(python_path, _PIP_MODULE_PROBE)
+        result = _probe_interpreter(python_path, _PIP_MODULE_PROBE, self.timeout)
         if result is None:
             return False
         stdout = result.stdout or ""

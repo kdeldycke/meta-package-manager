@@ -91,12 +91,12 @@ What `file(1)` reports for each published binary:
 
 ```{code-block} shell-session
 $ file ./meta-package-manager-*
-./meta-package-manager-8.3.0-linux-arm64.bin:   ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=ca628d25211a1d5059e24099c47640b71d033ec2, for GNU/Linux 3.7.0, stripped
-./meta-package-manager-8.3.0-linux-x64.bin:     ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=4feb871f208687ff81e386eb5f7635b0c03b7b63, for GNU/Linux 3.2.0, stripped
-./meta-package-manager-8.3.0-macos-arm64.bin:   Mach-O 64-bit executable arm64
-./meta-package-manager-8.3.0-macos-x64.bin:     Mach-O 64-bit executable x86_64
-./meta-package-manager-8.3.0-windows-arm64.exe: PE32+ executable (console) Aarch64, for MS Windows
-./meta-package-manager-8.3.0-windows-x64.exe:   PE32+ executable (console) x86-64, for MS Windows
+./meta-package-manager-8.3.1-linux-arm64.bin:   ELF 64-bit LSB executable, ARM aarch64, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux-aarch64.so.1, BuildID[sha1]=00bf6f78fd00bf309a523559a4b2eb60f2211449, for GNU/Linux 3.7.0, stripped
+./meta-package-manager-8.3.1-linux-x64.bin:     ELF 64-bit LSB executable, x86-64, version 1 (SYSV), dynamically linked, interpreter /lib64/ld-linux-x86-64.so.2, BuildID[sha1]=317584f55b005b487c2caaf6428c7d14b15b04b3, for GNU/Linux 3.2.0, stripped
+./meta-package-manager-8.3.1-macos-arm64.bin:   Mach-O 64-bit executable arm64
+./meta-package-manager-8.3.1-macos-x64.bin:     Mach-O 64-bit executable x86_64
+./meta-package-manager-8.3.1-windows-arm64.exe: PE32+ executable (console) Aarch64, for MS Windows
+./meta-package-manager-8.3.1-windows-x64.exe:   PE32+ executable (console) x86-64, for MS Windows
 ```
 
 ## Antivirus false positives on Windows binaries

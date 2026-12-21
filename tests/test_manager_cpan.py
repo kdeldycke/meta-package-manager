@@ -364,8 +364,12 @@ def test_unreadable_site_directory_keeps_the_rule_off(new_cpan, answers):
         assert manager.user_install_dir is None
 
 
-def test_no_sibling_perl_keeps_the_rule_off(new_cpan, tmp_path):
-    """Without a `perl` beside `cpan`, no probe runs and the rule stays off."""
+def test_no_perl_keeps_the_rule_off(new_cpan, tmp_path):
+    """Without a `perl` to run `cpan`, no probe runs and the rule stays off.
+
+    The stand-in `cpan` does not exist: it names no interpreter in a shebang, and
+    no `perl` sits beside it.
+    """
     manager, calls = new_cpan({"-MConfig": perl_config(tmp_path)})
     manager.__dict__["cli_path"] = tmp_path / "elsewhere" / "cpan"
     with patch(PATCH_ACCESS, return_value=False):

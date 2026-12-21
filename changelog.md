@@ -5,40 +5,33 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
-- **Breaking:** [bar-plugin] Replace the SwiftBar and Xbar plugin of the package with a menu that links to its new home, [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.
+- **Breaking:** [bar-plugin,mpm] Replace the SwiftBar and Xbar plugin of the package, and the output of `outdated --plugin-output`, with a menu that says the plugin moved to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.
+- **Breaking:** [gnome-shell] Move the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), whose releases now carry its zip instead of those of `mpm`. The source distribution of `mpm` drops its sources too.
 - **Deprecated:** [mpm] Deprecate `--bar-plugin-path` and `outdated --plugin-output`, which `9.0.0` removes.
-- [gnome-shell] Move the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), whose releases now carry its zip instead of those of `mpm`.
-- [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
+- [rpm-ostree] Add `rpm-ostree` for Fedora's image-based variants, with `installed`, `outdated`, `search`, `install`, `upgrade --all`, `remove`, `sync` and `cleanup` support.
 - [oma] Add `oma`, the package manager of AOSC OS, with `installed`, `outdated`, `orphans`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [mpm] Add `mpm` to `deb-get` ([wimpysworld/deb-get#2036](https://github.com/wimpysworld/deb-get/pull/2036)), which installs it from the PPA with `deb-get install meta-package-manager`.
 - [mpm] Keep the comments, the blank lines and the order of the file that `dump --merge` and `dump --update-version` edit.
 - [dnf,dnf5,yum] Skip the manager on a host booted from ostree, like Fedora IoT or Silverblue, where `rpm-ostree` manages the packages.
 - [uv] Skip the manager when `uv pip` targets an externally managed Python, like the system Python of Arch Linux or Debian.
 - [gem] Limit `outdated` and `upgrade --all` to the gems of the user directory when RubyGems installs there by default, like on Arch Linux and Debian 13.
-- [cpan] Limit `outdated` and `upgrade --all` to the modules of the local::lib directory when cpan installs there by default, like with the system Perl of Arch Linux and macOS.
+- [cpan] Limit `outdated` and `upgrade --all` to the local::lib modules when cpan installs there by default, like with the system Perl of Arch Linux and macOS.
 - [mpm] Mark a package or manager that the cooldown or its host skips with `⊘` on the trail, and leave it out of the finisher's count.
+- [aura,pacaur,pacman,paru,pikaur,trizen] Skip `upgrade --all` on Omarchy `4.0.0` and later, where a pacman hook aborts each full upgrade that `omarchy update` did not start.
+- [yay] Limit `upgrade --all` and `outdated` to the AUR packages on Omarchy `4.0.0` and later, where `omarchy update` runs the repository upgrade.
+- [mpm] Log `Nothing to upgrade.` when `upgrade --all` finds no outdated package of a manager that upgrades packages one by one.
 - [mpm] Raise the `click-extra` floor to `10.4.0`, which adds the `⊘` skip state of the trail: below it, every batch command fails.
 - [mpm] Raise the `extra-platforms` floor to `15.0.0`, which recognizes Omarchy: below it, each command on Omarchy reports an unrecognized Linux distribution.
 - [mpm] Add `tomlrt` `2.2` or newer to the runtime dependencies. Packagers who list it in the test dependencies move it to the runtime ones.
+- [mpm] Bump the in-repo Guix and Nix recipes to `8.3.1`, and build the Nix one against `click-extra` `10.3.1` and `click` `8.5.1`.
 - [mpm] Raise the docs floor of `myst-parser` to `5.2`, below which the docs build fails.
 - [mpm] Raise the docs floor of `sphinxcontrib-mermaid` to `2.1`, which fixes the zoom of the diagrams.
 - [mpm] Remove the `pytest` cap of the `test` group, and raise its `pytest-xdist` floor to `3.9.0`, which groups tests under `--dist=loadgroup` with `pytest` `9.2`.
-- [mpm] Refresh the benchmark against `topgrade` `17.17.0`: 13 tools it drives get a row, and `pkg-tools` gets its `topgrade` support.
-- [mpm] Record `bootc`, `freebsd-update`, `pkgbase`, `syspatch` and `sysupgrade` as unsupported operating system updaters, and `lucidlink` and `tailscale` as self-updating applications.
-- [mpm] Record `omarchy` as unsupported: its package commands wrap `pacman` and `yay`, and `topgrade` drives its update.
-- [mpm] Record `asahi-linux` as unsupported: its installer writes a whole system, and `dnf5` reads the Copr repositories of Fedora Asahi Remix.
-- [mpm] Record `aurora-silicon` as unsupported: `pacman` and `dnf5` read its package repositories, and `aurora-update` rebuilds the whole NixOS system.
-- [mpm] Record `gravity-linux` as unsupported: `dnf5` reads both the Fedora repositories and its COPR repository.
-- [aura,pacaur,pacman,paru,pikaur,trizen] Skip `upgrade --all` on Omarchy `4.0.0` and later, where a pacman hook aborts each full upgrade that `omarchy update` did not start.
-- [yay] Limit `upgrade --all` and `outdated` to the AUR packages on Omarchy `4.0.0` and later, where `omarchy update` runs the repository upgrade.
 - [mise] Stop listing a lazy tool that is not installed yet as outdated.
 - [mise,mpm] Stop running the mise shim of a tool that is not installed yet, which installed that tool during manager detection.
-- [cpan] Skip the manager while CPAN.pm has no configuration, and read its version without starting the first-run setup that installs local::lib.
-- [cpan] Document the macOS occurrence of the first-run setup: under `mpm` `8.3.1` it added the local::lib exports to `~/.zshrc`.
+- [cpan] Skip the manager while CPAN.pm has no configuration, and read its version without starting the first-run setup that installs local::lib and, on macOS, adds its exports to `~/.zshrc`.
 - [mpm] End a timed-out command that `mpm` runs with `sudo` when it exits on `SIGTERM`, instead of leaving it running with its locks.
 - [mpm] Ask for the `sudo` password up front when `sudoers` waives it only for other commands, like on Omarchy, instead of failing each escalated command.
-- [mpm] Pass the test suite on hosts that lack `apt`, `cargo` or every `--xkcd` manager, or that `extra-platforms` does not recognize, like Omarchy.
-- [mpm] Pass the test suite when `uvx` cannot reach the package index to download `repomatic`.
 - [paru,pikaur,trizen,yay] Fix `mpm install` and `mpm search --exact`, which found no package that only the AUR provides.
 - [cpan] Report a module that `cpan` cannot find as not found instead of installed, so `mpm install` tries the next manager.
 - [mpm] Fix `restore`, which installed packages of managers that cannot enforce an active cooldown. To install them anyway, pass `--cooldown best-effort`.
@@ -47,23 +40,24 @@
 - [vcpkg] Fix `mpm install` and `mpm search`, which found no package by its `name:triplet` ID.
 - [mpm] Fix the `mpm install` help, which claimed that selecting one manager skips the search.
 - [emerge] Skip the orphan sweep of `cleanup --orphans` under an enforced cooldown, since it upgrades `@world` first.
-- [mason] Fix `install`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
+- [mason] Fix `install`, `upgrade`, `remove` and `sync`, which did nothing and reported success when the configuration loads mason on demand, like on Omarchy.
 - [mise] Return no result, instead of an error, when `mise search` finds no matching tool.
 - [pip] Fix the standalone binaries, which never found `pip`: they now skip their own embedded interpreter and use the Python found on `PATH`.
 - [mpm] Fix the copy button of the docs, which also copied the output of each `mpm` command.
 - [mpm] Fix the links to the sections of unsupported managers, which found no section when the docs are read on GitHub.
+- [antigravity-cli-plugins,cpan,lure,mamba,microdnf,micromamba,miktex,mpm,pmerge] Fix the links to other pages and sections of the documentation, which found no target.
+- [mpm] Fix the release verification steps of the install page, whose `gh attestation verify` command failed on the Python packages.
 - [mpm] Add a landing page at the root of `mpm.run`, and move the documentation home of the CLI to `/cli/`.
-- [mpm] Line up the menu bars of the capture cards on the landing page, and scale the GNOME capture to the text size of the SwiftBar one.
-- [mpm] Name the `mpm.zip` download of mpm.app on the landing page, under its Homebrew cask.
-- [mpm] Show the version of each component on the landing page.
-- [mpm] Open the links of the landing page that leave `mpm.run` in a new tab.
-- [mpm] Drop the script of the landing page: it is static, and its links open a new tab from the markup.
-- [mpm] Mark the source links of the landing page with a GitHub icon, and narrow the GNOME card to the CLI it wraps.
-- [mpm] Keep only the status items in the menu bar of the app card on the landing page, and hang its panel from the mpm icon.
-- [mpm] Show the live desktop capture of mpm.app on the landing page, taken by its own screenshot workflow.
 - [mpm] Move the bar plugin and GNOME Shell extension links to the sidebar's *Project* section, where external links show an icon and open a new tab.
-- [mpm] Point reports about mpm.app, the SwiftBar/Xbar plugin and the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app/issues) from the issue form.
+- [mpm] Point reports about mpm.app, the SwiftBar/Xbar plugin and the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app/issues) from the issue chooser.
 - [bar-plugin,gnome-shell] Move the upstream entries of the bar plugin and the GNOME Shell extension to [the upstream page of mpm.app](https://mpm.run/app/upstream/).
+- [mpm] Refresh the benchmark against `topgrade` `17.17.0`: 13 tools it drives get a row, and `pkg-tools` gets its `topgrade` support.
+- [mpm] Record `bootc`, `freebsd-update`, `pkgbase`, `syspatch` and `sysupgrade` as unsupported operating system updaters, and `lucidlink` and `tailscale` as self-updating applications.
+- [mpm] Record `omarchy` as unsupported: its package commands wrap `pacman` and `yay`, and `topgrade` drives its update.
+- [mpm] Record `asahi-linux` as unsupported: its installer writes a whole system, and `dnf5` reads the Copr repositories of Fedora Asahi Remix.
+- [mpm] Record `aurora-silicon` as unsupported: `pacman` and `dnf5` read its package repositories, and `aurora-update` rebuilds the whole NixOS system.
+- [mpm] Record `gravity-linux` as unsupported: `dnf5` reads both the Fedora repositories and its COPR repository.
+- [mpm] Pass the test suite when `uvx` cannot reach the package index to download `repomatic`.
 
 ## [`8.3.1` (2026-11-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.0...v8.3.1)
 

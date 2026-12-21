@@ -152,8 +152,7 @@ class Mise(PackageManager):
 
         A symlink named `mise` is the binary under another path, not a shim. A
         shim that mise writes as a copy or as a hard link, as it can on Windows,
-        is not recognized here. A probe that cannot run counts as a usable binary,
-        which is how every shim counted before this check.
+        is not recognized here. A probe that cannot run counts as a usable binary.
         """
         if not os.path.islink(file):
             return False

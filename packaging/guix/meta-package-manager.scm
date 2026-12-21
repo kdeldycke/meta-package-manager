@@ -39,13 +39,9 @@
     ;; Upstream uses uv-build which is not yet available in Guix.
     (arguments
      (list #:build-backend "setuptools.build_meta"))
-    ;; python-pytest-xdist: the 8.3.0 tests set its xdist_group marker, which
-    ;; strict_markers rejects when no plugin registers it.  Drop it once the
-    ;; definition builds a release whose tests/conftest.py declares the marker.
     ;; python-pyyaml: tests/test_cli_sbom.py and tests/test_docs.py import it.
     (native-inputs
      (list python-pytest
-           python-pytest-xdist
            python-pyyaml
            python-setuptools))
     (propagated-inputs

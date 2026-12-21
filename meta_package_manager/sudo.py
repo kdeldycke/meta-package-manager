@@ -111,8 +111,7 @@ from dataclasses import dataclass, replace
 from functools import cache
 from typing import Final
 
-from click_extra import echo
-from click_extra.envvar import env_copy
+from click_extra import echo, env_copy
 from extra_platforms import is_any_windows
 
 from .shell_env import FORCED_LOCALE_ENV

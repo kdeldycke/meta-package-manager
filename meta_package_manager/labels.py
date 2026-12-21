@@ -374,8 +374,7 @@ does the anchoring and case-folding (see {func}`generate_content_rules`).
 
 FILE_RULES_STATIC: TLabelRules = [
     # The bar_plugin.py notice that the plugin left when it moved to mpm-app (no
-    # trailing slash: a module, not a package directory). The GNOME Shell
-    # extension moved there too.
+    # trailing slash: a module, not a package directory).
     ("🔌 plugin", ("meta_package_manager/bar_plugin*", "tests/*bar_plugin*")),
     (f"{MANAGER_PREFIX}mpm", ("meta_package_manager/*",)),
 ]

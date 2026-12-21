@@ -177,9 +177,7 @@ class Oma(PackageManager):
         ```
         """  # noqa: E501
         output = self.run_cli("search", "--json", query, must_succeed=True)
-        if not output.strip():
-            return
-        for record in json.loads(output):
+        for record in self.parse_json(output) or ():
             yield self.package(
                 id=record["name"],
                 latest_version=record["new_version"],

@@ -174,10 +174,11 @@ Different managers are otherwise independent processes over disjoint state, so r
 them in parallel is safe. The exception is a handful that drive a *shared* backend and
 serialize on its lock:
 
-- `apt`, `apt-mint`, `deb-get`, `nala`, `oma` and `pacstall` all reach {command}`dpkg`
-  (`/var/lib/dpkg/lock`). `pacstall` belongs here despite its `pac` prefix and its
-  AUR-inspired design: it builds its pacscripts into `.deb` archives and installs
-  those, so it contends with the Debian family and never touches pacman's database.
+- `apt`, `apt-mint`, `aptitude`, `deb-get`, `nala`, `oma` and `pacstall` all reach
+  {command}`dpkg` (`/var/lib/dpkg/lock`). `pacstall` belongs here despite its `pac`
+  prefix and its AUR-inspired design: it builds its pacscripts into `.deb` archives
+  and installs those, so it contends with the Debian family and never touches
+  pacman's database.
 - `brew` and `cask` are the *same* {command}`brew` binary and serialize on
   Homebrew's own update lock: two concurrent `brew update` (which {command}`mpm sync`
   issues identically for both, as the formula/cask split does not apply to it) collide,
@@ -485,11 +486,13 @@ def warm_availability(managers: Iterable[PackageManager]) -> None:
 def _state_outcome(data: dict) -> bool | None:
     """The outcome a manager's result draws on its trail line.
 
-    An explicit `data["skipped"]` flag marks the line `⊘`: `upgrade --all` sets
-    it on a manager that its host blocks or that the cooldown holds back, which
-    runs no command. A non-empty `data["errors"]` (CLI errors, or a read query's
-    error list) or an explicit `data["failed"]` flag (an unhealthy `doctor`
-    diagnosis) marks the line `✘`. Any other result marks it `✓`.
+    An explicit `data["skipped"]` flag marks the line `⊘`, for a manager that
+    runs no command. `upgrade --all` sets it on a manager that its host blocks
+    or that the cooldown holds back. `cleanup` sets it on a manager whose only
+    selected step is an orphan sweep that the cooldown holds back. A non-empty
+    `data["errors"]` (CLI errors, or a read query's error list) or an explicit
+    `data["failed"]` flag (an unhealthy `doctor` diagnosis) marks the line `✘`.
+    Any other result marks it `✓`.
     """
     if data.get("skipped"):
         return None

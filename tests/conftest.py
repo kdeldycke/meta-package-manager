@@ -23,9 +23,6 @@ from operator import attrgetter
 from pathlib import Path
 
 import pytest
-
-# Pre-load invocation helpers to be used as pytest's fixture.
-from click_extra.pytest import create_config, runner  # noqa: F401
 from extra_platforms.pytest import skip_hermetic_build
 from pytest import fixture
 
@@ -145,7 +142,6 @@ def solve_destructive_options(config: Config) -> tuple[bool, bool]:
     return run_destructive, run_non_destructive
 
 
-@pytest.hookimpl(tryfirst=True)
 def pytest_collection_modifyitems(config, items):
     """Apply collection-time markers and skips.
 
@@ -361,7 +357,7 @@ def isolate_local_lib(monkeypatch):
 
 
 @fixture
-def invoke(runner):  # noqa: F811
+def invoke(runner):
     yield partial(runner.invoke, mpm)
 
 

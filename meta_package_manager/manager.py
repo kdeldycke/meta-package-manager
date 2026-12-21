@@ -665,7 +665,7 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         commands swallow a failed CLI call into an empty result.
 
         Queries whose failure semantics differ keep their own parsing: a per-line
-        NDJSON stream (`antidote`, `yarn`), a hard
+        NDJSON stream (`antidote`, `oma`, `yarn`), a hard
         {exc}`~meta_package_manager.execution.CLIError` on malformed
         payloads (`pwsh-gallery`), a best-effort metadata enrichment logging at
         `DEBUG` (`brew info`), and a listing that falls back to a column format

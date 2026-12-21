@@ -229,12 +229,12 @@ def test_verbatim_card_links_are_rooted():
 
     Sphinx rewrites the paths it owns, per page: the `:img-top:` of the same
     card becomes the `../_images/…` a directory-deep `dirhtml` page needs. A
-    `:link:` gets none of that, so a relative `assets/…` resolved against the
-    page's own URL and reached for `/bar-plugin/assets/…`, which the site does
-    not publish. Same failure, and same fix, as `manpages_url` in `conf.py`:
-    the site is only ever served from the domain root, which is what makes the
-    leading slash safe. Nothing else catches it, `linkcheck` visiting external
-    URLs alone.
+    `:link:` gets none of that, so a relative `assets/…` resolves against the
+    page's own URL, like `/install/assets/…`, which the site does not publish.
+    Same failure, and same fix, as `manpages_url` in `conf.py`: the site is
+    only ever served from the domain root, which is what makes the leading
+    slash safe. Nothing else catches it, `linkcheck` visiting external URLs
+    alone.
     """
     assets = PROJECT_ROOT.joinpath("docs", "assets")
     for page in sorted(PROJECT_ROOT.joinpath("docs").glob("*.md")):
@@ -1611,7 +1611,7 @@ def test_manager_page_headings_survive_a_build(tmp_path):
         'project = "test"\n'
         'extensions = ["myst_parser", "sphinx_design", "click_extra.sphinx"]\n'
         "click_extra_enable_exec_directives = True\n"
-        'myst_enable_extensions = ["attrs_inline", "colon_fence", "deflist"]\n',
+        'myst_enable_extensions = ["attrs_inline", "deflist"]\n',
         encoding="UTF-8",
     )
     (source / "index.md").write_text(
@@ -1870,6 +1870,13 @@ span renders as literal text, with no `href` to resolve.
 WEB_SCHEMES = frozenset({"http", "https", "mailto"})
 """The URL schemes a markdown link in a docstring can point to."""
 
+COLON_FENCE = re.compile(r"^[ \t]*:{3,}.*$", re.MULTILINE)
+"""A line that opens or closes a MyST colon fence.
+
+`docs/conf.py` leaves the `colon_fence` extension of myst-parser off, so the
+manager page that inlines a class docstring renders such a fence as text.
+"""
+
 
 def _strip_code_fences(docstring: str) -> str:
     """Drop the code blocks of a docstring, keeping every prose directive.
@@ -1968,6 +1975,20 @@ def test_docstring_links_are_web_addresses():
         if urlparse(match["destination"]).scheme not in WEB_SCHEMES
     ]
     assert not hits, "Docstring links to no web address:\n" + "\n".join(hits)
+
+
+def test_docstrings_carry_no_colon_fence():
+    """A directive fence in a docstring is made of backticks.
+
+    See `COLON_FENCE`. An admonition that holds a code block takes a fence of
+    four backticks instead.
+    """
+    hits = [
+        f"{path.relative_to(PROJECT_ROOT)}:{lineno}: {match.group().strip()}"
+        for path, lineno, doc in _prose_docstrings()
+        for match in COLON_FENCE.finditer(doc)
+    ]
+    assert not hits, "Colon fences in docstrings:\n" + "\n".join(hits)
 
 
 TRAIL_FAILURE_GLYPH = "\u2718"

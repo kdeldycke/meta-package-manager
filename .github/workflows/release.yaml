@@ -102,6 +102,9 @@ jobs:
       REPOMATIC_PAT: ${{ secrets.REPOMATIC_PAT }}
       VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
 
+  # The jobs below are this repository's own: `repomatic init` regenerates the
+  # jobs above, and carries these through as written.
+  #
   # Prepare a Guix package definition after the release job. Unlike Homebrew, Scoop,
   # NixOS, and AUR, the Guix definition is maintained in this repo (see packaging/guix/).
   # Guix packages live on Codeberg and require reviewed PRs, so this job only updates the

@@ -774,9 +774,10 @@ jobs:
       - name: Run-once unittests
         # `once`-marked tests assert on static project metadata. They behave
         # identically on every OS and Python, so the matrix `tests` job
-        # excludes them and this single runner is their only executor. No `--cov` here: they import no
-        # package code beyond `__version__`, so measuring them is pointless
-        # and would only invite a spurious floor check.
+        # excludes them and this single runner is their only executor. No
+        # `--cov` here: they import no package code beyond `__version__`, so
+        # measuring them is pointless and would only invite a spurious floor
+        # check.
         run: uv --no-progress run --frozen -- pytest -m once
 
   # A distribution builds mpm from the sdist, outside any git checkout, with the newest release of each dependency it

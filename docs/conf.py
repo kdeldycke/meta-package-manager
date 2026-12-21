@@ -407,12 +407,12 @@ html_show_sourcelink = False
 # for the light_logo/dark_logo pair. The landing page, `index.html`, loads the
 # same pair from there, with the `mpm outdated` capture. The other two entries
 # are read by no theme and shown on no page: `banner-social-dark.png` is the
-# og:image social crawlers fetch, and `icon.png`
-# is where the Chocolatey nuspec points its `<iconUrl>`, that community
-# repository refusing GitHub raw as an icon host and asking for a static CDN
-# (CPMR0033). Both are URLs published outside this repository, so dropping
-# either entry breaks one. Listing docs/assets/ wholesale would drag the other
-# screenshots, the dependency graph and the binary scan reports along.
+# og:image social crawlers fetch, and `icon.png` is where the Chocolatey nuspec
+# points its `<iconUrl>`, that community repository refusing GitHub raw as an
+# icon host and asking for a static CDN (CPMR0033). Both are URLs published
+# outside this repository, so dropping either entry breaks one. Listing
+# docs/assets/ wholesale would drag the other screenshots, the dependency graph
+# and the binary scan reports along.
 html_static_path = [
     "_static",
     "assets/banner-social-dark.png",

@@ -16,7 +16,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from pathlib import Path
 from typing import ClassVar
@@ -365,10 +364,10 @@ class RPM_OSTree(PackageManager):
             must_succeed=True,
             auto_extra_args=True,
         )
-        matches = json.loads(output) if output else []
-        if not matches or not isinstance(matches[0], dict):
+        # `--jsonpath` prints its matches as a JSON array.
+        deployment = next(iter(self.parse_json(output) or ()), None)
+        if not isinstance(deployment, dict):
             return
-        deployment = matches[0]
 
         names = deployment.get("packages") or []
         checksum = deployment.get("checksum")
@@ -490,10 +489,9 @@ class RPM_OSTree(PackageManager):
             must_succeed=True,
             auto_extra_args=False,
         )
-        matches = json.loads(output) if output else []
-        if not matches:
-            return
-        for _type, package_id, (old_evr, _old_arch), (new_evr, new_arch) in matches[0]:
+        # `--jsonpath` prints its matches as a JSON array.
+        upgraded = next(iter(self.parse_json(output) or ()), ())
+        for _type, package_id, (old_evr, _old_arch), (new_evr, new_arch) in upgraded:
             yield self.package(
                 id=package_id,
                 installed_version=old_evr,

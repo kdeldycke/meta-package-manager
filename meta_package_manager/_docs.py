@@ -305,11 +305,12 @@ constant of its own rather than an entry in either.
 def _heading_slug(title: str) -> str:
     """Slugify a markdown heading the way the Sphinx build does.
 
-    `docs/conf.py` pins `myst_heading_slug_func` to docutils' `make_id`, which
-    strips the non-ASCII glyphs off a title, collapses whitespace runs to a
-    single hyphen and lowercases the rest. Reimplemented here rather than
-    imported: `docutils` reaches this project through the docs dependency
-    group alone, and the benchmark table renders under the test group too.
+    `docs/conf.py` sets `myst_heading_slug_func` to the `docutils` preset of
+    myst-parser, which returns the IDs of docutils' `make_id`. `make_id` strips
+    the non-ASCII glyphs off a title, collapses whitespace runs to a single
+    hyphen and lowercases the rest. Reimplemented here rather than imported:
+    `docutils` reaches this project through the docs dependency group alone,
+    and the benchmark table renders under the test group too.
     `test_unsupported_anchors_match_docutils` holds the two in lockstep.
 
     Markdown syntax is dropped first, since a slug is computed from the
@@ -1686,9 +1687,9 @@ def manager_intro(manager_id: str) -> str:
     cross-reference is fully qualified or names a module sibling
     (`` {class}`PKG` ``, `` {meth}`Yay.cooldown_env` ``): a bare class-member
     reference resolves in the API docs and breaks on the manager page. A code
-    block nested in an admonition gives that admonition a colon fence
-    (`:::{note}`): an unclosed fence, or a 3-backtick fence inside another one,
-    garbles both pages.
+    block nested in an admonition gives that admonition a fence of four
+    backticks, as the docs build parses no colon fence: an unclosed fence, or a
+    3-backtick fence inside another one, garbles both pages.
     ```
     """
     m = pool[manager_id]
@@ -2643,9 +2644,9 @@ def _changelog_entries() -> dict[str, tuple[ChangelogEntry, ...]]:
     heuristic mining, only a read: every scope keys the entries naming it, and
     a multi-scope entry is filed under each one it names.
 
-    Indexing every tag, in place of the pool alone, is what would let a page
-    other than a manager's read its own history through
-    {func}`scope_changelog`. A scope no page renders costs one key.
+    The index keys every tag, not the pool IDs alone. Only the manager pages
+    read it, through {func}`scope_changelog`, and a scope that no page renders
+    costs one key.
 
     Entries keep their changelog order, which is newest release first and
     curated within a release. Cached: one parse feeds every page.
@@ -2758,11 +2759,10 @@ def scope_changelog(scope: str) -> str:
 
     Every change `mpm` shipped under that scope, grouped by the release that
     carried it, newest first. A manager page passes its own ID. The entry text
-    is reproduced
-    verbatim: the changelog is the curated wording, and rewriting it here would
-    be one more thing to drift. Reproducing it is only safe because every link
-    it carries is absolute, so nothing breaks one directory deeper in
-    `docs/managers/`.
+    is reproduced verbatim: the changelog is the curated wording, and rewriting
+    it here would be one more thing to drift. Reproducing it is only safe
+    because every link it carries is absolute, so nothing breaks one directory
+    deeper in `docs/managers/`.
 
     A change scoped to several subjects is repeated verbatim on each of their
     pages, carrying no marker of the others: a reader is on one page to read
@@ -2779,9 +2779,7 @@ def scope_changelog(scope: str) -> str:
       bullet states only what is true for all its scopes, and names the history
       of no other subject.
     - The tags cover each subject the change reached. No test can check that:
-      compare them against the files the commit touched. One version-diff fix
-      reached `version.py` and the GNOME Shell extension, was tagged
-      `bar-plugin` alone, and stayed off the page of the extension.
+      compare them against the files the commit touched.
     - A new manager needs a bullet of its own: `test_manager_changelog_entries`
       asserts one for each pool manager.
     ```

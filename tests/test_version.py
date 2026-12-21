@@ -934,18 +934,15 @@ def styled_split(styled: str) -> tuple[str, str]:
 
 
 def test_diff_versions():
-    """Split every pair of the shared corpus where both frontends agree to.
+    """Split every pair of the shared corpus where the corpus asks.
 
     `tests/version-diff-cases.json` is the contract. The frontends of
     [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app) carry their own
     implementations of this function, and assert a copy of this case list
-    against each. They had drifted on 17 of 21 pairs, the JS one stopping short of
-    the separator introducing the diverging token and leaving it in the dimmed
-    prefix.
+    against each.
 
-    A case added to the file is asserted against both implementations on the
-    next run. It is read here rather than parametrized from, so no worker
-    stats the filesystem while collecting.
+    The corpus is read here rather than parametrized from, so no worker stats
+    the filesystem while collecting.
     """
     corpus = json.loads(
         PROJECT_ROOT.joinpath("tests", "version-diff-cases.json").read_text(

@@ -27,7 +27,7 @@ The package directory name must match the nuspec basename: this is enforced by [
 
 The Nix package definition is maintained in-tree at `packaging/nix/` while [NixOS/nixpkgs#506145](https://github.com/NixOS/nixpkgs/pull/506145) is pending review. The [`nix`](managers/nix.md) job in `release.yaml` runs after the main release, computes the SRI hash of the GitHub source tarball using `nix-prefetch-url`, and updates `package.nix`. The job opens a PR to this repository with the updated definition, which can then be pushed to the nixpkgs PR branch. A definition carrying an `# update-hold:` comment is left as is, and the comment gives the reason. The job opens no PR when no definition changed.
 
-Two dependencies (`click-extra` and `extra-platforms`) are also bundled in `packaging/nix/` since they are not yet in nixpkgs. So is `cloup` `4.0.0`, and `click` is pinned to `8.5.0`, until nixpkgs ships both. `overlay.nix` adds them to the Python package set, and both `default.nix` and `flake.nix` read it. Once the nixpkgs PR lands and nixpkgs catches up, the overlay and bundled dependencies become unnecessary.
+Two dependencies (`click-extra` and `extra-platforms`) are also bundled in `packaging/nix/` since they are not yet in nixpkgs. So is `cloup` `4.0.0`, and `click` is pinned to `8.5.1`, until nixpkgs ships both. `overlay.nix` adds them to the Python package set, and both `default.nix` and `flake.nix` read it. Once the nixpkgs PR lands and nixpkgs catches up, the overlay and bundled dependencies become unnecessary.
 
 ## Channels refreshed by hand
 

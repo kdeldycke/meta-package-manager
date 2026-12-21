@@ -121,7 +121,7 @@ The documentation of [mpm.app](https://github.com/kdeldycke/mpm-app) lives under
 
 A Worker route runs before Pages, so no request under `/app/` reaches this project: `docs/_redirects` and `docs/404.html` never apply there. The Worker puts the prefix back on each redirect the `mpm-app` project answers, like `/install` to `/install/`. Its source is [`cloudflare/app-router.js`](https://github.com/kdeldycke/mpm-app/blob/main/cloudflare/app-router.js), which also gives the command that deploys it. No workflow deploys it: a change to it is deployed by hand, with a token that can edit Workers scripts and routes.
 
-The landing page at `/` shows two pictures from `/app/_static/`: the mpm.app panel and the menu of the bar plugin. mpm-app lists both in its `html_static_path`, which keeps their URLs stable.
+The landing page at `/` shows three pictures from `/app/_static/`: the mpm.app panel, the menu of the GNOME Shell extension and the menu of the bar plugin. Each picture has a light and a dark file. mpm-app lists all six in its `html_static_path`, which keeps their URLs stable.
 
 ## The published tree carries only what it serves
 

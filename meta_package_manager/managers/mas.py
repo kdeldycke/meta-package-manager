@@ -101,6 +101,13 @@ class MAS(PackageManager):
     ```
     """
 
+    _UNLISTED_ERROR = "No apps found in the App Store for"
+    """What `mas lookup` prints for an ID the store does not list.
+
+    A lookup that fails to reach the store reads `Failed to lookup app for`
+    instead. See [`MASError`](https://github.com/mas-cli/mas/blob/v7.0.0/Sources/mas/Models/MASError.swift#L41-L42).
+    """
+
     def brewfile_entry(self, package):
         """Emit the display name of the app, with its adamID as the `id:` keyword.
 
@@ -187,13 +194,6 @@ class MAS(PackageManager):
                 installed_version=app["version"],
                 latest_version=app["newVersion"],
             )
-
-    _UNLISTED_ERROR = "No apps found in the App Store for"
-    """What `mas lookup` prints for an ID the store does not list.
-
-    A lookup that fails to reach the store reads `Failed to lookup app for`
-    instead. See [`MASError`](https://github.com/mas-cli/mas/blob/v7.0.0/Sources/mas/Models/MASError.swift#L41-L42).
-    """
 
     def _lookup(self, adam_id: str) -> Iterator[dict]:
         """Read the App Store record of an app from `mas lookup --json`.

@@ -131,7 +131,7 @@ class MAS(PackageManager):
 
     @staticmethod
     def _parse_json_stream(output: str) -> Iterator[dict]:
-        """Parse mas `--json` output as a stream of concatenated JSON objects.
+        r"""Parse mas `--json` output as a stream of concatenated JSON objects.
 
         Each object describes one app.
 
@@ -139,7 +139,7 @@ class MAS(PackageManager):
         `mas` emits one JSON object per record but does not escape control
         characters (`U+0000`-`U+001F`, `U+2028`) inside string fields
         like app names and descriptions, so splitting by lines breaks any
-        record whose fields contain a real `\\n` or `U+2028`. Walking
+        record whose fields contain a real `\n` or `U+2028`. Walking
         the buffer with {meth}`json.JSONDecoder.raw_decode` instead lets
         each object terminate at its own closing brace, and `strict=False`
         permits the embedded control characters that the upstream output
@@ -169,7 +169,7 @@ class MAS(PackageManager):
         {"adamID":1295203466,"bundleID":"com.microsoft.rdc.macos","name":"Microsoft Remote Desktop","version":"10.7.6"}
         {"adamID":409183694,"bundleID":"com.apple.iWork.Keynote","name":"Keynote","version":"12.0"}
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli("list", "--json")
 
         for app in self._parse_json_stream(output):
@@ -341,5 +341,5 @@ class MAS(PackageManager):
         Password:
         Uninstalled '/Applications/SimpleLogin.app' to '/Users/kde/.Trash/SimpleLogin.app'
         ```
-        """  # noqa: E501
+        """
         return self.run_cli("uninstall", package_id)

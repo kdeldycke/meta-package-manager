@@ -260,7 +260,7 @@ class VCPKG(PackageManager):
         duckdb[excel]                             Statically link the excel extension into DuckDB
         freexl                   2.0.0#2          FreeXL is an open source library to extract valid data
         ```
-        """  # noqa: E501
+        """
         name, _, triplet = query.partition(":")
         full_specification = "-" in triplet
         listing = self.run_cli("search", name if full_specification else query)

@@ -194,7 +194,7 @@ class RPM_OSTree(PackageManager):
         ostree commit: f392b68304abf7f3e65f94efd6b5d19f430f7f13757f0de581d6276ef42516f6
          nyancat-1.5.2-19.fc45.aarch64
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli("db", "list", checksum, *names, auto_extra_args=False)
         versions = {}
         for line in output.splitlines():
@@ -356,7 +356,7 @@ class RPM_OSTree(PackageManager):
           }
         ]
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "status",
             "--jsonpath",
@@ -467,7 +467,7 @@ class RPM_OSTree(PackageManager):
         then does not apply
         ([coreos/rpm-ostree#1579](https://github.com/coreos/rpm-ostree/issues/1579)).
         ```
-        """  # noqa: E501
+        """
         errors_before = len(self.cli_errors)
         try:
             self.run_cli("upgrade", "--check", sudo=True, auto_extra_args=True)

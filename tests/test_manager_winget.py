@@ -142,7 +142,7 @@ Installed Scope: User
 Installed Architecture: X64
 Installed Location: C:\Users\runneradmin\AppData\Local\Microsoft\WinGet\Packages\sharkdp.hyperfine_Microsoft.Winget.Source_8wekyb3d8bbwe
 Origin Source: winget
-"""  # noqa: E501
+"""
 
 
 def test_installed_lists_every_catalog_match(winget, monkeypatch):

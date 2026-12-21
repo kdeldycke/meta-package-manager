@@ -276,7 +276,7 @@ class Gem(PackageManager):
         (...)
         zlib (default: 3.2.3)
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "list",
             override_extra_env={

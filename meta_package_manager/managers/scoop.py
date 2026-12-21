@@ -266,7 +266,7 @@ class Scoop(PackageManager):
         Creating shim for 'hyperfine'.
         'hyperfine' (1.18.0) was installed successfully!
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(
             "install", f"{package_id}@{version}" if version else package_id
         )
@@ -297,7 +297,7 @@ class Scoop(PackageManager):
         return self.build_cli("update", package_id)
 
     def remove(self, package_id: str) -> str:
-        """Remove one package.
+        r"""Remove one package.
 
         ```{code-block} pwsh-session
 
@@ -305,8 +305,8 @@ class Scoop(PackageManager):
         Uninstalling '7zip' (22.01).
         Removing shim '7z.shim'.
         Removing shim '7z.exe'.
-        Removing shortcut ~\\AppData\\Roaming\\Scoop Apps\7-Zip.lnk
-        Unlinking ~\\scoop\apps\7zip\\current
+        Removing shortcut ~\AppData\Roaming\Scoop Apps\7-Zip.lnk
+        Unlinking ~\scoop\apps\7zip\current
         '7zip' was uninstalled.
         ```
         """

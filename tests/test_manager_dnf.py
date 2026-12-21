@@ -216,12 +216,12 @@ def test_base_reason_wins_over_ostree_marker(manager_class, monkeypatch, tmp_pat
     ),
 )
 def test_search_parses_both_output_shapes(output, expected):
-    """One regex covers dnf4 and dnf5, headers included.
+    r"""One regex covers dnf4 and dnf5, headers included.
 
     dnf5 returned nothing at all before: its tab-separated, indented hits match
     neither the `" : "` separator the pattern required nor an anchor placed at
     the first character. The descriptions are asserted whole because the
-    pattern used to end on `\\S+`, storing every summary as its own first word.
+    pattern used to end on `\S+`, storing every summary as its own first word.
     """
     hits = tuple(
         (match.group("package_id"), match.group("description"))

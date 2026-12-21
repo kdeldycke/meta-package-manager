@@ -1362,7 +1362,7 @@ def inspect_install_root(manager: PackageManager) -> InstallRoot | None:
     except OSError:
         return None
     # Deferred on purpose: `pwd` does not exist on Windows, returned above.
-    import pwd  # noqa: PLC0415
+    import pwd
 
     try:
         owner_name = pwd.getpwuid(uid).pw_name
@@ -1664,7 +1664,7 @@ def prime_sudo(
 
     # Deferred on purpose: `config` pulls in the definitions machinery, which
     # imports back into this module through `manager` and `execution`.
-    from .config import config_file_is_trusted  # noqa: PLC0415
+    from .config import config_file_is_trusted
 
     for manager in escalating_managers:
         # The same file-plus-parent tamper test the config loader applies (see

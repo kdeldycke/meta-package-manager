@@ -245,7 +245,7 @@ class CPAN(PackageManager):
 
     @cached_property
     def _missing_settings(self) -> tuple[str, ...]:
-        """The settings that the configuration of CPAN.pm lacks, if any.
+        r"""The settings that the configuration of CPAN.pm lacks, if any.
 
         Each one makes `CPAN::HandleConfig->load` start the first-run setup,
         except `pushy_https` alone, for which `load` prints a notice and goes on.
@@ -254,7 +254,7 @@ class CPAN(PackageManager):
 
         ```{code-block} console
 
-        $ perl -MCPAN -e 'CPAN::HandleConfig::require_myconfig_or_config(); print "$_\\n" for CPAN::HandleConfig->missing_config_data'
+        $ perl -MCPAN -e 'CPAN::HandleConfig::require_myconfig_or_config(); print "$_\n" for CPAN::HandleConfig->missing_config_data'
         auto_commit
         build_cache
         build_dir
@@ -264,7 +264,7 @@ class CPAN(PackageManager):
 
         Errs on the side of keeping the manager: a probe that cannot run, or that
         prints no setting name, returns no setting.
-        """  # noqa: E501
+        """
         perl = self._perl()
         if perl is None:
             return ()
@@ -283,19 +283,19 @@ class CPAN(PackageManager):
 
     @cached_property
     def _perl_config(self) -> tuple[str, str, str] | None:
-        """The site directory, version and architecture of the Perl of `cpan`.
+        r"""The site directory, version and architecture of the Perl of `cpan`.
 
         `None` when `_perl()` finds no `perl`, or when the probe prints
         something else. The probe loads no CPAN.pm code. On Omarchy `4.5.0`:
 
         ```{code-block} console
 
-        $ perl -MConfig -e 'print "$Config{$_}\\n" for qw(installsitelib version archname)'
+        $ perl -MConfig -e 'print "$Config{$_}\n" for qw(installsitelib version archname)'
         /usr/share/perl5/site_perl
         5.44.0
         aarch64-linux-thread-multi
         ```
-        """  # noqa: E501
+        """
         perl = self._perl()
         if perl is None:
             return None
@@ -610,7 +610,7 @@ class CPAN(PackageManager):
         return None
 
     def _symlinked_inc_targets(self) -> tuple[str, ...]:
-        """Resolved paths of the `@INC` directories `cpan -l` cannot walk.
+        r"""Resolved paths of the `@INC` directories `cpan -l` cannot walk.
 
         An `@INC` entry that is a symlink to a directory is resolved, unless another
         entry already reaches its target. The result is empty when `_perl()` finds
@@ -618,7 +618,7 @@ class CPAN(PackageManager):
 
         ```{code-block} console
 
-        $ perl -e 'print "$_\\n" for @INC'
+        $ perl -e 'print "$_\n" for @INC'
         /etc/perl
         /usr/local/lib/aarch64-linux-gnu/perl/5.40.1
         /usr/local/share/perl/5.40.1

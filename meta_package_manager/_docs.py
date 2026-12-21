@@ -991,7 +991,7 @@ def _support_glyph(
 
 
 def benchmark_managers_table() -> str:
-    """Produce the `Package manager support` table of the benchmark page.
+    r"""Produce the `Package manager support` table of the benchmark page.
 
     Rendered live at Sphinx build time by the ``{python:render}`` block in
     `docs/benchmark.md`, so the table always matches the code being documented.
@@ -1004,7 +1004,7 @@ def benchmark_managers_table() -> str:
     Each manager identifier in the first column is rendered as a link: to its
     dedicated documentation page for implemented managers, or to its homepage
     from the TOML's `homepages` mapping for competitor-only managers. IDs
-    without any known URL render as plain ``\\`code\\```. A wrapped manager's
+    without any known URL render as plain ``\`code\```. A wrapped manager's
     `mpm` glyph links to that same page, the rule every `mpm` ✅ of the
     hand-edited tables follows. The page's card links the source file, so the
     checked-in mirror holds no line anchor that shifts when a class moves.

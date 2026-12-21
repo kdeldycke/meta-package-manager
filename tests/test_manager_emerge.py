@@ -79,7 +79,7 @@ Dependency resolution took 5.36 s (backtrack: 2/20).
  * IMPORTANT: 26 news items need reading for repository 'gentoo'.
  * Use eselect news read to view new items.
 
-"""  # noqa: E501
+"""
 """`emerge --color n --nospinner --update --deep --pretend --columns @world`,
 once `sys-process/htop **` admits the live ebuild, which pulls in `dev-vcs/git`."""
 
@@ -95,7 +95,7 @@ Dependency resolution took 2.77 s (backtrack: 0/20).
  * IMPORTANT: 26 news items need reading for repository 'gentoo'.
  * Use eselect news read to view new items.
 
-"""  # noqa: E501
+"""
 """The same plan once `=sys-process/htop-3.5.3` is masked."""
 
 

@@ -128,7 +128,7 @@ class PWSH_Gallery(PackageManager):
 
     @property
     def installed(self) -> Iterator[Package]:
-        """Fetch installed PowerShell resources.
+        r"""Fetch installed PowerShell resources.
 
         `Get-InstalledPSResource` enumerates every module, script and DSC
         resource in every installed scope. The `Version` property is a
@@ -140,9 +140,9 @@ class PWSH_Gallery(PackageManager):
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
-            "Get-InstalledPSResource | \\
-             Select-Object Name, @{n='Version';e={$_.Version.ToString()}} | \\
+        $ pwsh -NoProfile -NonInteractive -Command \
+            "Get-InstalledPSResource | \
+             Select-Object Name, @{n='Version';e={$_.Version.ToString()}} | \
              ConvertTo-Json -AsArray -Depth 2 -Compress"
         [{"Name":"PSReadLine","Version":"2.3.6"},
          {"Name":"Pester","Version":"5.5.0"}]
@@ -162,7 +162,7 @@ class PWSH_Gallery(PackageManager):
 
     @property
     def outdated(self) -> Iterator[Package]:
-        """Fetch resources with a newer release on the gallery.
+        r"""Fetch resources with a newer release on the gallery.
 
         `PSResourceGet` has no built-in `outdated` cmdlet. The comparison is
         done server-side in a single `pwsh` invocation: each installed resource
@@ -172,17 +172,17 @@ class PWSH_Gallery(PackageManager):
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
-            "Get-InstalledPSResource | ForEach-Object { \\
-             $i = $_; \\
-             $l = Find-PSResource -Name $i.Name -ErrorAction SilentlyContinue \\
-             | Select-Object -First 1; \\
-             if ($l -and $l.Version -gt $i.Version) { \\
-             [PSCustomObject]@{ \\
-             Name = $i.Name; \\
-             Installed = $i.Version.ToString(); \\
-             Latest = $l.Version.ToString() \\
-             } } \\
+        $ pwsh -NoProfile -NonInteractive -Command \
+            "Get-InstalledPSResource | ForEach-Object { \
+             $i = $_; \
+             $l = Find-PSResource -Name $i.Name -ErrorAction SilentlyContinue \
+             | Select-Object -First 1; \
+             if ($l -and $l.Version -gt $i.Version) { \
+             [PSCustomObject]@{ \
+             Name = $i.Name; \
+             Installed = $i.Version.ToString(); \
+             Latest = $l.Version.ToString() \
+             } } \
              } | ConvertTo-Json -AsArray -Depth 2 -Compress"
         [{"Name":"PSReadLine","Installed":"2.3.4","Latest":"2.3.6"}]
         ```
@@ -210,7 +210,7 @@ class PWSH_Gallery(PackageManager):
 
     @search_capabilities(extended_support=False)
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
-        """Search the gallery.
+        r"""Search the gallery.
 
         `Find-PSResource -Name` accepts a wildcard pattern. Wildcards are added
         around `query` for fuzzy search and dropped for exact match.
@@ -221,14 +221,14 @@ class PWSH_Gallery(PackageManager):
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
-            "Find-PSResource -Name '*readline*' | \\
-             Select-Object Name, @{n='Version';e={$_.Version.ToString()}}, Description | \\
+        $ pwsh -NoProfile -NonInteractive -Command \
+            "Find-PSResource -Name '*readline*' | \
+             Select-Object Name, @{n='Version';e={$_.Version.ToString()}}, Description | \
              ConvertTo-Json -AsArray -Depth 2 -Compress"
         [{"Name":"PSReadLine","Version":"2.3.6",
           "Description":"Great command line editing..."}]
         ```
-        """  # noqa: E501
+        """
         pattern = query if exact else f"*{query}*"
         output = self.run_cli(
             f"Find-PSResource -Name {_pwsh_quote(pattern)}"
@@ -247,7 +247,7 @@ class PWSH_Gallery(PackageManager):
             )
 
     def install(self, package_id: str, version: str | None = None) -> str:
-        """Install one resource into the current-user scope.
+        r"""Install one resource into the current-user scope.
 
         `-TrustRepository` bypasses the `Untrusted repository` prompt that
         `PSGallery` emits on first install. `-AcceptLicense` silently accepts
@@ -257,8 +257,8 @@ class PWSH_Gallery(PackageManager):
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
-            "Install-PSResource -Name 'PSReadLine' -Scope CurrentUser \\
+        $ pwsh -NoProfile -NonInteractive -Command \
+            "Install-PSResource -Name 'PSReadLine' -Scope CurrentUser \
              -TrustRepository -AcceptLicense"
         ```
         """
@@ -271,14 +271,14 @@ class PWSH_Gallery(PackageManager):
         return self.run_cli(expression)
 
     def upgrade_all_cli(self) -> tuple[str, ...]:
-        """Upgrade every installed resource to its latest gallery version.
+        r"""Upgrade every installed resource to its latest gallery version.
 
         Scope is intentionally not constrained: any installed resource is
         eligible, regardless of which scope it lives in.
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
+        $ pwsh -NoProfile -NonInteractive -Command \
             "Update-PSResource -TrustRepository -AcceptLicense"
         ```
         """
@@ -289,11 +289,11 @@ class PWSH_Gallery(PackageManager):
         package_id: str,
         version: str | None = None,
     ) -> tuple[str, ...]:
-        """Upgrade a single resource.
+        r"""Upgrade a single resource.
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
+        $ pwsh -NoProfile -NonInteractive -Command \
             "Update-PSResource -Name 'PSReadLine' -TrustRepository -AcceptLicense"
         ```
         """
@@ -306,11 +306,11 @@ class PWSH_Gallery(PackageManager):
         return self.build_cli(expression)
 
     def remove(self, package_id: str) -> str:
-        """Uninstall a resource from whichever scope holds it.
+        r"""Uninstall a resource from whichever scope holds it.
 
         ```{code-block} shell-session
 
-        $ pwsh -NoProfile -NonInteractive -Command \\
+        $ pwsh -NoProfile -NonInteractive -Command \
             "Uninstall-PSResource -Name 'PSReadLine'"
         ```
         """

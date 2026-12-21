@@ -170,7 +170,7 @@ class Bin(PackageManager):
         /home/user/.local/bin/rg          14.1.1   https://github.com/BurntSushi/ripgrep/releases/tag/14.1.1  OK
         /home/user/.local/bin/terraform  *1.5.7    releases.hashicorp.com/terraform                           OK
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli("list")
         yield from self.parse_regex_lines(self._INSTALLED_REGEXP, output)
 
@@ -207,7 +207,7 @@ class Bin(PackageManager):
         ever checked, so it never appears here. That matches the listing, which
         marks it with a `*`.
         ```
-        """  # noqa: E501
+        """
         before = len(self.cli_errors)
         self.run_cli("update", "--dry-run")
 

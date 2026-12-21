@@ -282,7 +282,7 @@ class PKG(PackageManager):
         $ pkg search --raw --raw-format json-compact \
           --search name --search comment --search description nyancat
         ```
-        """  # noqa: E501
+        """
         # The `search` subcommand is part of the command, not implied: without
         # it `pkg` reads `--raw` as a global argument and refuses to run.
         search_args = [

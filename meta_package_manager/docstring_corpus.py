@@ -14,7 +14,7 @@
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
 
-"""Harvest the CLI-session samples documented in manager source docstrings.
+r"""Harvest the CLI-session samples documented in manager source docstrings.
 
 Every query method (and the `version_regexes` attribute) documents a sample
 invocation and its output in a MyST `{code-block} shell-session` fence
@@ -32,7 +32,7 @@ It has two consumers:
   `[samples]` fixtures shipped alongside {abbr}`TOML`-defined managers.
 
 Blocks are harvested from **raw source**, not the escape-processed `__doc__`:
-{func}`inspect.cleandoc` expands tabs and the compiler collapses `\\\\`, either
+{func}`inspect.cleandoc` expands tabs and the compiler collapses `\\`, either
 of which would rewrite a tab-delimited or escaped-{abbr}`JSON` fixture into
 something the parser rejects. Everything here reads static source through
 {mod}`ast`/{mod}`inspect`, so it is host-independent: safe to call at
@@ -180,12 +180,12 @@ def _string_node(node: ast.AST) -> ast.Constant | None:
 
 
 def _raw_literal(node: ast.Constant, source: str) -> str | None:
-    """Inner text of a string literal read straight from source.
+    r"""Inner text of a string literal read straight from source.
 
     Reading the raw segment instead of the compiled `__doc__` keeps tab
     delimiters and backslash escapes verbatim. `ast.get_docstring` routes
     through `inspect.cleandoc`, which expands tabs, and the compiler collapses
-    `\\\\` to a single backslash: either silently rewrites a fixture into
+    `\\` to a single backslash: either silently rewrites a fixture into
     something the manager's own parser then rejects (tab-delimited `cpan`,
     escaped-JSON `fwupd`).
     """
@@ -229,9 +229,9 @@ def _dedent_doc(text: str) -> str:
 
 
 def _text(node: ast.Constant, source: str, compiled: bool) -> str:
-    """Dedented docstring text, in the form the caller needs.
+    r"""Dedented docstring text, in the form the caller needs.
 
-    `compiled` picks the compiled value `\\\\` collapses to `\\`, escapes
+    `compiled` picks the compiled value `\\` collapses to `\`, escapes
     resolve: the form a reader sees on their terminal. Otherwise the raw source
     segment is kept verbatim (see {func}`_raw_literal`), the form the corpus
     round-trip feeds the parser so a tab-delimited or escaped-{abbr}`JSON`

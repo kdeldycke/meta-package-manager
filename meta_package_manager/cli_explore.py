@@ -59,9 +59,11 @@ from click_extra import (
     argument,
     columns_option,
     echo,
-    get_current_theme as theme,
     option,
     pass_context,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from click_extra.context import SORT_BY, TABLE_FORMAT
 from click_extra.highlight import highlight

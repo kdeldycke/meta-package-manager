@@ -52,8 +52,10 @@ from click_extra import (
     ConfigValidator,
     ValidationError,
     echo,
-    get_current_theme as theme,
     read_file,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from click_extra.context import CONF_FULL, CONF_SOURCE
 from extra_platforms import is_any_agent

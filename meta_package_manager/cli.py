@@ -105,7 +105,6 @@ from click_extra import (
     default_params,
     echo,
     env_summary,
-    get_current_theme as theme,
     group,
     install_interrupt_handler,
     jobs_option,
@@ -115,6 +114,9 @@ from click_extra import (
     search_params,
     sort_by_option,
     zero_exit_option,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from click_extra.context import (
     PROGRESS,

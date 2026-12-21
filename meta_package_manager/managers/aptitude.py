@@ -48,7 +48,7 @@ that actually bite: a query for `libsigc++-2.0-0v5` compiles to a regex whose
 
 
 def escape_pattern(query: str) -> str:
-    """Render `query` as a regex matching itself and nothing else.
+    r"""Render `query` as a regex matching itself and nothing else.
 
     Two layers read the string, and each needs a different treatment:
 
@@ -61,7 +61,7 @@ def escape_pattern(query: str) -> str:
 
     Quoting the term instead (`~n"..."`) also survives whitespace, but the quote
     parser eats backslashes before the regex ever sees them, so the two
-    mechanisms cannot be combined: `~n"^s\\.d$"` still matches `sed`.
+    mechanisms cannot be combined: `~n"^s\.d$"` still matches `sed`.
     """
     escaped = "".join(
         f"\\{char}" if char in _ERE_METACHARACTERS else char for char in query
@@ -238,7 +238,7 @@ class Aptitude(PackageManager):
         yield from self.parse_regex_lines(self._INSTALLED_REGEXP, output)
 
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
-        """Fetch matching packages.
+        r"""Fetch matching packages.
 
         `~n` matches the name and `~d` the description, so an extended search is
         the union of the two and a plain one is the name term alone. An exact
@@ -281,7 +281,7 @@ class Aptitude(PackageManager):
         $ aptitude --quiet --disable-columns search ~n^libsigc\\+\\+-2\\.0-0v5$ --display-format %p,%V,%d
         libsigc++-2.0-0v5,2.12.1-3,type-safe Signal Framework for C++ - runtime
         ```
-        """  # noqa: E501
+        """
         pattern = escape_pattern(query)
         if exact:
             pattern = f"^{pattern}$"
@@ -313,7 +313,7 @@ class Aptitude(PackageManager):
 
         $ sudo aptitude --quiet --disable-columns --assume-yes install nyancat=1.5.2-0.3+b1
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(
             "--assume-yes",
             "install",

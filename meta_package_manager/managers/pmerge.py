@@ -292,7 +292,7 @@ class Pmerge(PackageManager):
         dev-ruby/term-ansicolor=1.11.3-r1=Small Ruby library that colors strings using ANSI escape sequences
         games-misc/nyancat=1.5.2=Nyancat in your terminal, rendered through ANSI escape sequences
         ```
-        """  # noqa: E501
+        """
         pquery_path = self.sibling_cli("pquery", same_dir=True)
         targets: list[tuple[str, ...]] = []
         if self._GLOBBABLE_QUERY.match(query):

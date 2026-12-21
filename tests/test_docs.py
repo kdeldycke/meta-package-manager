@@ -1581,7 +1581,7 @@ def test_manager_page_headings_survive_a_build(tmp_path):
     pytest.importorskip("sphinx_design")
     build = pytest.importorskip("sphinx.cmd.build")
     try:
-        import click_extra.sphinx  # noqa: F401, PLC0415
+        import click_extra.sphinx  # noqa: F401
     except ImportError:
         pytest.skip("needs the docs dependency group (click-extra[sphinx])")
 
@@ -2512,7 +2512,7 @@ def test_matrix_blocks_in_sync():
     leaves every block untouched and the test passes vacuously.
     """
     try:
-        from click_extra.sphinx import matrix  # noqa: PLC0415
+        from click_extra.sphinx import matrix
     except ImportError:
         pytest.skip("needs the docs dependency group (click-extra[sphinx])")
     stale = matrix.update_matrix_blocks(
@@ -2535,7 +2535,7 @@ def test_mirror_blocks_in_sync():
     dependency group) is missing, as in the hermetic unit-test environment.
     """
     try:
-        from click_extra.sphinx.python import update_mirror_blocks  # noqa: PLC0415
+        from click_extra.sphinx.python import update_mirror_blocks
     except ImportError:
         pytest.skip("needs the docs dependency group (click-extra[sphinx])")
     stale = update_mirror_blocks(
@@ -2770,7 +2770,7 @@ def test_unsupported_anchors_match_docutils():
     the reader at the top of the page.
     """
     try:
-        from docutils.nodes import make_id  # noqa: PLC0415
+        from docutils.nodes import make_id
     except ImportError:
         pytest.skip("needs the docs dependency group (click-extra[sphinx])")
 

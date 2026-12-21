@@ -40,11 +40,13 @@ from click_extra import (
     columns_option,
     echo,
     file_path,
-    get_current_theme as theme,
     is_stdout,
     option,
     pass_context,
     prep_path,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from extra_platforms import current_platform
 
@@ -355,7 +357,7 @@ def _edit_manifest(
     """
     # Imported here: every mpm command loads this module, and tomlrt 2.3.3 takes
     # 19 ms to import with Python 3.15.
-    import tomlrt  # noqa: PLC0415
+    import tomlrt
 
     doc = tomlrt.loads(text)
     for name, packages in versions.items():

@@ -187,7 +187,7 @@ class PrtGet(PackageManager):
 
     @search_capabilities(extended_support=False, exact_support=False)
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
-        """Fetch matching packages.
+        r"""Fetch matching packages.
 
         Lists the whole ports tree and lets
         {meth}`meta_package_manager.manager.PackageManager.refiltered_search`
@@ -229,7 +229,7 @@ class PrtGet(PackageManager):
 
         prt-get: installed successfully
         ```
-        """  # noqa: E501
+        """
         return self.run_cli("depinst", package_id, sudo=True)
 
     def upgrade_all_cli(self) -> tuple[str, ...]:

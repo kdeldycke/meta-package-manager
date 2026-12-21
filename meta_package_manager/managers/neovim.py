@@ -107,11 +107,11 @@ def lua_command(body: str) -> str:
 
 
 def lua_string(value: str) -> str:
-    """Render `value` as a Lua string literal.
+    r"""Render `value` as a Lua string literal.
 
     JSON string syntax is a subset of Lua's, so {func}`json.dumps` quotes and
     escapes any plugin URL into a valid Lua literal. `ensure_ascii` is turned
-    off because Lua has no `\\uXXXX` escape: a non-ASCII source must stay
+    off because Lua has no `\uXXXX` escape: a non-ASCII source must stay
     verbatim UTF-8.
     """
     return json.dumps(value, ensure_ascii=False)
@@ -295,7 +295,7 @@ class Lazy(PackageManager):
     > -c 'lua local p = vim.fn.stdpath("data") .. "/lazy/lazy.nvim" if (vim.uv or vim.loop).fs_stat(p) then vim.opt.rtp:prepend(p) io.write("lazy.nvim " .. require("lazy.core.config").version) end os.exit(0)'
     lazy.nvim 11.17.5
     ```
-    """  # noqa: E501
+    """
 
     @property
     def installed(self) -> Iterator[Package]:
@@ -327,7 +327,7 @@ class Lazy(PackageManager):
           "z": { "branch": "master", "commit": "d37a763a6a30e1b32766fecc3b8ffd6127f8a0fd" }
         }
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "--clean",
             "-c",
@@ -479,7 +479,7 @@ class Mason(PackageManager):
 
     The `v` is optional in the pattern because it belongs to mason's own string
     rather than to the version: it is a tag name reported verbatim.
-    """  # noqa: E501
+    """
 
     @property
     def installed(self) -> Iterator[Package]:
@@ -510,7 +510,7 @@ class Mason(PackageManager):
         > -c 'cquit'
         stylua	pkg:github/johnnymorganz/stylua@v2.5.2
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "--clean",
             "-c",
@@ -559,7 +559,7 @@ class Mason(PackageManager):
         > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if not p:is_installed() then error("stylua is not installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
         > -c 'qall' -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(*mason_args("MasonInstall", package_id))
 
     @version_not_implemented
@@ -582,7 +582,7 @@ class Mason(PackageManager):
         > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if not p:is_installed() then error("stylua is not installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
         > -c 'qall' -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.build_cli(*mason_args("MasonInstall", package_id))
 
     def remove(self, package_id: str) -> str:
@@ -598,7 +598,7 @@ class Mason(PackageManager):
         > -c 'lua local ok, err = pcall(function() local p = require("mason-registry").get_package("stylua") vim.wait(2147483647, function() return not (p:is_installing() or p:is_uninstalling()) end, 200) if p:is_installed() then error("stylua is still installed.", 0) end end) if not ok then io.stderr:write(tostring(err), "\n") vim.cmd("cquit 1") end' \
         > -c 'qall' -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(*mason_args("MasonUninstall", package_id, installed=False))
 
     def sync(self) -> None:
@@ -615,7 +615,7 @@ class Mason(PackageManager):
         > -c 'MasonUpdate' \
         > -c 'qall' -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         self.run_cli(*mason_args("MasonUpdate"))
 
 
@@ -719,7 +719,7 @@ class Vim_Pack(PackageManager):
         > -c 'cquit'
         [{"active":false,"rev":"0ce2d843d6f588bb0c8c7eec6449171615dc56d9","spec":{"name":"vim-sensible","src":"https://github.com/tpope/vim-sensible"},"path":"/home/kev/.local/share/nvim/site/pack/core/opt/vim-sensible"},{"active":false,"rev":"a2e1f2b2e2e5a4c1d0f9b8a7c6d5e4f3a2b1c0d9","spec":{"name":"plenary.nvim","src":"https://github.com/nvim-lua/plenary.nvim"},"path":"/home/kev/.local/share/nvim/site/pack/core/opt/plenary.nvim"}]
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "-c",
             lua_command(f"io.write(vim.json.encode({VIM_PACK_PLUGINS}))"),
@@ -743,7 +743,7 @@ class Vim_Pack(PackageManager):
         > -c 'lua vim.pack.add({{src = "https://github.com/tpope/vim-sensible"}}, {confirm = false, load = false}) os.exit(0)' \
         > -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(
             "-c",
             lua_command(
@@ -782,7 +782,7 @@ class Vim_Pack(PackageManager):
         > -c 'lua for _, p in ipairs(vim.pack.get(nil, {info = false})) do if p.spec.src == "https://github.com/tpope/vim-sensible" then vim.pack.update({p.spec.name}, {force = true}) end end os.exit(0)' \
         > -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.build_cli(
             "-c",
             vim_pack_resolve(
@@ -800,7 +800,7 @@ class Vim_Pack(PackageManager):
         > -c 'lua for _, p in ipairs(vim.pack.get(nil, {info = false})) do if p.spec.src == "https://github.com/tpope/vim-sensible" then vim.pack.del({p.spec.name}, {force = true}) end end os.exit(0)' \
         > -c 'cquit'
         ```
-        """  # noqa: E501
+        """
         return self.run_cli(
             "-c",
             vim_pack_resolve(

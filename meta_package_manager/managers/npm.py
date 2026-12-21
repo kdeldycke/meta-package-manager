@@ -137,7 +137,7 @@ class NPM(PackageManager):
         return self.cooldown_rounded_up(86400)
 
     def run_cli(self, *args: TArg | TNestedArgs, **kwargs: Any) -> str:
-        """Like the common run_cli helper, but silence NPM's JSON output on error.
+        r"""Like the common run_cli helper, but silence NPM's JSON output on error.
 
         NPM is prone to breakage if local node version is not in sync:
 
@@ -294,7 +294,7 @@ class NPM(PackageManager):
         $ npm --global --no-progress --no-update-notifier --no-fund --no-audit \
             search --json --no-description python | jq
         ```
-        """  # noqa: E501
+        """
         search_args = []
         if not extended:
             search_args.append("--no-description")

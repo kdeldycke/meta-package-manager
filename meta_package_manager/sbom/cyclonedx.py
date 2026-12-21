@@ -67,12 +67,14 @@ try:
     from cyclonedx.model.lifecycle import LifecyclePhase, PredefinedLifecycle
     from cyclonedx.model.vulnerability import (
         BomTarget,
-        Vulnerability as CDXVulnerability,
         VulnerabilityAdvisory,
         VulnerabilityRating,
         VulnerabilityReference,
         VulnerabilitySeverity,
         VulnerabilitySource,
+    )
+    from cyclonedx.model.vulnerability import (
+        Vulnerability as CDXVulnerability,
     )
     from cyclonedx.output import make_outputter
     from cyclonedx.output.json import JsonV1Dot7

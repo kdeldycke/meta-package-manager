@@ -238,7 +238,7 @@ class APK(PackageManager):
         acl-2.3.1-r0 x86_64 {acl} (LGPL-2.1-or-later) [upgradable from: acl-2.2.53-r0]
         python3-3.11.7-r0 x86_64 {python3} (PSF-2.0) [upgradable from: python3-3.11.6-r0]
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli("list", "--upgradable")
 
         for match in self._OUTDATED_REGEXP.finditer(output):

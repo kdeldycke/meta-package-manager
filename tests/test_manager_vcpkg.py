@@ -59,7 +59,7 @@ SEARCH_COLUMN_OUTPUT = """\
 cpr                      1.14.2           C++ Requests is a simple wrapper around libcurl
 cpr[ssl]                                  Enable SSL support
 duckdb[excel]                             Statically link the excel extension into DuckDB
-freexl                   2.0.0#2          FreeXL is an open source library to extract valid data"""  # noqa: E501
+freexl                   2.0.0#2          FreeXL is an open source library to extract valid data"""
 """`vcpkg --classic search excel`, as the docstring of
 {meth}`~meta_package_manager.managers.vcpkg.VCPKG.search` shows it."""
 
@@ -67,7 +67,7 @@ SEARCH_LONG_NAMES_OUTPUT = """\
 azure-security-keyvault-administration-cpp 4.0.0-beta.5#3 Microsoft Azure Key Vault Administration SDK for C++
 azure-security-keyvault-certificates-cpp 4.2.1#5 Microsoft Azure Key Vault Certificates SDK for C++
 azure-security-keyvault-keys-cpp 4.4.1#5  Microsoft Azure Key Vault Keys SDK for C++
-azure-security-keyvault-secrets-cpp 4.2.1#5 Microsoft Azure Key Vault Secrets SDK for C++"""  # noqa: E501
+azure-security-keyvault-secrets-cpp 4.2.1#5 Microsoft Azure Key Vault Secrets SDK for C++"""
 """The rows of `vcpkg --classic search keyvault` for the ports of the `2026.07.29`
 registry, each name longer than the 24 columns vcpkg pads it to.
 

@@ -35,6 +35,8 @@ from extra_platforms import ALL_PLATFORMS, Platform, is_windows
 from meta_package_manager import (
     cli_explore,
     cli_maintenance,
+)
+from meta_package_manager import (
     managers as managers_module,
 )
 from meta_package_manager.capabilities import (
@@ -478,10 +480,10 @@ def test_version_regexes(manager):
     ),
 )
 def test_version_regex_matches_sample(manager_id, sample_output, expected_version):
-    """Each manager's `version_regexes` parses the documented `--version` output.
+    r"""Each manager's `version_regexes` parses the documented `--version` output.
 
     Regression guard for the case where `re.VERBOSE` silently swallowed literal
-    spaces in patterns like `guix \\(GNU Guix\\) ...`, leaving the manager
+    spaces in patterns like `guix \(GNU Guix\) ...`, leaving the manager
     unable to detect its own version.
     """
     manager = pool[manager_id]
@@ -629,7 +631,7 @@ def test_eopkg_outdated_joins_the_upgrade_candidate(monkeypatch):
                 "Package found in Solus repository:\n"
                 "Name                : htop, version: 3.5.3, release: 30\n"
                 "Summary             : htop (interactive process viewer for Linux)\n"
-                "Description         : htop is an interactive process viewer for Linux.\n"  # noqa: E501
+                "Description         : htop is an interactive process viewer for Linux.\n"
                 "Licenses            : GPL-2.0-or-later\n"
                 "Component           : system.utils\n"
                 "Dependencies        : ncurses glibc libcap2 lm_sensors \n"

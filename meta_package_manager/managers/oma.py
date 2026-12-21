@@ -175,7 +175,7 @@ class Oma(PackageManager):
         $ oma --no-progress search --json nmap
         [{"name":"nmap","desc":"Utility for network discovery and security auditing","old_version":null,"new_version":"7.991","full_match":true,"dbg_package":true,"status":"Avail","is_base":false},{"name":"knmap-trinity","desc":"NMAP frontend for the Trinity Desktop Environment","old_version":null,"new_version":"14.1.6","full_match":false,"dbg_package":true,"status":"Avail","is_base":false}]
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli("search", "--json", query, must_succeed=True)
         for record in self.parse_json(output) or ():
             yield self.package(

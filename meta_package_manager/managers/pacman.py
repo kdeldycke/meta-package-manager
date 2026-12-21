@@ -823,7 +823,7 @@ class Paru(Pacman):
         self,
         package_ids: tuple[str, ...],
     ) -> tuple[str, ...]:
-        """Full upgrade in one transaction, skipping the named packages.
+        r"""Full upgrade in one transaction, skipping the named packages.
 
         pacman's `--ignore` takes a comma-separated list, so the held packages
         ride the helper's own `--sysupgrade` transaction: dependency ordering
@@ -831,7 +831,7 @@ class Paru(Pacman):
 
         ```{code-block} console
 
-        $ paru --noconfirm --color never --sync --refresh --sysupgrade \\
+        $ paru --noconfirm --color never --sync --refresh --sysupgrade \
             --ignore=fig,kiwi
         ```
         """
@@ -1301,7 +1301,7 @@ class Yay(Pacman):
         extra/nyancat 1.5.2-3 (12.5 KiB 73.6 KiB)
             Nyancat rendered in your terminal.
         ```
-        """  # noqa: E501
+        """
         yield from super().search(query, extended, exact=False)
 
     def upgrade_all_cli(self) -> tuple[str, ...]:

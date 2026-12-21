@@ -168,7 +168,7 @@ class Emerge(PackageManager):
     $ emerge --version
     Portage 3.0.81.3 (python 3.14.7-final-0, default/linux/arm64/23.0, gcc-15, glibc-2.43-r2, 6.18.48-gentoo-dist-bin aarch64)
     ```
-    """  # noqa: E501
+    """
 
     @property
     def installed(self) -> Iterator[Package]:
@@ -238,7 +238,7 @@ class Emerge(PackageManager):
         [binary  NSg   ] dev-build/autoconf                                    [2.73-r2-1]                  [2.72-r7]
         [ebuild     U *] sys-process/htop                                      [9999]                       [3.5.3]
         ```
-        """  # noqa: E501
+        """
         output = self.run_cli(
             "--update",
             "--deep",

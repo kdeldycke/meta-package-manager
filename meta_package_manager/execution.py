@@ -79,7 +79,6 @@ from click_extra import (
     echo,
     format_cli_prompt,
     format_duration,
-    get_current_theme as theme,
     highlight_bin_name,
     invocation_color,
     is_a_tty,
@@ -87,6 +86,9 @@ from click_extra import (
     run_cli,
     strip_ansi,
     style,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from extra_platforms import UNIX, current_platform, is_any_windows
 
@@ -2288,7 +2290,7 @@ class CLIExecutor:
         blocking on a password prompt).
         When escalation applies, `override_pre_cmds` is not allowed to be set and
         `auto_pre_cmds` is forced to `False`. A non-UNIX host never escalates.
-        """  # noqa: E501
+        """
         # Apply delegation overrides if set by a DelegatedMethod descriptor.
         delegate_path = getattr(self, "_delegate_cli_path", None)
         if delegate_path is not None:

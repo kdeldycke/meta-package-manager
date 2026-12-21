@@ -167,7 +167,7 @@ DEPLOYMENT_WITH_LOCAL_RPM = """[
       ]
     ]
   }
-]"""  # noqa: E501
+]"""
 """`rpm-ostree status --jsonpath '$.deployments[0]'`, a deployment staged.
 
 It layers `nyancat` from the repositories, and `sl` from an RPM file.
@@ -175,7 +175,7 @@ It layers `nyancat` from the repositories, and `sl` from an RPM file.
 
 DB_LIST = """ostree commit: 020a7c966b1d776114b0d95adfe318ea26614baefe61b1f38f2c7e681f043f8c
  nyancat-1.5.2-19.fc45.aarch64
-"""  # noqa: E501
+"""
 """`rpm-ostree db list {checksum} nyancat`, on the commit of the deployment above."""
 
 CHECK_WITH_UPDATE = """2 metadata, 0 content objects fetched; 24 KiB transferred in 5 seconds; 0 bytes content written
@@ -194,7 +194,7 @@ AvailableUpdate:
    GPGSignature: Valid signature by 4F50A6114CD5C6976A7F1179655A4B02F577861E
   SecAdvisories: 2 important
            Diff: 3 upgraded
-"""  # noqa: E501
+"""
 """`rpm-ostree upgrade --check` on `45.20261118.0`, which exits `0`."""
 
 CHECK_WITHOUT_UPDATE = """1 metadata, 0 content objects fetched; 592 B transferred in 5 seconds; 0 bytes content written
@@ -208,7 +208,7 @@ rpm-md repo 'fedora'; generated: 2026-10-28T20:17:37Z solvables: 66681
 rpm-md repo 'fedora-cisco-openh264'; generated: 2026-03-24T10:55:53Z solvables: 3
 rpm-md repo 'updates'; generated: 2026-11-22T00:57:33Z solvables: 11615
 No updates available.
-"""  # noqa: E501
+"""
 """`rpm-ostree upgrade --check` on `45.20261121.0`, which exits `77`."""
 
 CHECK_NOTE = """Note: --check and --preview may be unreliable.  See https://github.com/coreos/rpm-ostree/issues/1579
@@ -267,7 +267,7 @@ rust-ratatui0.29+unstable-rendered-line-info-devel : Library that's all about co
 
 ===== Summary Matched =====
 nyancat : Nyancat rendered in your terminal
-"""  # noqa: E501
+"""
 """`rpm-ostree search rendered`: four packages match by name, one by summary."""
 
 DENIAL = "error: rpmostreed OS operation AutomaticUpdateTrigger not allowed for user"

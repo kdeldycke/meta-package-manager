@@ -59,19 +59,25 @@ try:
     from spdx_tools.spdx.model import (
         Actor,
         ActorType,
-        Checksum as SPDXChecksum,
-        ChecksumAlgorithm as SPDXChecksumAlgorithm,
         CreationInfo,
         Document,
         ExternalDocumentRef,
         ExternalPackageRef,
         ExternalPackageRefCategory,
-        Package as SPDXPackage,
         PackagePurpose,
         Relationship,
         RelationshipType,
         SpdxNoAssertion,
         SpdxNone,
+    )
+    from spdx_tools.spdx.model import (
+        Checksum as SPDXChecksum,
+    )
+    from spdx_tools.spdx.model import (
+        ChecksumAlgorithm as SPDXChecksumAlgorithm,
+    )
+    from spdx_tools.spdx.model import (
+        Package as SPDXPackage,
     )
     from spdx_tools.spdx.validation.document_validator import (
         validate_full_spdx_document,

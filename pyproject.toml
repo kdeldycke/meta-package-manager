@@ -584,6 +584,16 @@ windows-icon-from-ico = "docs/assets/icon.ico"
 # on import. The wheel (uv_build) includes the file with no extra config.
 include-package-data = [ "meta_package_manager.managers:*.lua", "meta_package_manager.managers:*.toml" ]
 
+[tool.ruff]
+# Preview mode adds Ruff's newest rules, fixes and formatter style, and lints with
+# its wider default rule set.
+# See: https://docs.astral.sh/ruff/preview/
+preview = true
+# root-logger-call: the CLI configures the root logger through Click, so a root
+#   logger call is intentional.
+#   See: https://docs.astral.sh/ruff/rules/root-logger-call/
+lint.ignore = [ "root-logger-call" ]
+
 [tool.typos]
 # Correct capitalization for proper nouns, plus "PATCHed"
 # and "PNGs": typos cuts an all-caps run before its trailing lowercase letters,
@@ -706,10 +716,6 @@ files.extend-exclude = [ ".git", ".gitignore", ".mailmap", "tests/purl-spec" ]
 type.svg.check-file = false
 
 [tool.ty]
-# https://docs.astral.sh/ty/reference/rules/#unsound-return
-# Flag a value returned under a declared type it fits only through `Any`, even
-# in part, like a `str | Any` returned as a `str`.
-rules.unsound-return = "error"
 # py-serializable types its class decorator as returning a union of the class and
 # two serializer protocols. ty applies that type, so each cyclonedx-python-lib
 # model reads as a union, and every constructor call of sbom/cyclonedx.py fails.

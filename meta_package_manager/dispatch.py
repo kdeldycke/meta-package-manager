@@ -46,10 +46,14 @@ from typing import Final
 from click.core import ParameterSource
 from click_extra import (
     OperationTrail as _OperationTrail,
+)
+from click_extra import (
     get_current_context,
-    get_current_theme as theme,
     resolve_jobs,
     run_lanes,
+)
+from click_extra import (
+    get_current_theme as theme,
 )
 from click_extra.context import JOBS
 

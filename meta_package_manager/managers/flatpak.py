@@ -277,7 +277,7 @@ class Flatpak(PackageManager):
                Subject: Merge pull request #52 from flathub/update-master-19cd934 (ee57e22e7a51)
                   Date: 2026-03-18 19:40:01 +0000
         ```
-        """  # noqa: E501
+        """
         remotes = []
         if package_id in self.installed_ids:
             origin_output = self.run_cli(

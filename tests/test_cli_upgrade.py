@@ -26,8 +26,10 @@ from __future__ import annotations
 import json
 import logging
 import re
+import threading
 from datetime import UTC, datetime, timedelta, timezone
-from functools import partial
+from functools import cached_property, partial
+from pathlib import Path
 
 import pytest
 from click_extra import KO_GLYPH, OK_GLYPH, strip_ansi
@@ -966,3 +968,119 @@ def test_upgrade_reports_each_member_of_a_lock_family(
         assert {
             package["id"]: package["status"] for package in report[fake.id]["packages"]
         } == statuses, fake.id
+
+
+INTERLEAVE_WAIT = 0.5
+"""Seconds the system manager waits for the language manager to take its first reading.
+
+On separate lanes, the wait puts the system upgrade between the two readings of the
+language manager. On a shared lane, the language manager has not started yet, so the
+wait runs out and the run goes on.
+"""
+
+
+class FolderSharingState:
+    """What the two managers of `nested_folders_pool` both read, and their events."""
+
+    def __init__(self) -> None:
+        self.system = {"fake-pkg-shared": "1.0.0"}
+        self.language = {"fake-pkg-alpha": "1.0.0"}
+        self.language_started = threading.Event()
+        self.system_done = threading.Event()
+
+
+class SystemFakeManager(FakeManager):
+    """A distribution's manager, which installs a library into its own folder."""
+
+    state: FolderSharingState
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        return (Path("/srv/system"),)
+
+    @property
+    def installed(self):
+        for package_id, version in sorted(self.state.system.items()):
+            yield self.package(id=package_id, installed_version=version)
+
+    @property
+    def outdated(self):
+        if self.state.system["fake-pkg-shared"] == "1.0.0":
+            yield self.package(
+                id="fake-pkg-shared", installed_version="1.0.0", latest_version="1.1.0"
+            )
+
+    def upgrade(self, package_id=None, version=None, *, outdated_ids=None):
+        self.state.language_started.wait(INTERLEAVE_WAIT)
+        self.state.system["fake-pkg-shared"] = "1.1.0"
+        self.state.system_done.set()
+        return ""
+
+
+class LanguageFakeManager(FakeManager):
+    """A language manager that also lists the library of the distribution.
+
+    Like `pip` on the system Python of Fedora, which lists the Python packages
+    that RPM installs.
+    """
+
+    state: FolderSharingState
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        return (Path("/srv/system/library"),)
+
+    @property
+    def installed(self):
+        for package_id, version in sorted(self.state.language.items()):
+            yield self.package(id=package_id, installed_version=version)
+        yield self.package(
+            id="fake-module-shared",
+            installed_version=self.state.system["fake-pkg-shared"],
+        )
+
+    @property
+    def outdated(self):
+        if self.state.language["fake-pkg-alpha"] == "1.0.0":
+            yield self.package(
+                id="fake-pkg-alpha", installed_version="1.0.0", latest_version="2.0.0"
+            )
+
+    def upgrade(self, package_id=None, version=None, *, outdated_ids=None):
+        self.state.language_started.set()
+        self.state.system_done.wait(INTERLEAVE_WAIT)
+        self.state.language["fake-pkg-alpha"] = "2.0.0"
+        return ""
+
+
+@pytest.fixture
+def nested_folders_pool(patch_pool_with):
+    """Yield a system manager and a language manager whose folders nest."""
+    state = FolderSharingState()
+    system, language = SystemFakeManager(), LanguageFakeManager()
+    system.state = language.state = state
+    patch_pool_with(system, language)
+    return system, language
+
+
+def test_upgrade_all_files_each_change_under_its_manager(invoke, nested_folders_pool):
+    """Managers whose folders nest upgrade one after the other.
+
+    Each one then reports only what it changed. On separate lanes, the system
+    upgrade landed between the two readings of the language manager, which then
+    reported it too: [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
+    """
+    system, language = nested_folders_pool
+    result = invoke("--jobs", "4", "--table-format", "json", "upgrade", "--all")
+    assert result.exit_code == 0
+    report = json.loads(result.stdout)
+    assert {
+        manager_id: {
+            row["id"]: (row["from_version"], row["to_version"], row["status"])
+            for row in payload["packages"]
+        }
+        for manager_id, payload in report.items()
+    } == {
+        system.id: {"fake-pkg-shared": ("1.0.0", "1.1.0", "upgraded")},
+        language.id: {"fake-pkg-alpha": ("1.0.0", "2.0.0", "upgraded")},
+    }

@@ -41,6 +41,7 @@ from __future__ import annotations
 import logging
 import time
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Final
 
 from click.core import ParameterSource
@@ -68,6 +69,29 @@ if TYPE_CHECKING:
     from click import Context
 
     from .manager import PackageManager
+
+
+DISTRIBUTION_FOLDERS: Final[tuple[str, ...]] = (
+    "/usr/bin",
+    "/usr/games",
+    "/usr/include",
+    "/usr/lib",
+    "/usr/lib32",
+    "/usr/lib64",
+    "/usr/libexec",
+    "/usr/sbin",
+    "/usr/share",
+    "/usr/src",
+)
+"""The folders of `/usr` that the packages of a Linux distribution install into.
+
+Every subfolder that [`hier(7)`](https://man7.org/linux/man-pages/man7/hier.7.html)
+lists under `/usr`, except `/usr/local`, which it keeps for the programs local to
+the site, and the legacy folders it marks as such. A library of another ecosystem
+that the distribution packages lands in one of them, like the Python packages of
+Fedora in `/usr/lib/python3.14/site-packages`. A language manager that lists that
+folder then sees the packages of the distribution.
+"""
 
 
 @dataclass(frozen=True)
@@ -103,6 +127,16 @@ class LockFamily:
     its consequence, and leave the maintenance rationale to the notes below.
     """
 
+    package_folders: tuple[str, ...] = ()
+    """Folders that the backend installs packages into, where they are the same on
+    every host.
+
+    A manager outside the family joins the lane of the family when its own
+    {attr}`~meta_package_manager.manager.PackageManager.package_folders` nest with
+    these: see {func}`merge_into_lock_lanes`. Empty for a backend whose folders
+    depend on the host, like the prefix of Homebrew or of a conda environment.
+    """
+
 
 SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
     LockFamily(
@@ -117,6 +151,7 @@ SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
             "pacstall",
         }),
         "they all install through `dpkg` and serialize on its `/var/lib/dpkg/lock`",
+        DISTRIBUTION_FOLDERS,
     ),
     LockFamily(
         "Homebrew prefix",
@@ -136,12 +171,14 @@ SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
         frozenset({"dnf", "dnf5", "microdnf", "urpmi", "yum", "zypper"}),
         "they all reach the RPM database, where a second writer either waits for "
         "the first one to finish or fails on its lock",
+        DISTRIBUTION_FOLDERS,
     ),
     LockFamily(
         "Gentoo package database",
         frozenset({"emerge", "pmerge"}),
         "they record into the same database of installed packages, and each one "
         "sees what the other installed",
+        DISTRIBUTION_FOLDERS,
     ),
     LockFamily(
         "pacman database",
@@ -157,6 +194,7 @@ SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
         }),
         "they all reach the pacman database (`/var/lib/pacman/db.lck`), and two of "
         "them mutating at once fail to init their transaction",
+        DISTRIBUTION_FOLDERS,
     ),
     LockFamily(
         "pkg install database",
@@ -164,6 +202,7 @@ SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
         "`ports` keeps no registry of its own and registers what it builds through "
         "`pkg`, whose advisory lock on that shared install database refuses a "
         "second writer",
+        ("/usr/local",),
     ),
     LockFamily(
         "Scoop tree",
@@ -255,10 +294,10 @@ openSUSE host is the ordinary case rather than a contrived one: mpm detects `pkc
 and `zypper` together there, and `pkcon backend-details` names `zypp`.
 
 ```{todo}
-Resolve `pkcon`'s backend at dispatch time and merge it into that backend's lane,
-in place of the fixed membership above. `pkcon backend-details` reports the backend
-in its first line, so the mapping needs no guessing, only a probe whose cost is paid
-once per run.
+Give `pkcon` the {data}`DISTRIBUTION_FOLDERS` as its
+{attr}`~meta_package_manager.manager.PackageManager.package_folders`. It then joins
+the lane of the family whose backend serves it, by the same rule as `pip` below, with
+no probe of `pkcon backend-details`.
 ```
 
 Concurrency is safe *across* families and unsafe *within* one, just as it is unsafe
@@ -270,9 +309,19 @@ a property of those backends rather than of this mechanism, so a family added la
 earns the guarantee only by inspection, and conda is the standing proof that some do
 not.
 
+A manager outside every family can still see the packages of a member. `pip`, when
+it drives the system Python of Fedora, lists the Python packages that the RPM
+backend installs into `/usr/lib`. A `dnf5` upgrade running at the same time then
+lands between the two inventory readings of `pip`, and the change report files it
+under both managers. So each family whose backend installs into fixed folders names
+them in {attr}`LockFamily.package_folders`, and each manager names its own in
+{attr}`~meta_package_manager.manager.PackageManager.package_folders`. Managers whose
+folders nest share one lane.
+
 Enforced for the mutating fan-outs only: {func}`merge_into_lock_lanes` collapses each
-family's members into a single {func}`dispatch` lane, so they run serially while
-distinct families still run in parallel. The read-only queries
+family's members, and the managers whose folders nest with theirs, into a single
+{func}`dispatch` lane, so they run serially while distinct families still run in
+parallel. The read-only queries
 (`installed`/`outdated`/`search`) take no backend lock, so they keep one lane per
 manager and stay fully concurrent. Members of a lane also share a command cache (see
 {attr}`~meta_package_manager.execution.CLIExecutor.run_cache`), so two that resolve
@@ -740,9 +789,9 @@ def dispatch(
 
     jobs = effective_jobs(ctx, len(main_lanes)) if main_lanes else 1
 
-    # A multi-manager lane is a lock family: its members share one command cache
-    # for the run, so byte-identical invocations (brew and cask both running
-    # `brew update`) hit the subprocess once. Each cache belongs to a single lane
+    # The managers of a multi-manager lane share one command cache for the run, so
+    # byte-identical invocations (brew and cask both running `brew update`) hit the
+    # subprocess once. Each cache belongs to a single lane
     # whose tasks run serially on one worker (via run_lanes), so only that thread
     # touches it: no lock needed. Cleared in the finally below.
     shared_caches: list[tuple[tuple[PackageManager, ...], dict]] = [
@@ -818,32 +867,95 @@ def merge_into_lock_lanes(
 ) -> list[
     tuple[tuple[PackageManager, ...], list[Callable[[], tuple[bool | None, str]]]]
 ]:
-    """Group `(manager, task)` pairs into {func}`dispatch` lanes, one per lock family.
+    """Group `(manager, task)` pairs into {func}`dispatch` lanes.
 
-    Managers sharing a {data}`~meta_package_manager.dispatch.SHARED_LOCK_FAMILIES`
-    entry collapse into a single lane so their tasks run serially (the lane is
-    {func}`dispatch`'s unit of mutual exclusion), while unrelated managers each keep
-    their own lane and run concurrently. A manager not in any family keys on its own
-    id, so its tasks still group together (a manager's own invocations cannot overlap
-    either). First-seen order is preserved, both across lanes and within a lane's task
-    list.
+    The lane is {func}`dispatch`'s unit of mutual exclusion: its tasks run serially,
+    while distinct lanes run concurrently. Two rules put managers on one lane:
+
+    - They share a {data}`~meta_package_manager.dispatch.SHARED_LOCK_FAMILIES` entry,
+      so they contend for one backend lock.
+    - Their folders nest: a folder of one holds, or sits in, a folder of the other.
+      Each group of managers takes the {attr}`LockFamily.package_folders` of its
+      family and the
+      {attr}`~meta_package_manager.manager.PackageManager.package_folders` of each
+      member. Such managers see each other's packages, so one running at the same
+      time would change what the other lists between the two readings of its
+      {class}`~meta_package_manager.cli.ChangeReport`.
+
+    A manager not in any family keys on its own id, so its tasks still group together
+    (a manager's own invocations cannot overlap either). First-seen order is
+    preserved, both across lanes and within a lane's task list.
 
     Used by the mutating fan-outs only: the state changers through
     {func}`collect_per_package`, and `sync`/`cleanup`/`upgrade --all` through
     {func}`collect_from_managers`. The read commands take no backend lock and skip this,
     keeping one lane per manager.
     """
+    groups: dict[object, list[PackageManager]] = {}
+    for manager, _task in pairs:
+        group = groups.setdefault(
+            _LOCK_FAMILY_BY_MANAGER.get(manager.id, manager.id), []
+        )
+        if manager not in group:
+            group.append(manager)
+    keys = list(groups)
+    # Each group joins the earliest group its folders nest with. The folders of a
+    # group are read once, and only when there is another group to compare them
+    # with: the probe of `pip` spawns its interpreter.
+    roots = list(range(len(keys)))
+
+    def root(index: int) -> int:
+        while roots[index] != index:
+            index = roots[index]
+        return index
+
+    if len(keys) > 1:
+        folders = [_group_folders(key, groups[key]) for key in keys]
+        for later in range(1, len(keys)):
+            for earlier in range(later):
+                if _folders_nest(folders[earlier], folders[later]):
+                    first, second = sorted((root(earlier), root(later)))
+                    roots[second] = first
+    lane_of = {key: keys[root(index)] for index, key in enumerate(keys)}
+
     lanes: dict[
         object, tuple[list[PackageManager], list[Callable[[], tuple[bool | None, str]]]]
     ]
     lanes = {}
     for manager, task in pairs:
-        key = _LOCK_FAMILY_BY_MANAGER.get(manager.id, manager.id)
+        key = lane_of[_LOCK_FAMILY_BY_MANAGER.get(manager.id, manager.id)]
         lane_managers, lane_tasks = lanes.setdefault(key, ([], []))
         if manager not in lane_managers:
             lane_managers.append(manager)
         lane_tasks.append(task)
     return [(tuple(ms), ts) for ms, ts in lanes.values()]
+
+
+def _group_folders(key: object, managers: Iterable[PackageManager]) -> tuple[Path, ...]:
+    """Folders holding the packages of a group of managers.
+
+    Those of its lock family, when `key` is one, then those of each manager.
+    """
+    folders = (
+        [Path(folder) for folder in key.package_folders]
+        if isinstance(key, LockFamily)
+        else []
+    )
+    for manager in managers:
+        folders.extend(manager.package_folders)
+    return tuple(folders)
+
+
+def _folders_nest(first: tuple[Path, ...], second: tuple[Path, ...]) -> bool:
+    """Whether a folder of `first` holds, or sits in, a folder of `second`.
+
+    A pure path comparison: no folder is read, and none needs to exist.
+    """
+    return any(
+        one.is_relative_to(other) or other.is_relative_to(one)
+        for one in first
+        for other in second
+    )
 
 
 def collect_from_managers(

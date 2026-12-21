@@ -27,7 +27,7 @@ from extra_platforms import ALL_PLATFORMS
 
 from ..execution import READ_ONLY_TIMEOUT
 from ..manager import PackageManager
-from .pip import _externally_managed
+from .pip import _externally_managed, _package_folders
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -159,15 +159,42 @@ class UV(UVBase):
     def _externally_managed_python(self) -> Path | None:
         """The Python that `uv pip` reads, if {pep}`668` locks it, else `None`.
 
+        That Python, from `_target_python`, runs the externally managed probe of
+        the `pip` manager.
+
+        Errs on the side of keeping the manager: a probe that fails returns `None`.
+        """
+        python = self._target_python
+        if python is None:
+            return None
+        timeout = self.timeout if self.timeout is not None else READ_ONLY_TIMEOUT
+        return python if _externally_managed(python, timeout) else None
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """The folders of the Python that `uv pip` reads, from `_target_python`.
+
+        Read by the probe the `pip` manager runs, so `uv` and `pip` on one Python
+        share a lane, and both join the lane of `dnf5` on the system Python of
+        Fedora.
+        """
+        python = self._target_python
+        if python is None:
+            return ()
+        timeout = self.timeout if self.timeout is not None else READ_ONLY_TIMEOUT
+        return _package_folders(python, timeout)
+
+    @cached_property
+    def _target_python(self) -> Path | None:
+        """The Python that a bare `uv pip` call reads and writes, or `None`.
+
         `uv python find` with the `default` request names the interpreter of a
         bare `uv pip` call: the active virtual environment, a `.venv` in the
         current directory or a parent, then a system Python. The explicit request
         and `--no-project` keep a `.python-version` pin and a `requires-python`
-        out of the lookup, as `uv pip list` ignores both. That interpreter then
-        runs the externally managed probe of the `pip` manager.
+        out of the lookup, as `uv pip list` ignores both.
 
-        Errs on the side of keeping the manager: a call that fails, times out or
-        prints an unexpected answer returns `None`.
+        A call that fails, times out or prints an unexpected answer returns `None`.
         """
         timeout = self.timeout if self.timeout is not None else READ_ONLY_TIMEOUT
         try:
@@ -196,8 +223,7 @@ class UV(UVBase):
         lines = found.stdout.splitlines()
         if found.returncode != 0 or len(lines) != 1:
             return None
-        python = Path(lines[0])
-        return python if _externally_managed(python, timeout) else None
+        return Path(lines[0])
 
     @property
     def installed(self) -> Iterator[Package]:

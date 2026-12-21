@@ -30,6 +30,7 @@ import io
 import re
 import threading
 import time
+from pathlib import Path
 
 import pytest
 from click_extra import COLOR_ENVVARS, KO_GLYPH, OK_GLYPH, LogLevel, strip_ansi
@@ -37,10 +38,13 @@ from click_extra.context import JOBS, VERBOSITY_LEVEL
 
 import meta_package_manager.dispatch
 from meta_package_manager.dispatch import (
+    DISTRIBUTION_FOLDERS,
+    SHARED_LOCK_FAMILIES,
     OperationTrail,
     collect_from_managers,
     collect_per_package,
     finisher,
+    merge_into_lock_lanes,
     trail_label,
 )
 from meta_package_manager.execution import CLIExecutor, operation_subject
@@ -89,10 +93,13 @@ class StubManager:
     could place. `_active_operation` defaults to `None` for the same reason, that
     being the class-level default of `CLIExecutor._active_operation`, and
     `subject` mirrors the property the trail reads to name each line.
+    `package_folders` defaults to none, as on the base manager, so a stub joins a
+    lane by its lock family alone unless a test gives it folders.
     """
 
     run_cache = None
     _active_operation: str | None = None
+    package_folders: tuple[Path, ...] = ()
 
     @property
     def subject(self) -> str:
@@ -719,6 +726,114 @@ def test_lock_family_lane_shares_a_run_cache():
     # The cache is torn down once the lane completes.
     assert brew.run_cache is None
     assert cask.run_cache is None
+
+
+# ---------------------------------------------------------------------------
+# Folder lanes: managers whose package folders nest share one lane, so neither one
+# changes what the other lists between the two readings of its change report.
+# ---------------------------------------------------------------------------
+
+
+def _stub_in(manager_id, *folders):
+    """A stub manager whose packages sit in `folders`."""
+    stub = StubManager(manager_id)
+    stub.package_folders = tuple(Path(folder) for folder in folders)
+    return stub
+
+
+def _lane_ids(managers):
+    """The IDs of each lane that `merge_into_lock_lanes` builds, one task each."""
+    pairs = [(manager, lambda: (True, "")) for manager in managers]
+    return [
+        tuple(manager.id for manager in lane_managers)
+        for lane_managers, _tasks in merge_into_lock_lanes(pairs)  # ty: ignore[invalid-argument-type]
+    ]
+
+
+@pytest.mark.parametrize(
+    ("folders", "lanes"),
+    (
+        pytest.param(
+            ("/usr/lib/python3.14/site-packages",),
+            [("dnf5", "pip"), ("gem",)],
+            id="distribution-python",
+        ),
+        pytest.param(
+            ("/usr/local/lib/python3.14/site-packages",),
+            [("dnf5",), ("pip",), ("gem",)],
+            id="usr-local",
+        ),
+        pytest.param(
+            ("/home/user/venv/lib/python3.14/site-packages",),
+            [("dnf5",), ("pip",), ("gem",)],
+            id="virtual-environment",
+        ),
+        pytest.param((), [("dnf5",), ("pip",), ("gem",)], id="no-folder"),
+    ),
+)
+def test_package_folders_join_the_lane_of_a_family(folders, lanes):
+    """A manager whose folders sit in those of a family runs on the family's lane."""
+    managers = (StubManager("dnf5"), _stub_in("pip", *folders), StubManager("gem"))
+    assert _lane_ids(managers) == lanes
+
+
+def test_nested_folders_chain_lanes_in_first_seen_order():
+    """Nesting merges lanes transitively, and the merged lane keeps the task order."""
+    tree, other = _stub_in("tree", "/srv/tree"), _stub_in("other", "/srv/other")
+    both = _stub_in("both", "/srv/tree/inner", "/srv/other/inner")
+    alone = _stub_in("alone", "/srv/alone")
+    order: list[str] = []
+
+    def task(label):
+        return lambda: order.append(label) or (True, label)
+
+    pairs = [
+        (tree, task("tree-1")),
+        (alone, task("alone-1")),
+        (other, task("other-1")),
+        (both, task("both-1")),
+        (tree, task("tree-2")),
+    ]
+    lanes = merge_into_lock_lanes(pairs)
+    assert [tuple(m.id for m in managers) for managers, _ in lanes] == [
+        ("tree", "other", "both"),
+        ("alone",),
+    ]
+    for _managers, tasks in lanes:
+        for lane_task in tasks:
+            lane_task()
+    assert order == ["tree-1", "other-1", "both-1", "tree-2", "alone-1"]
+
+
+def test_equal_folders_share_one_lane():
+    """Two managers on one environment, like `pip` and `uv` on one venv, share a lane."""
+    venv = "/home/user/venv/lib/python3.14/site-packages"
+    assert _lane_ids((_stub_in("pip", venv), _stub_in("uv", venv))) == [("pip", "uv")]
+
+
+def test_one_group_reads_no_folders():
+    """A batch of one group has nothing to compare, so it probes no folder."""
+
+    class Unprobed(StubManager):
+        @property
+        def package_folders(self):  # ty: ignore[incompatible-property-override]
+            raise AssertionError("folders read for a single group")
+
+    assert _lane_ids((Unprobed("dnf5"), Unprobed("yum"))) == [("dnf5", "yum")]
+
+
+@pytest.mark.parametrize("family", SHARED_LOCK_FAMILIES, ids=lambda f: f.backend)
+def test_family_folders_are_absolute(family):
+    """A relative folder would nest with nothing, and silently schedule nothing."""
+    assert all(folder.startswith("/") for folder in family.package_folders)
+
+
+def test_distribution_folders_leave_usr_local_out():
+    """`/usr/local` belongs to the site, not to the distribution."""
+    usr_local = Path("/usr/local")
+    for folder in map(Path, DISTRIBUTION_FOLDERS):
+        assert not folder.is_relative_to(usr_local)
+        assert not usr_local.is_relative_to(folder)
 
 
 @pytest.mark.parametrize(

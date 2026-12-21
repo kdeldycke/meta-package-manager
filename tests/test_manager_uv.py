@@ -123,6 +123,29 @@ def test_failed_probe_keeps_uv_available(uv_manager, answers):
         assert uv_manager.unavailable_reason is None
 
 
+def test_package_folders_come_from_the_python_uv_pip_targets(uv_manager):
+    """The Python `uv python find` names runs the folder probe of the `pip` manager."""
+    answers = (
+        _completed(f"{PYTHON_PATH}\n"),
+        _completed('["/usr/lib/python3.14/site-packages"]\n'),
+    )
+    with patch(PATCH_RUN, side_effect=answers) as run:
+        assert uv_manager.package_folders == (
+            Path("/usr/lib/python3.14/site-packages"),
+        )
+    find, probe = (call.args[0] for call in run.call_args_list)
+    assert find[-3:] == ("find", "--no-project", "default")
+    assert probe[:2] == (str(PYTHON_PATH), "-c")
+    assert "getsitepackages" in probe[2]
+
+
+def test_package_folders_need_a_python(uv_manager):
+    """No Python found, no folder: `uv` keeps a lane of its own."""
+    with patch(PATCH_RUN, return_value=_completed("", returncode=2)) as run:
+        assert uv_manager.package_folders == ()
+    assert run.call_count == 1
+
+
 def test_base_reason_wins_over_the_python_probe(monkeypatch):
     """A host failing a base condition reports it, and runs no probe."""
     monkeypatch.setattr(

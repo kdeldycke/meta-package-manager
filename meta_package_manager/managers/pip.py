@@ -19,6 +19,7 @@ from __future__ import annotations
 import email.message
 import email.utils
 import importlib.metadata
+import json
 import re
 import subprocess
 import sys
@@ -87,6 +88,25 @@ and free of pip's own import-time side effects.
 """
 
 
+_PACKAGE_FOLDERS_PROBE = (
+    "import importlib.metadata, json, os, site, sysconfig\n"
+    "folders = [sysconfig.get_path(name) for name in ('purelib', 'platlib')]\n"
+    "folders += getattr(site, 'getsitepackages', list)()\n"
+    "if site.ENABLE_USER_SITE:\n"
+    "    folders.append(site.getusersitepackages())\n"
+    "folders += [str(d.locate_file('')) for d in importlib.metadata.distributions()]\n"
+    "print(json.dumps(sorted({os.path.realpath(f) for f in folders if f})))"
+)
+"""Script run inside a candidate interpreter to name the folders of its packages.
+
+Prints a JSON list of resolved paths: the folders `pip install` writes to, the site
+folders of the interpreter, and the folder of every distribution `pip list` would
+read, like an entry of `PYTHONPATH`. The standard library stays out: a virtual
+environment reads the one of its base interpreter, often under `/usr/lib`, where
+it lists no package.
+"""
+
+
 def _probe_interpreter(
     python_path: Path,
     code: str,
@@ -131,6 +151,30 @@ def _externally_managed(python_path: Path, timeout: float | None) -> bool:
     """
     result = _probe_interpreter(python_path, _EXTERNALLY_MANAGED_PROBE, timeout)
     return result is not None and result.stdout.strip() == "1"
+
+
+def _package_folders(python_path: Path, timeout: float | None) -> tuple[Path, ...]:
+    """The folders that hold the Python packages of an interpreter.
+
+    Runs {data}`_PACKAGE_FOLDERS_PROBE` in the interpreter at `python_path`,
+    through {func}`_probe_interpreter`. Shared by the `pip` manager and the `uv`
+    manager for their
+    {attr}`~meta_package_manager.manager.PackageManager.package_folders`.
+
+    A probe that does not complete, or that prints anything but a list of paths on
+    its last line, returns no folder: the manager then keeps a lane of its own, as
+    it did before folders scheduled anything.
+    """
+    result = _probe_interpreter(python_path, _PACKAGE_FOLDERS_PROBE, timeout)
+    if result is None or result.returncode != 0 or not result.stdout.strip():
+        return ()
+    try:
+        folders = json.loads(result.stdout.strip().splitlines()[-1])
+    except ValueError:
+        return ()
+    if not isinstance(folders, list) or not all(isinstance(f, str) for f in folders):
+        return ()
+    return tuple(Path(folder) for folder in folders)
 
 
 _DEP_SPEC_SPLIT_REGEX = re.compile(
@@ -507,6 +551,20 @@ class Pip(PackageManager):
             auto_extra_args=False,
         ).strip()
         return Path(output) if output else None
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """The folders of the Python that this pip drives.
+
+        Read by `_package_folders`. The system Python of Fedora lists the
+        packages of RPM under `/usr/lib`, inside
+        {data}`~meta_package_manager.dispatch.DISTRIBUTION_FOLDERS`, so `pip`
+        there shares the lane of `dnf5`. A virtual environment lists its own
+        folders, and keeps a lane of its own.
+        """
+        if not self.cli_path:
+            return ()
+        return _package_folders(self.cli_path, self.timeout)
 
     @property
     def installed(self) -> Iterator[Package]:

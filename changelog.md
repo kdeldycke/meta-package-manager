@@ -18,6 +18,7 @@
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Fix the Guix install instructions, which installed the `7.6.1` of Guix that crashes at startup, instead of the definition of the repository.
+- [mpm,pip,uv] Fix the report of the commands that change packages, which listed under `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 

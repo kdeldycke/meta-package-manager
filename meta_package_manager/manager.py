@@ -88,7 +88,12 @@ They are also among the {data}`INVOCATION_CACHES`.
 """
 
 
-INVOCATION_CACHES = (*INVENTORY_CACHES, "_cooldown_holds", "user_install_dir")
+INVOCATION_CACHES = (
+    *INVENTORY_CACHES,
+    "_cooldown_holds",
+    "package_folders",
+    "user_install_dir",
+)
 """Everything {class}`PackageManager` memoizes for the duration of one invocation.
 
 The CLI drops them when each invocation closes, so the next invocation in the
@@ -98,7 +103,9 @@ pooled manager instances.
 The cooldown verdicts outlast a fresh reading of the inventory, unlike the
 {data}`INVENTORY_CACHES`: the report closing a command reads the verdicts that
 command reached. The {attr}`PackageManager.user_install_dir` is one too, because
-`--sudo` turns its rule off for one invocation.
+`--sudo` turns its rule off for one invocation. So are the
+{attr}`PackageManager.package_folders`, which the environment of an invocation
+moves, like a user site that follows `HOME`.
 """
 
 
@@ -888,6 +895,31 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         ownership reading.
         """
         return None
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """Folders that hold the packages this manager lists or changes.
+
+        The mutating fan-outs put two managers on one lane when their folders nest
+        (see {func}`~meta_package_manager.dispatch.merge_into_lock_lanes`). Such
+        managers see each other's packages: run at the same time, one would change
+        what the other lists between the two readings of its
+        {class}`~meta_package_manager.cli.ChangeReport`.
+
+        Empty on the base, which keeps the manager on the lane of its lock family,
+        or on a lane of its own. The folders that a family's backend installs
+        into are declared once, on its
+        {class}`~meta_package_manager.dispatch.LockFamily`. A manager whose
+        folders depend on the host, like
+        {class}`~meta_package_manager.managers.pip.Pip`, overrides this with a
+        probe.
+
+        A host-probing property, like {attr}`cli_path
+        <meta_package_manager.execution.CLIExecutor.cli_path>`: the
+        documentation generators must never read it. One of the
+        {data}`~meta_package_manager.manager.INVOCATION_CACHES`.
+        """
+        return ()
 
     @cached_property
     def user_install_dir(self) -> Path | None:

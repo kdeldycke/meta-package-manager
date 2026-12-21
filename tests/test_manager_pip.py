@@ -19,15 +19,22 @@ from __future__ import annotations
 
 import email
 import importlib.metadata
+import os
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 import pytest
 
 from meta_package_manager.execution import CLIExecutor
-from meta_package_manager.managers.pip import _PIP_PROBE_MARKER, Pip, _split_dep_spec
+from meta_package_manager.managers.pip import (
+    _PIP_PROBE_MARKER,
+    Pip,
+    _package_folders,
+    _split_dep_spec,
+)
 from meta_package_manager.package import (
     EMPTY_METADATA,
     Dependency,
@@ -317,6 +324,79 @@ def test_pip_module_missing_reads_past_undecodable_output():
     probe = f"import sys; sys.stdout.buffer.write(b'K\\xf6ln {_PIP_PROBE_MARKER} 1\\n')"
     with patch("meta_package_manager.managers.pip._PIP_MODULE_PROBE", probe):
         assert Pip()._pip_module_missing(Path(sys.executable)) is False
+
+
+# --- Package folders: what schedules pip beside a distribution's manager. -----
+
+
+def test_package_folders_of_the_running_interpreter():
+    """The probe names the install folder of a Python, and not its standard library.
+
+    A virtual environment reads the standard library of its base Python, often
+    under `/usr/lib`: naming it would put every such `pip` on the lane of the
+    distribution's manager.
+    """
+    folders = _package_folders(Path(sys.executable), None)
+    assert Path(os.path.realpath(sysconfig.get_path("purelib"))) in folders
+    assert Path(os.path.realpath(sysconfig.get_path("stdlib"))) not in folders
+
+
+@pytest.mark.parametrize(
+    ("stdout", "returncode", "expected"),
+    (
+        pytest.param(
+            '["/usr/lib/python3.14/site-packages"]\n',
+            0,
+            (Path("/usr/lib/python3.14/site-packages"),),
+            id="one-folder",
+        ),
+        pytest.param(
+            'warming up\n["/srv/one", "/srv/two"]\n',
+            0,
+            (Path("/srv/one"), Path("/srv/two")),
+            id="noisy-preamble",
+        ),
+        pytest.param("not a list\n", 0, (), id="unexpected-answer"),
+        pytest.param('{"folder": "/srv/one"}\n', 0, (), id="not-a-list"),
+        pytest.param("[1, 2]\n", 0, (), id="not-paths"),
+        pytest.param("", 0, (), id="silent"),
+        pytest.param('["/srv/one"]\n', 1, (), id="failed-probe"),
+    ),
+)
+def test_package_folders_parse_the_probe(stdout, returncode, expected):
+    """Only a list of paths on the last line names folders: anything else names none."""
+    candidate = Path("/usr/bin/python3")
+    with patch(PATCH_RUN, return_value=_completed(stdout, returncode)) as run:
+        assert _package_folders(candidate, None) == expected
+    command = run.call_args.args[0]
+    assert command[:2] == (str(candidate), "-c")
+    assert "getsitepackages" in command[2]
+
+
+@pytest.mark.parametrize(
+    "error", (OSError("no python"), subprocess.TimeoutExpired("python", 1))
+)
+def test_package_folders_name_none_when_the_probe_cannot_run(error):
+    """A Python that cannot answer leaves `pip` on a lane of its own."""
+    with patch(PATCH_RUN, side_effect=error):
+        assert _package_folders(Path("/usr/bin/python3"), None) == ()
+
+
+def test_package_folders_probe_the_driven_python(monkeypatch):
+    """The manager asks the Python it drives, and asks nothing without one."""
+    manager = Pip()
+    monkeypatch.setattr(manager, "cli_path", None, raising=False)
+    with patch(PATCH_RUN) as run:
+        assert manager.package_folders == ()
+    run.assert_not_called()
+
+    manager = Pip()
+    python = Path("/usr/bin/python3")
+    monkeypatch.setattr(manager, "cli_path", python, raising=False)
+    answer = _completed('["/usr/lib/python3.14/site-packages"]\n')
+    with patch(PATCH_RUN, return_value=answer) as run:
+        assert manager.package_folders == (Path("/usr/lib/python3.14/site-packages"),)
+    assert run.call_args.args[0][0] == str(python)
 
 
 def test_search_skips_running_interpreter_without_pip():

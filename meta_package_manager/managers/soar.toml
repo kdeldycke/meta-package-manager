@@ -2,19 +2,14 @@
 # binaries and AppImages. See docs/overrides.md ("Define a new manager") for the schema
 # and meta_package_manager/definitions.py (build_bundled_managers) for the loader.
 #
-# soar is pre-1.0 and makes no cross-minor compatibility promise, so the `>=0.12.0`
-# floor tracks the 0.12 CLI surface parsed below (`list-installed`, `search`, `-y`,
-# `--no-color`) rather than an older release.
-#
-# Parsing notes, verified against the soar-cli 0.12.6 source:
-#   - `soar --json` emits newline-delimited log records, not one JSON array, so the DSL's
-#     flat-JSON parser cannot consume it; the readable text output is parsed instead.
-#   - `--no-color` (a global flag; soar does NOT honor NO_COLOR) strips ANSI so the line
-#     regexes see clean text.
-#   - `install` and `remove` block on an interactive prompt unless `-y` is passed, which
-#     would hang mpm's non-interactive subprocess.
-#   - No `outdated`: soar has no non-mutating "list upgradable" command, so mpm
-#     auto-skips that operation.
+# Parsing notes, verified against soar-cli 0.14.2:
+#   - `--no-color` (a global flag; soar does NOT honor NO_COLOR, and colors piped output
+#     too) strips ANSI so the line regexes see clean text.
+#   - `--json` prints one document per query, but the DSL's JSON parser maps one key per
+#     field: it cannot rebuild the "family/name" id that the text lines carry, so the
+#     readable text output is parsed instead.
+#   - `install` and `remove` ask which package to take when a name matches several,
+#     unless `-y` is passed: that prompt would hang mpm's non-interactive subprocess.
 
 [mpm.overrides.soar]
 name = "Soar"
@@ -24,30 +19,34 @@ repository_url = "https://github.com/pkgforge/soar"
 # covers WSL.
 platforms = ["linux_like"]
 cli_names = ["soar"]
-# 0.12 is the CLI surface parsed below (list-installed, search, -y, --no-color). soar is
-# pre-1.0 and makes no cross-minor compatibility promise, so the floor tracks that line.
-requirement = ">=0.12.0"
+# Below 0.14.0, soar cannot read today's soarpkgs index: `search` and `install` stop on
+# "database error: no such column: packages.build_script".
+requirement = ">=0.14.0"
 # Strip ANSI from every call so the query regexes see clean text.
 pre_args = ["--no-color"]
-# `soar --version` prints "soar 0.12.6". Nightly builds print "soar nightly-<sha>", which
-# intentionally fails this release-version match.
-version_regexes = ['soar\s+(?P<version>\d+\.\d+\.\d+)']
+# `soar --version` prints "soar-cli 0.14.2": clap names the version line after the
+# `soar-cli` crate, not the `soar` binary. Nightly builds print "soar-cli nightly-<sha>",
+# which intentionally fails this release-version match.
+version_regexes = ['soar-cli\s+(?P<version>\d+\.\d+\.\d+)']
 
-# `soar list-installed` prints one "name-version:repo (date) (size)[ status]" per line.
-# The name/version split is the last "-" before a digit-led version, ahead of the ":"
-# that separates the repo. A trailing summary block matches nothing and is skipped.
+# `soar list-installed` prints one "[family/]name@version:repo (date) (size)[ status]"
+# per line. The id is everything before the "@": "family/name" is the selector soar's
+# plugin manifest gives a package published under a family. The version runs to the ":"
+# before the repo, as it can be a tag like "r42" or a commit hash. The trailing summary
+# box matches nothing and is skipped.
 [mpm.overrides.soar.operations.installed]
 args = ["list-installed"]
-regex = '^(?P<package_id>.+)-(?P<installed_version>\d[^:]*):'
+regex = '^(?P<package_id>[^@\s]+)@(?P<installed_version>[^:\s]+):'
 
-# `soar search <query>` prints "[icon] name#pkg_id:repo | version | type - desc (size)".
-# The package id is the name before "#"; matching only that keeps parsing robust against
-# the richer trailing columns.
+# `soar search <query>` prints "[icon] [family/]name:repo | version[ (older versions)] |
+# type - desc (size)", the newest version first. The trailing summary box matches
+# nothing and is skipped.
 [mpm.overrides.soar.operations.search]
 args = ["search", "{query}"]
-regex = '^\[.\] (?P<package_id>[^#\s]+)#'
+regex = '^\[.\] (?P<package_id>[^:\s]+):\S+ \| (?P<latest_version>\S+)'
 
-# install and remove need -y, or they block on an interactive selection prompt.
+# install and remove need -y, or an ambiguous name blocks on an interactive selection
+# prompt.
 [mpm.overrides.soar.operations.install]
 args = ["install", "-y", "{package_id}"]
 
@@ -66,35 +65,58 @@ args = ["sync"]
 [mpm.overrides.soar.operations.cleanup_cache]
 args = ["clean", "--cache"]
 
-# No `outdated`: soar has no non-mutating "list upgradable" command, so mpm auto-skips it.
-
-# Output samples locking the version probe and the declared parsers, derived
-# from the upstream tool's own source code or documentation. Consumed by
-# tests/test_manager_definition.py; ignored by mpm's loader.
+# Output samples locking the version probe and the declared parsers, captured from
+# soar-cli 0.14.2 on Debian 13 aarch64. Consumed by tests/test_manager_definition.py;
+# ignored by mpm's loader.
 [samples.version]
-output = "soar 0.12.6"
-expected = "0.12.6"
+output = "soar-cli 0.14.2"
+expected = "0.14.2"
 
-# Splits "name-version:repo" at the last "-" before a digit-led version, so
-# multi-hyphen names stay intact.
+# `lf` reads as broken because its package directory was moved away.
 [[samples.installed]]
 output = """
-bat-0.24.0:soarpkgs (2025-01-15) (1.8 MB)
-google-chrome-131.0:soarpkgs (2025-01-14) (95.2 MB)
-7-zip-24.09:soarpkgs (2025-01-10) (1.5 MB) [Broken]"""
+ripgrep@16.0.0:soarpkgs (2026-12-21 09:38:53) (4.32 MiB)
+bat@0.27.0:soarpkgs (2026-12-21 09:43:05) (6.71 MiB)
+lf@r42:soarpkgs (2026-12-21 09:43:14) (0.00 B) ✗ Broken
+
+╭─────────────────────────────╮
+│ Summary                     │
+├─────────────┬───────────────┤
+│ ✓ Installed │ 2 (11.04 MiB) │
+│ ✗ Broken    │ 1 (0.00 B)    │
+│ 📦 Total    │ 3 (11.04 MiB) │
+╰─────────────┴───────────────╯"""
 packages = [
-  { id = "bat", version = "0.24.0" },
-  { id = "google-chrome", version = "131.0" },
-  { id = "7-zip", version = "24.09" },
+  { id = "ripgrep", version = "16.0.0" },
+  { id = "bat", version = "0.27.0" },
+  { id = "lf", version = "r42" },
 ]
 
-# Extracts the package name (before "#") from each line, tolerating both the
-# installed (✓/+) and available (○/-) state icons.
+# Output of `soar search lf`: installed (✓) and available (○) packages, and one
+# listing older versions in parentheses.
 [[samples.search]]
 output = """
-[+] bat#official:soarpkgs | 0.24.0 | archive - A cat clone (1.8 MB)
-[✓] ripgrep#official:soarpkgs | 14.1.0 | archive - Fast search (4.2 MB)"""
+[✓] lf:soarpkgs | r42 | static - Terminal file manager (2.01 MiB)
+[○] librewolf:soarpkgs | 162.0-1 (161.0-1, 160.0.1-1, 160.0-1) | appimage - A custom version of Firefox, focused on privacy, security and freedom (196.77 MiB)
+[○] ecwolf:soarpkgs | 1.4.2 | appimage - Advanced source port for Wolfenstein 3D, Spear of Destiny and Super 3D Noah's Ark (28.44 MiB)
+[○] git-cliff:soarpkgs | 2.14.2 | static - Highly customizable changelog generator following Conventional Commits (6.91 MiB)
+[○] albafetch:soarpkgs | 4.3 | static - Faster neofetch alternative, written in C (1.02 MiB)
+[○] planify:soarpkgs | 4.21.2 (4.20.0) | appimage - Task manager and to-do app for elementary OS and GNOME (37.49 MiB)
+[○] collaboraoffice:soarpkgs | 26.04.2.4-1 | appimage - LibreOffice-based office suite for documents, spreadsheets and presentations (298.93 MiB)
+
+╭─────────────────────────────╮
+│ Search Results              │
+├─────────────┬───────────────┤
+│ 📦 Found    │ 7 (showing 7) │
+│ ✓ Installed │ 1             │
+│ ○ Available │ 6             │
+╰─────────────┴───────────────╯"""
 packages = [
-  { id = "bat" },
-  { id = "ripgrep" },
+  { id = "lf", version = "r42" },
+  { id = "librewolf", version = "162.0-1" },
+  { id = "ecwolf", version = "1.4.2" },
+  { id = "git-cliff", version = "2.14.2" },
+  { id = "albafetch", version = "4.3" },
+  { id = "planify", version = "4.21.2" },
+  { id = "collaboraoffice", version = "26.04.2.4-1" },
 ]

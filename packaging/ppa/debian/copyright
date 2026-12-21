@@ -59,6 +59,12 @@ Files: vendor/tomli_w/*
 Copyright: Copyright (c) 2021 Taneli Hukkinen
 License: MIT
 
+Files: vendor/tomlrt/*
+ vendor/tomlrt.py
+ vendor/tomlrt-*
+Copyright: Copyright (c) 2026 tomlrt contributors
+License: MIT
+
 Files: vendor/typing_extensions/*
  vendor/typing_extensions.py
  vendor/typing_extensions-*

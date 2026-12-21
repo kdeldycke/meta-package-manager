@@ -50,7 +50,11 @@ When a recipe in `packaging/` moves past `8.3.0`, drop `pytest-xdist` from its t
 ```
 
 ```{todo}
-When a recipe in `packaging/` moves past `8.3.1`, add `tomlrt` to its runtime dependencies and drop it from its test dependencies. The Guix and openSUSE recipes need a `tomlrt` package first, and the PPA needs a `vendor/tomlrt` stanza in `debian/copyright`.
+Once a Guix package of `tomlrt` exists, in the channel or in `packaging/guix/`, add it to the `propagated-inputs` of the Guix recipe in `packaging/`. `mpm` `8.4.0` needs `tomlrt` at runtime, and the Guix channel has no package for it.
+```
+
+```{todo}
+Once Tumbleweed ships `tomlrt`, `click-extra` `10.4` or later and `extra-platforms` `15` or later, move the openSUSE recipe in `packaging/` to `8.4.0`. Add `tomlrt` to its requirements, and raise its `click-extra` floor to `10.4` and its `extra-platforms` floor to `15`. openSUSE Factory has no `tomlrt` package, and ships `click-extra` `10.3.1` and `extra-platforms` `14.0.1`.
 ```
 
 ```{todo}

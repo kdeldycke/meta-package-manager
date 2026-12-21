@@ -1,9 +1,9 @@
 # Maintainer: Kevin Deldycke <kevin@deldycke.com>
 
 # py3-click and py3-wcwidth come from this overlay: edge carries 8.4.2 and
-# 0.6.0, below the click >= 8.5 and wcwidth >= 0.8.3 floors.
+# 0.6.0, below the click >= 8.5.1 and wcwidth >= 0.8.3 floors.
 pkgname=py3-click-extra
-pkgver=10.2.0
+pkgver=10.5.0
 pkgrel=0
 pkgdesc="Drop-in replacement for Click to build user-friendly and colorful CLIs"
 url="https://github.com/kdeldycke/click-extra"
@@ -58,5 +58,5 @@ package() {
 }
 
 sha512sums="
-cb129b6bf265a37bc438afbfbeb73cca4e92f0f0155f213554559ae39fa987d3a8239e0f12cdd4ed1c1aa481eeb7d12192b3514818d12878689e245af0871466  click_extra-10.2.0.tar.gz
+52a6006a1ee32bf5a1fede55445e53665f62e340630aacca818550775b2d800498179df0e6903e3cd5e4842f8fd67415a37cb892f1e519a24ac366edb2b2b896  click_extra-10.5.0.tar.gz
 "

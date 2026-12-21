@@ -1,6 +1,6 @@
 # Maintainer: Kevin Deldycke <kevin@deldycke.com>
 pkgname=py3-extra-platforms
-pkgver=14.0.1
+pkgver=15.0.1
 pkgrel=0
 pkgdesc="Detect platforms, OSes, distributions and group them by family"
 url="https://github.com/kdeldycke/extra-platforms"
@@ -35,5 +35,5 @@ package() {
 }
 
 sha512sums="
-9b93f63c69ddfe832dfc41647447f2956da6721f9b5ffb0336e0cfc7afd98b36674763c2ce6909eb7080d74b2205f2c00e7b6edad1e464f690122746272f5a3c  extra_platforms-14.0.1.tar.gz
+300a285a1789f96d3f6d2a06acbd305ca2d3dfc3abb7df3d15e212a33f87d936dbea77c75f729efcea1933dca1e938cef7e3f3308352c448926e65b8aa4e0f51  extra_platforms-15.0.1.tar.gz
 "

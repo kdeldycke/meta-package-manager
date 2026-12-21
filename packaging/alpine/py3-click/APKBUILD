@@ -2,11 +2,11 @@
 # Contributor: Celeste <cielesti@protonmail.com>
 maintainer="Achill Gilgenast <achill@achill.org>"
 
-# Copy of aports main/py3-click, raised from 8.4.2 to 8.5.0: click-extra 10 and
-# cloup 4 need click >= 8.5. 8.5.0 already carries the test fix that aports
-# patches into 8.4.2.
+# Copy of aports main/py3-click, raised from 8.4.2 to 8.5.1: click-extra 10.4
+# needs click >= 8.5.1, and cloup 4 click >= 8.5. 8.5.1 already carries the
+# test fix that aports patches into 8.4.2.
 pkgname=py3-click
-pkgver=8.5.0
+pkgver=8.5.1
 pkgrel=0
 pkgdesc="Simple wrapper around optparse for powerful command line utilities"
 url="https://click.palletsprojects.com"
@@ -46,5 +46,5 @@ package() {
 }
 
 sha512sums="
-3594dca82adc59a4056a4e25bdbfcd2aea62b9ed3fe702695018739b2c7e842d51688b47f08bf135c45a121937a430ddeaa797f7902a895fb9ff55b6ede6f567  click-8.5.0.tar.gz
+f5a328993d3c9493e50a82409ad1d28f696b69e8eaafe2cd3a368b2e270e6430c14190a2a308ab8755616683aa3f6330802d76628112d529daab57f99ae078ac  click-8.5.1.tar.gz
 "

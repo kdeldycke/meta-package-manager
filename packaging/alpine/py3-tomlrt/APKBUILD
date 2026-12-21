@@ -1,8 +1,8 @@
 # Maintainer: Kevin Deldycke <kevin@deldycke.com>
 
-# Missing from aports. click-extra's TOML tests need it. typing_extensions is
-# omitted from depends: it is a Python < 3.12 marker and edge's python3 is
-# newer.
+# Missing from aports. mpm needs it at runtime from 8.4.0, and click-extra's
+# TOML tests import it. typing_extensions is omitted from depends: it is a
+# Python < 3.12 marker and edge's python3 is newer.
 pkgname=py3-tomlrt
 pkgver=2.3.3
 pkgrel=0

@@ -34,7 +34,7 @@
 
 (define python-click
   (package/inherit channel:python-click
-    (version "8.5.0")
+    (version "8.5.1")
     (source
      (origin
        (method git-fetch)
@@ -43,13 +43,13 @@
               (commit version)))
        (file-name (git-file-name "python-click" version))
        (sha256
-        (base32 "0pbzy8nnfjw7vzgwccw3fzjldshc13gz524drxaw9n35vw85m1sm"))))
+        (base32 "10lgr14r1h9abgwqk66n3rcjb7z2jyb9jx1x15s3byk9rij7svkl"))))
     (arguments (arguments-without-tests channel:python-click))
     (native-inputs (list python-flit-core))))
 
 (define-public python-extra-platforms
   (package/inherit channel:python-extra-platforms
-    (version "14.0.1")
+    (version "15.0.1")
     (source
      (origin
        (method git-fetch)
@@ -58,7 +58,7 @@
               (commit (string-append "v" version))))
        (file-name (git-file-name "python-extra-platforms" version))
        (sha256
-        (base32 "0zw677ij3d0p9xdbzy0i1arv3d2rzyzqba27xpjda491v5kcbhk3"))))
+        (base32 "18hj8jzqhx8b8r0rpdwnynrap2jb102l5qjz0pvjqidh4kyksvxf"))))
     (arguments (arguments-without-tests channel:python-extra-platforms))
     (native-inputs (list python-setuptools))))
 
@@ -103,7 +103,7 @@
 
 (define-public python-click-extra
   (package/inherit channel:python-click-extra
-    (version "10.2.0")
+    (version "10.5.0")
     (source
      (origin
        (method git-fetch)
@@ -112,7 +112,7 @@
               (commit (string-append "v" version))))
        (file-name (git-file-name "python-click-extra" version))
        (sha256
-        (base32 "1zmlssnh8hrg3p3mgcza66zfq8xi9napaq3d9n6sk2vyvisdynvq"))))
+        (base32 "0a4r42ai13640c1psp76gqcghfpwqliaj4l4jsnc2bdl5ibj9piq"))))
     (arguments (arguments-without-tests channel:python-click-extra))
     (native-inputs (list python-setuptools))
     ;; click-extra 10 no longer needs python-boltons and python-deepmerge.

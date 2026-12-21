@@ -11,12 +11,13 @@ depends="
 	py3-click-extra
 	py3-extra-platforms
 	py3-tomli-w
+	py3-tomlrt
 	"
 makedepends="py3-gpep517 py3-installer py3-uv-build"
 # Beyond pytest, the hermetic test layer imports pyyaml and applies the
 # xdist_group marker, which pytest-xdist registers: strict_markers rejects an
-# unregistered one. The SBOM and tomlrt tests skip themselves when their
-# libraries are absent.
+# unregistered one. The SBOM tests skip themselves when their libraries are
+# absent.
 checkdepends="py3-pytest py3-pytest-xdist py3-yaml"
 subpackages="$pkgname-pyc"
 source="https://files.pythonhosted.org/packages/source/m/meta-package-manager/meta_package_manager-$pkgver.tar.gz"

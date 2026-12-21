@@ -2015,14 +2015,14 @@ wheels = [
 
 [[package]]
 name = "tomlrt"
-version = "2.3.5"
+version = "2.3.6"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "typing-extensions", marker = "python_full_version < '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/69/84/dd596fedb55f2f5017bab4ce0fa8546eed36bfa858e12851fc8756d93be2/tomlrt-2.3.5.tar.gz", hash = "sha256:a1d37de4c031d802b3aa6dfb41045ba273ce86ff542de5d90c959f43c0809626", size = 358483, upload-time = "2026-12-04T12:34:07.295Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/ea/25/5ae642303e4ae0db3a481ffc00028f127cf951f009e4b052ef3c3ccf6699/tomlrt-2.3.6.tar.gz", hash = "sha256:e164ae85e727c35395c462d15d725cfc83e62d7f3d612fd49acc602b27c221a4", size = 354869, upload-time = "2026-12-14T01:16:17.292Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/7f/ce/78cfc5e7d4785aa9d135a3a830caeee1cb4b490e7b81d231a956d8032553/tomlrt-2.3.5-py3-none-any.whl", hash = "sha256:f39174142230f5a96db042c36e3d63aa07fae98acaf7715d4f76ee9007e32e52", size = 140386, upload-time = "2026-12-04T12:34:05.957Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/69/9c41fe01ed23da83fdddbc10cb90fea036bfbc89dd97dba2c88302eed48b/tomlrt-2.3.6-py3-none-any.whl", hash = "sha256:6a9ef2f9f7736dcf2353a56af1456678cc376d5bb9418fa4a8798714f5874a29", size = 132561, upload-time = "2026-12-14T01:16:16.096Z" },
 ]
 
 [[package]]

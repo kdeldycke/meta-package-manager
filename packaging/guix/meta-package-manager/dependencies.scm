@@ -1,27 +1,31 @@
 ;;; Newer releases of the Guix channel packages that meta-package-manager needs.
 ;;;
 ;;; The Guix channel lags behind the dependency floors of meta-package-manager.
-;;; python-click-extra and python-extra-platforms are its own dependencies, and
-;;; the four others are what this python-click-extra requires.
+;;; python-click-extra, python-extra-platforms and python-tomlrt are its own
+;;; dependencies, and the four others are what this python-click-extra
+;;; requires.
 ;;;
 ;;; Each package inherits its channel definition, with a new version and a new
-;;; source.  A propagated input that this module also defines points to the
-;;; definition here.  The native inputs hold only the build tools, because the
-;;; test suites stay off: the channel runs them when it ships these releases,
-;;; and this build is there to test mpm.
+;;; source.  python-tomlrt has no channel definition, so it is defined in full.
+;;; A propagated input that this module also defines points to the definition
+;;; here.  The native inputs hold only the build tools, because the test suites
+;;; stay off: the channel runs them when it ships these releases, and this
+;;; build is there to test mpm.
 ;;;
 ;;; update.py bumps only meta-package-manager.scm.  When a release raises a
 ;;; floor above a package of this module, the sanity-check phase fails: bump
 ;;; the package here by hand.  A third-party release must first clear the
 ;;; exclude-newer window of pyproject.toml.  The NAR helpers of update.py
 ;;; compute a git-fetch hash without Guix.  Delete a package once the channel
-;;; ships its release or a newer one.  For the two public packages, also drop
-;;; their names from the #:hide clause of meta-package-manager.scm.
+;;; ships its release or a newer one.  For python-click-extra and
+;;; python-extra-platforms, also drop their names from the #:hide clause of
+;;; meta-package-manager.scm.
 
 (define-module (meta-package-manager dependencies)
   #:use-module (guix build-system pyproject)
   #:use-module (guix download)
   #:use-module (guix git-download)
+  #:use-module ((guix licenses) #:prefix license:)
   #:use-module (guix packages)
   #:use-module (guix utils)
   #:use-module (gnu packages python-build)
@@ -123,3 +127,24 @@
            python-tabulate
            channel:python-wcmatch
            python-wcwidth))))
+
+(define-public python-tomlrt
+  (package
+    (name "python-tomlrt")
+    (version "2.3.6")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (pypi-uri "tomlrt" version))
+       (sha256
+        (base32 "1911q8kjnq6ckba2yq9xgwnyd0zwbir5vlb2qjam7hr7wy2swr71"))))
+    (build-system pyproject-build-system)
+    (arguments (list #:tests? #f))
+    (native-inputs (list python-flit-core))
+    (home-page "https://github.com/dimbleby/tomlrt")
+    (synopsis "Format-preserving TOML reader and writer")
+    (description
+     "This package reads a TOML document into an editable object and writes it
+back.  The parts of the document that an edit leaves alone keep their bytes:
+comments, whitespace, string style and number formatting.")
+    (license license:expat)))

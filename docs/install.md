@@ -221,18 +221,19 @@ You can help move it forward by showing your support on [the pull request](https
 `````
 
 `````{tab-item} Guix
-Meta Package Manager is [available in GNU Guix](https://packages.guix.gnu.org/packages/meta-package-manager/), so you just need to:
+Build and install from [the definition maintained in the repository](packaging.md#guix), which also builds the dependencies that Guix lacks:
 
 ```{code-block} shell-session
-$ guix install meta-package-manager
+$ git clone https://github.com/kdeldycke/meta-package-manager.git
+$ guix install --load-path=./meta-package-manager/packaging/guix meta-package-manager
 ```
 
 ```{tip}
-The package [landed in Guix on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047). If `guix install` cannot find it yet, refresh your channels first with `guix pull`.
+The definition reuses packages that [landed in Guix on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047). If `guix install` reports an unbound variable, refresh your channels first with `guix pull`.
 ```
 
 ```{warning}
-Guix ships `mpm` `7.6.1`, which fails at startup on a missing data file. Until Guix ships `8.0.2` or later, install from [the definition maintained in the repository](packaging.md#guix).
+The [GNU Guix package](https://packages.guix.gnu.org/packages/meta-package-manager/) ships `mpm` `7.6.1`, which fails at startup on a missing data file. Do not use `guix install meta-package-manager` until Guix ships `8.0.2` or later.
 ```
 `````
 
@@ -465,10 +466,6 @@ At this moment, `mpm` can be installed with itself via these managers:
 
 ```{code-block} shell-session
 $ mpm --brew install meta-package-manager
-```
-
-```{code-block} shell-session
-$ mpm --guix install meta-package-manager
 ```
 
 ```{code-block} shell-session

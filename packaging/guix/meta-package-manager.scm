@@ -7,9 +7,10 @@
 ;;;
 ;;;   guix install --load-path=packaging/guix meta-package-manager
 ;;;
-;;; The Guix channel can ship older dependencies than this release needs.  The
-;;; (meta-package-manager dependencies) module defines newer ones, and the
-;;; #:hide clause below keeps the channel packages they replace out of scope.
+;;; The Guix channel can ship older dependencies than this release needs, or
+;;; none at all, like tomlrt.  The (meta-package-manager dependencies) module
+;;; defines them, and the #:hide clause below keeps the channel packages they
+;;; replace out of scope.
 
 (define-module (meta-package-manager)
   #:use-module (guix build-system pyproject)
@@ -47,7 +48,8 @@
     (propagated-inputs
      (list python-click-extra
            python-extra-platforms
-           python-tomli-w))
+           python-tomli-w
+           python-tomlrt))
     (home-page "https://mpm.run/")
     (synopsis "Package managers abstraction and unification tool")
     (description

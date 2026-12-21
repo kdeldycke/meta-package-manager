@@ -27,7 +27,7 @@ from extra_platforms import (
     ALL_WINDOWS,
     BSD_WITHOUT_DARWIN,
     EMSCRIPTEN,
-    IOS,
+    iOS,
     LINUX_LIKE,
     MACOS,
     UNIX_WITHOUT_DARWIN,
@@ -39,7 +39,7 @@ if TYPE_CHECKING:
     from extra_platforms import Platform
 
 
-UNSUPPORTED_PLATFORMS: frozenset[Platform] = frozenset((EMSCRIPTEN, IOS))
+UNSUPPORTED_PLATFORMS: frozenset[Platform] = frozenset((EMSCRIPTEN, iOS))
 """Platforms that no manager can run on.
 
 CPython cannot start a subprocess on Emscripten or iOS, so `mpm` cannot call any

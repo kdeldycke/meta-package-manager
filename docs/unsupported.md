@@ -8,7 +8,7 @@
 
 `mpm` wraps [a long list of package managers](managers.md), but not everything that installs software.
 
-Every tool that installs software belongs in one of exactly two places: the [supported list](managers.md), or this page. There is no third state, and absence from both is a gap to be closed rather than a verdict of its own. The goal is total coverage: if it installs software and anyone has heard of it, `mpm` either wraps it or records here why it does not. A blank cell in the [benchmark](benchmark.md) is therefore a to-do, not an answer.
+Every tool that installs software belongs in one of exactly three places: the [supported list](managers.md), the [Linux distributions](distributions.md) whose managers `mpm` runs, or this page. There is no fourth state, and absence from all three is a gap to be closed rather than a verdict of its own. The goal is total coverage: if it installs software and anyone has heard of it, `mpm` either wraps it, runs the managers it builds on, or records here why it does not. A blank cell in the [benchmark](benchmark.md) is therefore a to-do, not an answer.
 
 That is a deliberate change of policy. Curating which tools were worth an opinion left readers unable to tell "we looked and declined" apart from "nobody looked", which are very different answers to the only question this page exists to settle.
 
@@ -52,32 +52,6 @@ Declined in {mpm-release}`8.0.0`.
 The app installer of LG's webOS command line, `@webos-tools/cli`, also shipped by [webosbrew/ares-cli-rs](https://github.com/webosbrew/ares-cli-rs), a Rust rewrite of `@webosose/ares-cli`. It lists, installs and removes apps, but on a webOS device rather than on the machine: each call opens an SSH session to a device from its list, picked with `--device`. That is the [`fdroidcl`](#fdroidcl) verdict, with a TV in place of a phone. It reaches no registry either, as it installs an `.ipk` file the user already has. The store that runs on the TV itself is declined as [`webos-homebrew-channel`](#webos-homebrew-channel).
 
 Declined in {mpm-release}`8.3.1`.
-
-<a name="asahi-linux"></a>
-
-## [`asahi-linux`](https://asahilinux.org) ❌
-
-Brings Linux to Apple Silicon Macs. Its installer, run from macOS with `curl https://alx.sh | sh`, downloads "*an image of the distribution to install*" and writes it to disk ([`README.md`](https://github.com/AsahiLinux/asahi-installer/blob/0259acb983e77b1499629c62f96cc690fb8aa9cd/README.md#L5-L6)). On Fedora Asahi Remix, its flagship distribution, the [`asahi-repos`](https://forge.fedoraproject.org/asahi/asahi-repos/src/commit/5f63813fc4c1b73368b126dce9ee579ef243eb25) package adds the Copr repositories of the `@asahi` group, like its kernel, Mesa and U-Boot builds, for [`dnf5`](managers/dnf5.md) to read. Its [distribution guidelines](https://github.com/AsahiLinux/docs/blob/91f1406b16b0cd0d2ff9c08d9f3cabc041b33e47/docs/alt/policy.md#L52-L57) ask any other distribution that wants a listing in its documentation to carry the same packages in its own repositories. That is the [`omarchy`](#omarchy) verdict, which [`aurora-silicon`](#aurora-silicon), built on Asahi Linux, shares.
-
-Three of its tools install one fixed thing each, and take no package argument:
-
-- `update-m1n1` copies the bootloader that a package installed to the EFI partition ([`update-m1n1`](https://github.com/AsahiLinux/asahi-scripts/blob/11a9b757c164051f7fa2e0895b660b74541c3c43/update-m1n1#L16-L19)).
-- `asahi-fwupdate` unpacks the firmware archive that the installer collected from macOS ([`asahi-fwupdate`](https://github.com/AsahiLinux/asahi-scripts/blob/11a9b757c164051f7fa2e0895b660b74541c3c43/asahi-fwupdate#L25-L44)).
-- `widevine-installer` downloads and installs Google's Widevine CDM ([`widevine-installer`](https://github.com/AsahiLinux/widevine-installer/blob/eab8c668ad3f9db27a444ee1f94b82d8f3ab5336/widevine-installer#L41-L48)).
-
-Wikipedia: [Asahi Linux](https://en.wikipedia.org/wiki/Asahi_Linux).
-
-Declined in {mpm-release}`8.4.0`.
-
-<a name="aurora-silicon"></a>
-
-## [`aurora-silicon`](https://aurorasilicon.org) ❌
-
-Brings Linux to Apple Silicon Macs. Its macOS app installs a whole Arch Linux ARM, Fedora or NixOS system. On the first two, the project's packages come from a repository that the distribution's own manager reads, as its [update overview](https://github.com/aurora-silicon/aurora-distributions/blob/eaa2ad556ef6506154fb1da3bbd7a54e798b5d48/docs/updates.md#L47-L53) shows: an `[aurora]` repository in `/etc/pacman.conf` for [`pacman`](managers/pacman.md), and an `aurora.repo` file in `/etc/yum.repos.d/` for [`dnf5`](managers/dnf5.md). That is the [`omarchy`](#omarchy) verdict: a manager that `mpm` already wraps reaches each of these packages.
-
-On NixOS, the update command `aurora-update` takes no package. It runs `nix flake update` on the `aurora` input, then `nixos-rebuild switch` on the whole system ([`aurora-update.py`](https://github.com/aurora-silicon/nixos-aurora/blob/1f66ec885b85812962bb874e2f04994d4ec2f088/scripts/aurora-update.py#L202-L293)). That is the verdict of the [Nix configuration front-ends](#nix-configuration-front-ends).
-
-Declined in {mpm-release}`8.4.0`.
 
 <a name="auto-cpufreq"></a>
 
@@ -341,14 +315,6 @@ Go package manager and build tool, archived on GitHub with a last push of 2019-0
 
 Declined in {mpm-release}`8.0.0`.
 
-<a name="gravity-linux"></a>
-
-## [`gravity-linux`](https://gravitylinux.org) ❌
-
-A Fedora remix for Apple Silicon Macs, installed beside macOS. Its release package requires the Fedora repository files ([`gravity-release.spec`](https://github.com/GravityLinux/packages/blob/244ea67627d8c33ea27a69189a87f34ec5b2b237/gravity-release/gravity-release.spec#L182)). Its `gravity-repos` package adds a COPR repository of its own to `/etc/yum.repos.d/` ([`gravity-repos.spec`](https://github.com/GravityLinux/packages/blob/244ea67627d8c33ea27a69189a87f34ec5b2b237/gravity-repos/gravity-repos.spec#L25)). [`dnf5`](managers/dnf5.md), the package manager of its Fedora 44 image ([`config.xml`](https://github.com/GravityLinux/kiwi-descriptions/blob/3279eb72f9ec4f33678fb9bdbc38e404c1a63411/config.xml#L11-L16)), reads both. That is the [`omarchy`](#omarchy) verdict: a manager that `mpm` already wraps reaches each of these packages.
-
-Declined in {mpm-release}`8.4.0`.
-
 <a name="helix"></a>
 
 ## [`helix`](https://helix-editor.com) ❌ 🛟
@@ -489,18 +455,6 @@ Every package either one reaches comes from nixpkgs, the registry [`nix`](manage
 - `nh` reimplements the NixOS, Home Manager and nix-darwin workflows, which is the same verdict one layer up, since `nh home` drives home-manager itself. Its whole command tree is five subcommands, `os`, `home`, `darwin`, `search` and `clean`, and not one of them acts on a single package: `nh os switch` rebuilds the system from its configuration, `nh search` queries the same nixpkgs index, and `nh clean` extends `nix-collect-garbage`. It lists nothing either, `nh os info` reporting generations rather than packages.
 
 Declined in {mpm-release}`8.0.0`.
-
-<a name="omarchy"></a>
-
-## [`omarchy`](https://omarchy.org) ❌ 🛟
-
-An Arch Linux-based distribution whose package commands reach nothing that [`pacman`](managers/pacman.md) and [`yay`](managers/yay.md) do not reach already: `omarchy pkg add` runs `pacman -S`, `omarchy pkg aur add` runs `yay -S` and `omarchy pkg remove` runs `pacman -Rns` ([`bin/`](https://github.com/omacom/omarchy/tree/9ec99e7cf242257cd198cac4bc0f0a96118ecec4/bin)).
-
-Its `omarchy update` is the entry point for a system upgrade, and [`topgrade`](managers/topgrade.md) runs it as its [system step](https://github.com/topgrade-rs/topgrade/blob/c26ade9af3e66db699af09a3c479c3b4387d6722/src/steps/os/linux.rs#L329-L336) from `17.16.0`. From Omarchy `4.0.0`, a pacman hook aborts any other system upgrade, so `mpm` skips `upgrade --all` there for [`pacman`](managers/pacman.md) and its AUR helpers. [`yay`](managers/yay.md) is the exception: it upgrades the AUR packages alone.
-
-Wikipedia: [Omarchy](https://en.wikipedia.org/wiki/Omarchy).
-
-Declined in {mpm-release}`8.4.0`.
 
 <a name="opencsw"></a>
 

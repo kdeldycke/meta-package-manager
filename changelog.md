@@ -24,6 +24,7 @@
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
 - [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `pip` or `uv` on the system Python, whose packages it installs.
 - [mpm] Draw the managers that share package folders on the concurrency page.
+- [mpm] Add a Linux distributions page for Omarchy, Asahi Linux, Aurora Silicon and Gravity Linux, which leave the unsupported managers page.
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 

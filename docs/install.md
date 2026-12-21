@@ -310,8 +310,8 @@ $ deb-get install meta-package-manager
 ````
 `````
 
-`````{tab-item} Arch Linux
-An `mpm` package is [available on AUR](https://aur.archlinux.org/packages/meta-package-manager) and can be installed with any AUR helper:
+`````{tab-item} Arch Linux and Omarchy
+An `mpm` package is [available on AUR](https://aur.archlinux.org/packages/meta-package-manager) and can be installed with any AUR helper, like the `yay` that [Omarchy](distributions.md#omarchy) ships:
 
 ```{code-block} shell-session
 $ yay -S meta-package-manager

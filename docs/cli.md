@@ -13,6 +13,7 @@ hide-toc: true
 :hidden:
 install
 managers
+distributions
 ```
 
 ```{toctree}

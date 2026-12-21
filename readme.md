@@ -22,7 +22,7 @@
 - [Snapshot installed packages](https://mpm.run/cli-parameters/#mpm-dump) to a TOML manifest or a Brewfile, across every manager at once, with `mpm dump packages.toml`: ![Every installed package written to a single TOML manifest](https://raw.githubusercontent.com/kdeldycke/meta-package-manager/main/docs/assets/mpm-dump-cli.svg)
 - [Restore that manifest](https://mpm.run/cli-parameters/#mpm-restore) on the next machine with `mpm restore packages.toml`, and get the same set of packages back.
 - Inventory and list all [package managers](https://mpm.run/cli-parameters/#mpm-managers) available on the system: ![Package managers detected on the system](https://raw.githubusercontent.com/kdeldycke/meta-package-manager/main/docs/assets/mpm-managers-cli.svg)
-- Runs on macOS, Linux, Windows, FreeBSD, NetBSD, OpenBSD, illumos and Solaris, with [standalone executables](#executables) for the first three.
+- Runs on macOS, Linux, Windows, FreeBSD, NetBSD, OpenBSD, illumos and Solaris, with [standalone executables](#executables) for the first three. On Linux, that includes [Omarchy](https://mpm.run/distributions/#omarchy), and the distributions for Apple Silicon Macs: [Asahi Linux](https://mpm.run/distributions/#asahi-linux), [Aurora Silicon](https://mpm.run/distributions/#aurora-silicon) and [Gravity Linux](https://mpm.run/distributions/#gravity-linux).
 - [List installed packages](https://mpm.run/cli-parameters/#mpm-installed): ![Every package installed on the system](https://raw.githubusercontent.com/kdeldycke/meta-package-manager/main/docs/assets/mpm-installed-cli.svg)
 - [List duplicate installed packages](https://mpm.run/duplicates/).
 - [Search for packages](https://mpm.run/cli-parameters/#mpm-search).

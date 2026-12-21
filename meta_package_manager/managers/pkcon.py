@@ -17,11 +17,14 @@
 from __future__ import annotations
 
 import re
+from functools import cached_property
+from pathlib import Path
 from typing import ClassVar
 
 from extra_platforms import LINUX_LIKE
 
 from ..capabilities import search_capabilities, version_not_implemented
+from ..dispatch import DISTRIBUTION_FOLDERS
 from ..manager import PackageManager
 
 TYPE_CHECKING = False
@@ -107,6 +110,16 @@ class Pkcon(PackageManager):
                 yield match.group("status"), *split
             else:
                 yield match.group("status"), name_version, None
+
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """The folders of the distribution, which the backend of PackageKit installs into.
+
+        They nest with those of the lock family of that backend, so `pkcon`
+        shares the lane of its native manager, like `zypper` on openSUSE,
+        whichever backend serves the host.
+        """
+        return tuple(Path(folder) for folder in DISTRIBUTION_FOLDERS)
 
     @property
     def installed(self) -> Iterator[Package]:

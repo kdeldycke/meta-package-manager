@@ -284,21 +284,16 @@ devkitPro ships it precisely so it can sit beside a distribution's own `pacman`
 without colliding, pointed at its own repositories and its own database, so it
 contends with nothing.
 
-`pkcon` is the case this model cannot express, and it is left out knowingly rather
-than filed under a guess. PackageKit is a client for whatever backend the host
-provides (apt, dnf, zypp, alpm), so the family it belongs to is a property of the
+`pkcon` belongs to no family. PackageKit is a client for whatever backend the host
+provides (apt, dnf, zypp, alpm), so the family it would join is a property of the
 machine rather than of the manager, and a `frozenset` here is fixed at import. It
 needs no protection from *itself*, `packagekitd` queuing its own transactions, but a
 `pkcon` mutation still contends with a native manager mpm drives in the same run. An
 openSUSE host is the ordinary case rather than a contrived one: mpm detects `pkcon`
-and `zypper` together there, and `pkcon backend-details` names `zypp`.
-
-```{todo}
-Give `pkcon` the {data}`DISTRIBUTION_FOLDERS` as its
-{attr}`~meta_package_manager.manager.PackageManager.package_folders`. It then joins
-the lane of the family whose backend serves it, by the same rule as `pip` below, with
-no probe of `pkcon backend-details`.
-```
+and `zypper` together there, and `pkcon backend-details` names `zypp`. The package
+folders settle it with no probe of the backend: those of `pkcon` are the
+{data}`DISTRIBUTION_FOLDERS`, so it shares the lane of the family that serves the
+host, by the folder rule below.
 
 Concurrency is safe *across* families and unsafe *within* one, just as it is unsafe
 within a single manager (which is why a manager's own packages stay serial). For every

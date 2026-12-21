@@ -48,6 +48,7 @@ from meta_package_manager.dispatch import (
     trail_label,
 )
 from meta_package_manager.execution import CLIExecutor, operation_subject
+from meta_package_manager.pool import pool
 from meta_package_manager.sudo import _SUDO_CACHE_WARM
 
 
@@ -803,6 +804,12 @@ def test_nested_folders_chain_lanes_in_first_seen_order():
         for lane_task in tasks:
             lane_task()
     assert order == ["tree-1", "other-1", "both-1", "tree-2", "alone-1"]
+
+
+def test_pkcon_shares_the_lane_of_its_backend():
+    """`pkcon` drives the native backend, so it waits for the manager of that backend."""
+    managers = (pool["pkcon"], StubManager("zypper"), StubManager("gem"))
+    assert _lane_ids(managers) == [("pkcon", "zypper"), ("gem",)]
 
 
 def test_equal_folders_share_one_lane():

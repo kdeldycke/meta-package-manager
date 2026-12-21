@@ -140,13 +140,13 @@ print(lock_families_table())
 
 <!-- mirror-end -->
 
-Every manager the table does not name shares its backend with nothing else `mpm` drives. It runs in parallel, unless it shares [package folders](#shared-package-folders) with another manager. Each family member repeats its own constraint in the *Concurrency* section of its page, so the fact is one click away from wherever you meet the manager.
+Every manager the table does not name runs in parallel, unless it shares [package folders](#shared-package-folders) with another manager. Each family member repeats its own constraint in the *Concurrency* section of its page, so the fact is one click away from wherever you meet the manager.
 
 ## Shared package folders
 
 A manager can also list the packages of another one. [`pip`](managers/pip.md), when it drives the system Python of Fedora, lists the Python packages that [`dnf5`](managers/dnf5.md) installs into `/usr/lib/python3.14/site-packages`. Run at the same time, a `dnf5` upgrade could land between the two readings that `pip` compares for its report, and that report would list the upgrade too.
 
-So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel.
+So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel. [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is.
 
 ## Managers that escalate on their own
 

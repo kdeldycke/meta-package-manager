@@ -22,6 +22,7 @@ from typing import ClassVar
 from extra_platforms import SLITAZ
 
 from ..capabilities import search_capabilities, version_not_implemented
+from ..dispatch import DISTRIBUTION_FOLDERS
 from ..execution import CLIError
 from ..manager import PackageManager
 
@@ -56,6 +57,9 @@ class Tazpkg(PackageManager):
     keywords = ("slitaz",)
 
     platforms = SLITAZ
+
+    fixed_package_folders = DISTRIBUTION_FOLDERS
+    """The packages of SliTaz install into the folders of the distribution."""
 
     default_sudo = True
     privileged_operations = frozenset(

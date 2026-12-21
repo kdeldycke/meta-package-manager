@@ -860,7 +860,8 @@ def package_folders_flowchart() -> str:
     {attr}`~meta_package_manager.dispatch.LockFamily.package_folders` of each
     family, whose backends share one node per box, and the
     {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders` of
-    each manager outside a family. A manager that reads its folders from the host
+    each manager outside a family, whose IDs share another, three to a line: Mermaid
+    wraps a fourth. A manager that reads its folders from the host
     sits in the two places its Python can live: the system Python, inside the
     folders of the distribution, and a virtual environment, outside them. Those two
     boxes name Python, the one language whose managers read their folders today:
@@ -914,9 +915,12 @@ def package_folders_flowchart() -> str:
             lines.append("        end")
         if backends:
             lines.append(f'        backends{index}["{"<br/>".join(backends)}"]')
-        lines.extend(
-            f'        manager_{mid}["{_mermaid_code(mid)}"]' for mid in managers
-        )
+        if managers:
+            rows = (
+                ", ".join(_mermaid_code(mid) for mid in managers[start : start + 3])
+                for start in range(0, len(managers), 3)
+            )
+            lines.append(f'        managers{index}["{"<br/>".join(rows)}"]')
         lines.append("    end")
     return "```mermaid\n" + "\n".join(lines) + "\n```"
 

@@ -1165,7 +1165,7 @@ def test_package_folders_flowchart():
     for manager_id, manager in pool.items():
         fixed = bool(manager.fixed_package_folders) and manager_id not in grouped
         probed = _docs._probes_package_folders(manager)
-        drawn = f"<code class='literal'>{manager_id}</code>\"]" in chart
+        drawn = f"<code class='literal'>{manager_id}</code>" in chart
         assert drawn is (fixed or probed), manager_id
         if probed:
             assert f'system_{manager_id}["' in chart

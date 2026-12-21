@@ -22,6 +22,7 @@ from typing import ClassVar
 from extra_platforms import CRUX
 
 from ..capabilities import search_capabilities, version_not_implemented
+from ..dispatch import DISTRIBUTION_FOLDERS
 from ..manager import PackageManager
 
 TYPE_CHECKING = False
@@ -72,6 +73,9 @@ class PrtGet(PackageManager):
     keywords = ("crux",)
 
     platforms = CRUX
+
+    fixed_package_folders = DISTRIBUTION_FOLDERS
+    """The ports of CRUX install into the folders of the distribution."""
 
     default_sudo = True
     privileged_operations = frozenset(

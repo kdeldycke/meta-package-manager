@@ -22,6 +22,7 @@ from typing import ClassVar
 from extra_platforms import LINUX_LIKE
 
 from ..capabilities import search_capabilities, version_not_implemented
+from ..dispatch import DISTRIBUTION_FOLDERS
 from ..manager import PackageManager
 from ..version import VersionRange
 
@@ -74,6 +75,9 @@ class APK(PackageManager):
     keywords = ("alpine", "alpine linux")
 
     platforms = LINUX_LIKE
+
+    fixed_package_folders = DISTRIBUTION_FOLDERS
+    """The packages of Alpine install into the folders of the distribution."""
 
     default_sudo = True
     privileged_operations = frozenset(

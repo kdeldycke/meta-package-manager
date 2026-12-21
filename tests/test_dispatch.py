@@ -812,6 +812,20 @@ def test_pkcon_shares_the_lane_of_its_backend():
     assert _lane_ids(managers) == [("pkcon", "zypper"), ("gem",)]
 
 
+@pytest.mark.parametrize(
+    "manager_id",
+    sorted(
+        mid
+        for mid, manager in pool.items()
+        if manager.fixed_package_folders == DISTRIBUTION_FOLDERS
+    ),
+)
+def test_distribution_managers_wait_for_the_system_python(manager_id):
+    """Each manager declaring the distribution's folders waits for a system `pip`."""
+    system_pip = _stub_in("pip", "/usr/lib/python3.14/site-packages")
+    assert _lane_ids((pool[manager_id], system_pip)) == [(manager_id, "pip")]
+
+
 def test_equal_folders_share_one_lane():
     """Two managers on one environment, like `pip` and `uv` on one venv, share a lane."""
     venv = "/home/user/venv/lib/python3.14/site-packages"

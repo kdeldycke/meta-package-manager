@@ -146,7 +146,7 @@ Every manager the table does not name runs in parallel, unless it shares [packag
 
 A manager can also list the packages of another one. [`pip`](managers/pip.md), when it drives the system Python of Fedora, lists the Python packages that [`dnf5`](managers/dnf5.md) installs into `/usr/lib/python3.14/site-packages`. Run at the same time, a `dnf5` upgrade could land between the two readings that `pip` compares for its report, and that report would list the upgrade too.
 
-So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel. [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is.
+So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel. [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is. The managers of the distributions that no family covers, like [`apk`](managers/apk.md) and [`xbps`](managers/xbps.md), name them too, so `pip` waits for them on the system Python.
 
 Each box holds the backends and the managers whose packages sit in its folders. The ones in one box, or in a box inside it, run one after the other:
 
@@ -174,7 +174,7 @@ flowchart TB
             system_uv["<code class='literal'>uv</code>"]
         end
         backends0["pacman database<br/>dpkg lock<br/>RPM database<br/>Gentoo package database"]
-        manager_pkcon["<code class='literal'>pkcon</code>"]
+        managers0["<code class='literal'>apk</code>, <code class='literal'>eopkg</code>, <code class='literal'>ips</code><br/><code class='literal'>lure</code>, <code class='literal'>pkcon</code>, <code class='literal'>prt-get</code><br/><code class='literal'>tazpkg</code>, <code class='literal'>xbps</code>"]
     end
 ```
 

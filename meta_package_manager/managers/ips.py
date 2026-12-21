@@ -22,6 +22,7 @@ from typing import ClassVar
 from extra_platforms import ILLUMOS, SOLARIS
 
 from ..capabilities import search_capabilities, version_not_implemented
+from ..dispatch import DISTRIBUTION_FOLDERS
 from ..manager import PackageManager
 
 TYPE_CHECKING = False
@@ -94,6 +95,10 @@ class IPS(PackageManager):
     """The name the upstream project answers to, which the `ips` ID does not carry."""
 
     platforms = ILLUMOS, SOLARIS
+
+    fixed_package_folders = DISTRIBUTION_FOLDERS
+    """The packages of illumos and Solaris install into the folders of the
+    distribution."""
 
     default_sudo = True
     privileged_operations = frozenset(

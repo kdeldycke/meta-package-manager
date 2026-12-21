@@ -15,6 +15,9 @@
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 
+> [!NOTE]
+> `8.4.0` is available on [🐍 PyPI](https://pypi.org/project/meta-package-manager/8.4.0/) and [🐙 GitHub](https://github.com/kdeldycke/meta-package-manager/releases/tag/v8.4.0).
+
 - **Breaking:** [bar-plugin,mpm] Replace the SwiftBar and Xbar plugin of the package, and the output of `outdated --plugin-output`, with a menu that says the plugin moved to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.
 - **Breaking:** [gnome-shell] Move the GNOME Shell extension to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app), whose releases now carry its zip instead of those of `mpm`. The source distribution of `mpm` drops its sources too.
 - **Deprecated:** [mpm] Deprecate `--bar-plugin-path` and `outdated --plugin-output`, which `9.0.0` removes.

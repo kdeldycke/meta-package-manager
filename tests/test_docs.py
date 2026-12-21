@@ -1150,6 +1150,32 @@ def test_lock_families_render():
     assert not any(f",{mid}," in sankey for mid in set(pool.all_manager_ids) - grouped)
 
 
+def test_package_folders_flowchart():
+    """Check the folder flowchart draws every declaration of package folders.
+
+    Each family with folders, each manager with fixed folders outside a family,
+    and each manager that reads its folders from the host, which both boxes name
+    as a Python. A manager of another language reading its folders would make
+    those boxes wrong: this test then names it.
+    """
+    chart = _docs.package_folders_flowchart()
+    for family in SHARED_LOCK_FAMILIES:
+        assert (family.backend in chart) is bool(family.package_folders)
+    grouped = {mid for f in SHARED_LOCK_FAMILIES for mid in f.members}
+    for manager_id, manager in pool.items():
+        fixed = bool(manager.fixed_package_folders) and manager_id not in grouped
+        probed = _docs._probes_package_folders(manager)
+        drawn = f"<code class='literal'>{manager_id}</code>\"]" in chart
+        assert drawn is (fixed or probed), manager_id
+        if probed:
+            assert f'system_{manager_id}["' in chart
+            assert f'venv_{manager_id}["' in chart
+    assert {mid for mid, m in pool.items() if _docs._probes_package_folders(m)} == {
+        "pip",
+        "uv",
+    }
+
+
 def test_augmentations_table_renders():
     """Check the augmentations table generator still produces a valid table.
 

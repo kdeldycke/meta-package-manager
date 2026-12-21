@@ -39,6 +39,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from enum import Enum
 from functools import cached_property, wraps
+from pathlib import Path
 from types import FunctionType, MappingProxyType
 from typing import ClassVar, cast
 
@@ -59,7 +60,6 @@ from .version import VersionRange
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
-    from pathlib import Path
     from typing import Any, Final
 
     from .version import TokenizedString
@@ -637,6 +637,18 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
     managers of the same family.
     """
 
+    fixed_package_folders: ClassVar[tuple[str, ...]] = ()
+    """Folders that hold the packages of this manager, where they are the same on
+    every host.
+
+    The base
+    {attr}`~meta_package_manager.manager.PackageManager.package_folders` returns
+    them. Unlike that property, they are a static fact, which the documentation
+    reads to draw the lanes of the shared folders. A manager in a lock family gets
+    the folders of its backend from
+    {attr}`~meta_package_manager.dispatch.LockFamily.package_folders` instead.
+    """
+
     _NAME_VERSION_REGEXP: ClassVar[re.Pattern[str]] = re.compile(
         r"^(?P<package_id>.+)-(?P<version>\d\S*)$",
     )
@@ -906,9 +918,11 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         what the other lists between the two readings of its
         {class}`~meta_package_manager.cli.ChangeReport`.
 
-        Empty on the base, which keeps the manager on the lane of its lock family,
-        or on a lane of its own. The folders that a family's backend installs
-        into are declared once, on its
+        The base returns the
+        {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders`,
+        empty unless the manager declares some: the manager then stays on the lane
+        of its lock family, or on a lane of its own. The folders that a family's
+        backend installs into are declared once, on its
         {class}`~meta_package_manager.dispatch.LockFamily`. A manager whose
         folders depend on the host, like
         {class}`~meta_package_manager.managers.pip.Pip`, overrides this with a
@@ -919,7 +933,7 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         documentation generators must never read it. One of the
         {data}`~meta_package_manager.manager.INVOCATION_CACHES`.
         """
-        return ()
+        return tuple(Path(folder) for folder in self.fixed_package_folders)
 
     @cached_property
     def user_install_dir(self) -> Path | None:

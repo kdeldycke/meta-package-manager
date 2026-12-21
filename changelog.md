@@ -20,6 +20,7 @@
 - [mpm] Fix the Guix install instructions, which installed the `7.6.1` of Guix that crashes at startup, instead of the definition of the repository.
 - [mpm,pip,uv] Fix the report of the commands that change packages, which listed under `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
+- [mpm] Draw the managers that share package folders on the concurrency page.
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 

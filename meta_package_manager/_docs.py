@@ -91,6 +91,7 @@ from meta_package_manager.config import dump_manager_overrides
 from meta_package_manager.definitions import OVERRIDES_SECTION
 from meta_package_manager.dispatch import (
     COMMAND_FAN_OUT,
+    DISTRIBUTION_FOLDERS,
     FAN_OUT_CONCURRENT,
     FAN_OUT_GROUPED,
     FAN_OUT_SEQUENTIAL,
@@ -105,6 +106,7 @@ from meta_package_manager.docstring_corpus import (
     version_trace,
 )
 from meta_package_manager.labels import MANAGER_LABELS
+from meta_package_manager.manager import PackageManager
 from meta_package_manager.platforms import MAIN_PLATFORMS
 from meta_package_manager.pool import pool
 from meta_package_manager.specifier import PURL_MAP
@@ -824,6 +826,99 @@ def lock_families_table() -> str:
         table_format=TableFormat.GITHUB,
         disable_numparse=True,
     )
+
+
+def _probes_package_folders(manager: PackageManager) -> bool:
+    """Whether a manager reads its package folders from the host.
+
+    Told by its class overriding the property, which this module must never call:
+    see {attr}`~meta_package_manager.manager.PackageManager.package_folders`.
+    """
+    for klass in type(manager).__mro__:
+        if klass is PackageManager:
+            return False
+        if "package_folders" in vars(klass):
+            return True
+    return False
+
+
+def _mermaid_code(text: str) -> str:
+    """Wrap `text` like inline code, for a Mermaid label, which takes no backticks."""
+    return f"<code class='literal'>{text}</code>"
+
+
+def package_folders_flowchart() -> str:
+    """Produce a chart of the managers that share package folders.
+
+    Each box is a set of folders, holding the backends and the managers whose
+    packages sit there. The ones in one box, or in a box inside it, run one after
+    the other in the mutating fan-outs (see
+    {func}`~meta_package_manager.dispatch.merge_into_lock_lanes`). Rendered on
+    `docs/concurrency.md`, below the table of the lock families it names.
+
+    Drawn from the static declarations: the
+    {attr}`~meta_package_manager.dispatch.LockFamily.package_folders` of each
+    family, whose backends share one node per box, and the
+    {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders` of
+    each manager outside a family. A manager that reads its folders from the host
+    sits in the two places its Python can live: the system Python, inside the
+    folders of the distribution, and a virtual environment, outside them. Those two
+    boxes name Python, the one language whose managers read their folders today:
+    `test_package_folders_flowchart` fails when another one starts to.
+
+    ```{note}
+    The boxes carry no edge and sit side by side, because the documentation draws
+    every diagram 500 pixels high: a taller layout shrinks its text out of reading.
+    Mermaid lays a top-to-bottom chart of unlinked boxes out from right to left, so
+    the box declared last, the folders of the distribution, reads first.
+    ```
+
+    ```{warning}
+    Output must stay compatible with the Mermaid version bundled in
+    `sphinxcontrib-mermaid`. See module docstring for details.
+    ```
+    """
+    family_members = {mid for family in SHARED_LOCK_FAMILIES for mid in family.members}
+    # The backends and the managers each set of folders holds, in the order the
+    # families of the table above, then the managers, first name that set.
+    boxes: dict[tuple[str, ...], tuple[list[str], list[str]]] = {}
+    for family in _lock_families():
+        if family.package_folders:
+            backends, _managers = boxes.setdefault(family.package_folders, ([], []))
+            backends.append(family.backend)
+    for mid in sorted(pool):
+        folders = pool[mid].fixed_package_folders
+        if folders and mid not in family_members:
+            _backends, managers = boxes.setdefault(folders, ([], []))
+            managers.append(mid)
+    probing = [mid for mid in sorted(pool) if _probes_package_folders(pool[mid])]
+
+    lines = ["flowchart TB"]
+    if probing:
+        lines.append('    subgraph virtual_environment["Virtual environment"]')
+        lines.extend(f'        venv_{mid}["{_mermaid_code(mid)}"]' for mid in probing)
+        lines.append("    end")
+    for index, (folders, (backends, managers)) in reversed(
+        list(enumerate(boxes.items()))
+    ):
+        if folders == DISTRIBUTION_FOLDERS:
+            label = f"{_mermaid_code('/usr')}, all but {_mermaid_code('/usr/local')}"
+        else:
+            label = "<br/>".join(_mermaid_code(folder) for folder in folders)
+        lines.append(f'    subgraph folders{index}["{label}"]')
+        if folders == DISTRIBUTION_FOLDERS and probing:
+            lines.append('        subgraph system_python["System Python"]')
+            lines.extend(
+                f'            system_{mid}["{_mermaid_code(mid)}"]' for mid in probing
+            )
+            lines.append("        end")
+        if backends:
+            lines.append(f'        backends{index}["{"<br/>".join(backends)}"]')
+        lines.extend(
+            f'        manager_{mid}["{_mermaid_code(mid)}"]' for mid in managers
+        )
+        lines.append("    end")
+    return "```mermaid\n" + "\n".join(lines) + "\n```"
 
 
 def manager_roster() -> str:

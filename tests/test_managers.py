@@ -889,6 +889,8 @@ CANONICAL_ATTRS = (
     "brewfile_skip_warning",
     "platforms",
     "virtual",
+    # Lanes of the mutating fan-outs.
+    "fixed_package_folders",
     # Escalation policy.
     "sudo",
     "default_sudo",

@@ -148,6 +148,38 @@ A manager can also list the packages of another one. [`pip`](managers/pip.md), w
 
 So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel. [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is.
 
+Each box holds the backends and the managers whose packages sit in its folders. The ones in one box, or in a box inside it, run one after the other:
+
+```{python:render}
+:mirror:
+from meta_package_manager._docs import package_folders_flowchart
+
+print(package_folders_flowchart())
+```
+
+<!-- mirror -->
+
+```mermaid
+flowchart TB
+    subgraph virtual_environment["Virtual environment"]
+        venv_pip["<code class='literal'>pip</code>"]
+        venv_uv["<code class='literal'>uv</code>"]
+    end
+    subgraph folders1["<code class='literal'>/usr/local</code>"]
+        backends1["pkg install database"]
+    end
+    subgraph folders0["<code class='literal'>/usr</code>, all but <code class='literal'>/usr/local</code>"]
+        subgraph system_python["System Python"]
+            system_pip["<code class='literal'>pip</code>"]
+            system_uv["<code class='literal'>uv</code>"]
+        end
+        backends0["pacman database<br/>dpkg lock<br/>RPM database<br/>Gentoo package database"]
+        manager_pkcon["<code class='literal'>pkcon</code>"]
+    end
+```
+
+<!-- mirror-end -->
+
 ## Managers that escalate on their own
 
 A few managers run `sudo` from inside their own commands: [`cask`](managers/cask.md) escalates for a privileged payload, [`fink`](managers/fink.md) re-execs its root commands through it, and the AUR helpers call `sudo pacman`. [`am`](managers/am.md), [`pacstall`](managers/pacstall.md), [`shelly`](managers/shelly.md) and [`topgrade`](managers/topgrade.md) do the same for their own privileged steps. On a state-changing run that can reach a password prompt, `mpm` holds such a manager back and runs it once every other manager is done.

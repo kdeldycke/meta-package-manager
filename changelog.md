@@ -5,6 +5,7 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- [soar] Add `outdated`, read from `soar update --check`.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.
 - [mpm] Leave Emscripten and iOS out of the platforms of every manager and of the Unix column, because no subprocess can start on them.
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.

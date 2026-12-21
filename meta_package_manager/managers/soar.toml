@@ -6,8 +6,8 @@
 #   - `--no-color` (a global flag; soar does NOT honor NO_COLOR, and colors piped output
 #     too) strips ANSI so the line regexes see clean text.
 #   - `--json` prints one document per query, but the DSL's JSON parser maps one key per
-#     field: it cannot rebuild the "family/name" id that the text lines carry, so the
-#     readable text output is parsed instead.
+#     field: it cannot rebuild the "family/name" id that the `installed` and `search`
+#     text lines carry, so these two parse the readable text output.
 #   - `install` and `remove` ask which package to take when a name matches several,
 #     unless `-y` is passed: that prompt would hang mpm's non-interactive subprocess.
 
@@ -37,6 +37,16 @@ version_regexes = ['soar-cli\s+(?P<version>\d+\.\d+\.\d+)']
 [mpm.overrides.soar.operations.installed]
 args = ["list-installed"]
 regex = '^(?P<package_id>[^@\s]+)@(?P<installed_version>[^:\s]+):'
+
+# `soar update --check` lists the pending updates and changes nothing. Its text lines
+# drop the family, and its JSON items keep it in a `family` key the DSL cannot join to
+# the name, so the JSON is read and a package published under a family is listed by its
+# bare name. `soar update` accepts that name too.
+[mpm.overrides.soar.operations.outdated]
+args = ["update", "--check", "--json"]
+format = "json"
+list_path = "items"
+fields = { package_id = "name", installed_version = "current_version", latest_version = "new_version" }
 
 # `soar search <query>` prints "[icon] [family/]name:repo | version[ (older versions)] |
 # type - desc (size)", the newest version first. The trailing summary box matches
@@ -90,6 +100,16 @@ packages = [
   { id = "ripgrep", version = "16.0.0" },
   { id = "bat", version = "0.27.0" },
   { id = "lf", version = "r42" },
+]
+
+# `b3sum` and `zoxide` were installed at their previous version. Such an install pins a
+# package, which `update` skips, so the pin was cleared in soar's database.
+[[samples.outdated]]
+output = """
+{"items":[{"name":"b3sum","family":null,"repo":"soarpkgs","current_version":"1.8.7","new_version":"1.8.9","size":609309},{"name":"zoxide","family":null,"repo":"soarpkgs","current_version":"0.10.0","new_version":"0.11.0","size":565550}],"total":2}"""
+packages = [
+  { id = "b3sum", version = "1.8.9" },
+  { id = "zoxide", version = "0.11.0" },
 ]
 
 # Output of `soar search lf`: installed (✓) and available (○) packages, and one

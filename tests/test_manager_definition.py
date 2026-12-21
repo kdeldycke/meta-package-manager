@@ -1960,7 +1960,7 @@ def test_bundled_definition_carries_no_boilerplate(toml_path):
         ("soar", Operations.upgrade_all, True),
         ("soar", Operations.sync, True),
         ("soar", Operations.cleanup, True),
-        ("soar", Operations.outdated, False),
+        ("soar", Operations.outdated, True),
         # SteamCMD exposes no inventory: only install and per-title upgrade
         # exist, both mapping to the same idempotent `+app_update` command.
         ("steamcmd", Operations.install, True),

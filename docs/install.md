@@ -487,10 +487,6 @@ $ mpm --pacman install meta-package-manager
 $ mpm --paru install meta-package-manager
 ```
 
-```{code-block} pwsh-session
-> mpm --choco install meta-package-manager
-```
-
 ```{code-block} shell-session
 $ mpm --pip  install meta-package-manager
 ```

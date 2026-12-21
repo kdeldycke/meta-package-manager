@@ -6,7 +6,9 @@
 > This version is **not released yet** and is under active development.
 
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.
+- [cask] Add the manual fix to the leftover Caskroom warning: move the directory to the Trash when `brew uninstall --cask --force` cannot load the cask.
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
+- [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 

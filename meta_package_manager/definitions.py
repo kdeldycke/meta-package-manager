@@ -30,9 +30,9 @@ module owns everything that turns such a description into a live
   {class}`ConfigDrivenManager` subclass implementing exactly the operations the
   definition declares;
 - the **bundled-definition loader** ({func}`load_bundled_definitions`,
-  {func}`build_bundled_managers`): mpm ships some managers as `*.toml` package
-  data under `meta_package_manager/managers/`, each a single
-  `[mpm.overrides.<id>]` section in the exact schema a user would write.
+  {func}`build_bundled_managers`, {func}`visible_entries`): mpm ships some
+  managers as `*.toml` package data under `meta_package_manager/managers/`, each
+  a single `[mpm.overrides.<id>]` section in the exact schema a user would write.
 
 The runtime *policy* around definitions stays in
 {mod}`meta_package_manager.config`: where sections may be loaded from, the
@@ -50,6 +50,7 @@ import logging
 import re
 import tomllib
 from dataclasses import dataclass
+from fnmatch import fnmatch
 from functools import cache
 from typing import cast
 
@@ -62,12 +63,15 @@ from .manager import JSON_FIELD_SELECTOR_REGEX, MetaPackageManager, PackageManag
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Mapping
+    from collections.abc import Callable, Iterable, Iterator, Mapping
     from datetime import timedelta
+    from importlib.resources.abc import Traversable
     from pathlib import Path
-    from typing import Any, Final
+    from typing import Any, Final, TypeVar
 
     from .package import Package
+
+    EntryT = TypeVar("EntryT", bound=Traversable)
 
 
 OVERRIDES_SECTION: Final[str] = "overrides"
@@ -1421,12 +1425,37 @@ def build_manager_class(definition: ManagerDefinition) -> type[ConfigDrivenManag
 # fixtures locking the version probe and the declared parsers, the config-defined twin
 # of the shell-session samples embedded in class docstrings. The loader below only
 # consumes the "mpm" key, so samples never reach the runtime; they feed the hermetic
-# test_bundled_version_regex and test_bundled_parsing suites, which glob the shipped
+# test_bundled_version_regex and test_bundled_parsing suites, which list the shipped
 # files and derive their parametrizes from them.
 
 
 BUNDLED_DEFINITIONS_PACKAGE: Final[str] = "meta_package_manager.managers"
 """Import package whose `*.toml` resources hold mpm's bundled manager definitions."""
+
+
+def visible_entries(entries: Iterable[EntryT], suffix: str) -> list[EntryT]:
+    """Keep the `entries` whose name matches `*<suffix>` and is not hidden, by name.
+
+    The match follows the case rule of the platform, as {meth}`pathlib.Path.glob`
+    does.
+
+    The bundled definitions and the configuration folder are both listed this
+    way, because a hidden file is never one of their files. macOS writes an
+    AppleDouble `._<name>` file next to each file that it copies to a volume or
+    into an archive that cannot keep extended attributes, and that file holds
+    binary metadata. click-extra `10.5.0` also loads no hidden configuration file,
+    as its file patterns do not match a leading dot. So the eager configuration
+    discovery of {mod}`meta_package_manager.config` picks the file that click-extra
+    loads.
+    """
+    return sorted(
+        (
+            entry
+            for entry in entries
+            if not entry.name.startswith(".") and fnmatch(entry.name, f"*{suffix}")
+        ),
+        key=lambda entry: entry.name,
+    )
 
 
 @cache
@@ -1438,22 +1467,22 @@ def load_bundled_definitions() -> tuple[tuple[ManagerDefinition, str], ...]:
     or a Nuitka onefile), and validates every section with
     {func}`parse_manager_definition`. Returns `(definition, source)` pairs, where
     `source` is the repo-relative path used to link the manager's documentation. Cached
-    because the shipped files never change at runtime.
+    because the shipped files never change at runtime. {func}`visible_entries` lists
+    the files, so a hidden file is not read.
 
     A malformed bundled file is a packaging bug, but it is logged and skipped rather
-    than raised so one bad resource cannot break `mpm` startup for everyone. The
-    hermetic `test_bundled_inventory` and `test_bundled_registered` keep the shipped
-    files valid.
+    than raised so one bad resource cannot break `mpm` startup for everyone. A file
+    is malformed when it cannot be read, is not UTF-8, is not TOML, or defines an
+    invalid manager. The hermetic `test_bundled_inventory` and
+    `test_bundled_registered` keep the shipped files valid.
     """
     definitions: list[tuple[ManagerDefinition, str]] = []
     resources = importlib.resources.files(BUNDLED_DEFINITIONS_PACKAGE)
-    for resource in sorted(resources.iterdir(), key=lambda item: item.name):
-        if not resource.name.endswith(".toml"):
-            continue
+    for resource in visible_entries(resources.iterdir(), ".toml"):
         source = f"meta_package_manager/managers/{resource.name}"
         try:
             data = tomllib.loads(resource.read_text(encoding="UTF-8"))
-        except (OSError, tomllib.TOMLDecodeError) as ex:
+        except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as ex:
             logging.warning(f"Skipping unreadable bundled definition {source}: {ex}")
             continue
         sections = data.get("mpm", {}).get(OVERRIDES_SECTION, {})

@@ -67,6 +67,7 @@ from .definitions import (
     buildable_operations,
     parse_manager_definition,
     parse_operation_overrides,
+    visible_entries,
 )
 from .version import VersionRange
 
@@ -1156,6 +1157,8 @@ def _candidate_config_path() -> tuple[Path | None, bool]:
     `MPM_CONFIG` env var or `--config` argument wins, otherwise the first config
     file in the default application directory is used. Returns `(path, is_url)`;
     URLs are reported but not read here (the authoritative pass handles them).
+    {func}`~meta_package_manager.definitions.visible_entries` lists the default
+    directory, so a hidden file is not a candidate.
     """
     raw = os.environ.get("MPM_CONFIG")
     argv = sys.argv[1:]
@@ -1171,8 +1174,8 @@ def _candidate_config_path() -> tuple[Path | None, bool]:
         return (candidate if candidate.is_file() else None), False
     app_dir = Path(get_app_dir("mpm"))
     if app_dir.is_dir():
-        for pattern in ("*.toml", "*.json", "*.ini"):
-            for match in sorted(app_dir.glob(pattern)):
+        for suffix in (".toml", ".json", ".ini"):
+            for match in visible_entries(app_dir.iterdir(), suffix):
                 if match.is_file():
                     return match, False
     return None, False

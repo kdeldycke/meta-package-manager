@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import inspect
 import json
+import logging
 import os
 import re
 import sys
@@ -61,6 +62,7 @@ from meta_package_manager.definitions import (
     build_manager_class,
     load_bundled_definitions,
     parse_manager_definition,
+    visible_entries,
 )
 from meta_package_manager.pool import pool
 
@@ -1438,6 +1440,8 @@ def test_candidate_config_path_defers_a_url(eager_inputs, monkeypatch):
         pytest.param((), None, id="empty-folder"),
         pytest.param(("mpm.json", "config.toml"), "config.toml", id="toml-first"),
         pytest.param(("mpm.ini", "mpm.json"), "mpm.json", id="json-before-ini"),
+        pytest.param(("._config.toml", "config.toml"), "config.toml", id="appledouble"),
+        pytest.param((".hidden.toml",), None, id="hidden-only"),
     ),
 )
 def test_candidate_config_path_searches_the_default_folder(
@@ -1445,7 +1449,9 @@ def test_candidate_config_path_searches_the_default_folder(
 ):
     """With no explicit location, the first file of the default folder wins, TOML first.
 
-    A trailing `--config` that carries no value is ignored.
+    A hidden file never wins, like the AppleDouble `._*` file of a macOS archive:
+    click-extra loads no hidden file either. A trailing `--config` that carries no
+    value is ignored.
     """
     monkeypatch.setattr(sys, "argv", ["mpm", "managers", "--config"])
     if app_files is not None:
@@ -1720,8 +1726,9 @@ def test_cli_rejects_bad_definition(invoke, create_config, reset_definitions):
 
 # Bundled manager definitions shipped with mpm as package data.
 
-BUNDLED_DEFINITION_FILES = sorted(
-    (Path(inspect.getfile(meta_package_manager)).parent / "managers").glob("*.toml"),
+BUNDLED_DEFINITION_FILES = visible_entries(
+    (Path(inspect.getfile(meta_package_manager)).parent / "managers").iterdir(),
+    ".toml",
 )
 """Every definition file mpm ships, discovered exactly like the runtime loader."""
 
@@ -1795,6 +1802,62 @@ def test_bundled_loader_skips_broken_files(monkeypatch, tmp_path, caplog):
         "Skipping invalid bundled manager 'urpmi-like' in meta_package_manager/"
         "managers/invalid.toml" in caplog.text
     )
+
+
+APPLEDOUBLE_HEADER = (
+    bytes.fromhex("00051607 00020000")
+    + b"Mac OS X        "
+    + bytes.fromhex("0002 00000009 00000032 0000007e 00000002 000000b0 00000000")
+)
+"""Header of the AppleDouble file that macOS `tar` wrote for a file with one extended
+attribute.
+
+The magic number and the version, the filler, then two entries: the Finder
+information and the resource fork. The offset of the resource fork, `0xb0`, is not
+valid UTF-8.
+"""
+
+
+@pytest.mark.parametrize(
+    ("file_name", "content", "warning"),
+    (
+        pytest.param("._valid.toml", APPLEDOUBLE_HEADER, None, id="appledouble"),
+        pytest.param(
+            "utf16.toml",
+            DEFINITION_TOML.encode("UTF-16"),
+            "Skipping unreadable bundled definition "
+            "meta_package_manager/managers/utf16.toml: 'utf-8' codec can't decode "
+            "byte 0xff in position 0: invalid start byte",
+            id="utf-16",
+        ),
+    ),
+)
+def test_bundled_loader_skips_non_utf8_files(
+    monkeypatch, tmp_path, caplog, file_name, content, warning
+):
+    """A bundled file that is not UTF-8 cannot break the start of `mpm`.
+
+    The loader skips a hidden file, like the AppleDouble `._*` file of a macOS
+    archive, without a warning. Any other file that is not UTF-8 gets the warning
+    of an unreadable file.
+    """
+    caplog.set_level(logging.WARNING)
+    (tmp_path / file_name).write_bytes(content)
+    (tmp_path / "valid.toml").write_text(DEFINITION_TOML, encoding="UTF-8")
+    monkeypatch.setattr(
+        "meta_package_manager.definitions.importlib",
+        SimpleNamespace(resources=SimpleNamespace(files=lambda package: tmp_path)),
+    )
+    load_bundled_definitions.cache_clear()
+    try:
+        bundled = load_bundled_definitions()
+    finally:
+        # Drop the stand-in result, so the next caller reads the shipped files.
+        load_bundled_definitions.cache_clear()
+    assert [(d.manager_id, source) for d, source in bundled] == [
+        ("mytool", "meta_package_manager/managers/valid.toml"),
+    ]
+    assert caplog.messages == ([] if warning is None else [warning])
 
 
 def test_bundled_ids_disjoint_from_builtins():

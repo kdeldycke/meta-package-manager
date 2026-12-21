@@ -263,7 +263,9 @@ def test_upstream_purls_tolerates_malformed_json(tmp_path):
             "Error: Cask 'macwhisper' is not installed.",
             "The Caskroom still holds a directory for macwhisper, which is not "
             "installed. Homebrew lists no cask while that directory remains. "
-            "Remove it with `brew uninstall --cask --force macwhisper`.",
+            "Remove it with `brew uninstall --cask --force macwhisper`. If that "
+            "command cannot load the cask definition, move "
+            "`$(brew --caskroom)/macwhisper` to the Trash.",
             id="stale-caskroom-directory",
         ),
         pytest.param(

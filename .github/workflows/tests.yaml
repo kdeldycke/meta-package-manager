@@ -902,11 +902,13 @@ jobs:
         # requirement is dropped from the pool and yields nothing, which is
         # exactly what the `dnf5` banner used to cause. No package is named
         # there, an image's set being its own business, where `search` can name
-        # one because it queries the repository rather than the container.
+        # one because it queries the repository rather than the container. An
+        # empty listing still prints the table header, so the check reads CSV
+        # and looks for a row whose manager is `dnf5`.
         run: |
-          uv --no-progress run --frozen -- mpm --dnf5 --verbosity INFO installed > installed.txt
-          cat installed.txt
-          test -s installed.txt
+          uv --no-progress run --frozen -- mpm --dnf5 --verbosity INFO --table-format csv installed > installed.csv
+          cat installed.csv
+          grep --quiet ",dnf5," installed.csv
           uv --no-progress run --frozen -- mpm --dnf5 search bash > search.txt
           cat search.txt
           grep --quiet bash search.txt

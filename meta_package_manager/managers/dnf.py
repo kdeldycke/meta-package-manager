@@ -320,9 +320,10 @@ class DNF(PackageManager):
 
         A host reaches this state on its own, but rarely: a fresh install has
         nothing installed-as-a-dependency and then abandoned, which is why the
-        rows above were made by marking three leaf packages with
-        `dnf mark dependency`. That needs no network and is undone by
-        `dnf mark user`.
+        rows above were made by marking three leaf packages as dependencies.
+        That needs no network. The `mark` verb follows the dnf generation:
+        `dnf mark remove` on dnf4, `dnf5 mark dependency` on dnf5. Undo it with
+        `dnf mark install` on dnf4, `dnf5 mark user` on dnf5.
         """
         output = self.run_cli("repoquery", "--unneeded")
         yield from self.parse_regex_lines(self._ORPHANS_REGEXP, output)

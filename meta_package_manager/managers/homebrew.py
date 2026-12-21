@@ -183,6 +183,8 @@ class Homebrew(PackageManager):
         the `.upgrading` backup that a cask upgrade deletes when it succeeds.
         Homebrew then lists no cask at all, so mpm relays the error and names
         the `brew uninstall --cask --force` command that removes the directory.
+        That command needs the cask definition to load. For a definition that
+        no longer loads, mpm also says to move the directory to the Trash.
         ```
 
         ```{code-block} console
@@ -207,7 +209,9 @@ class Homebrew(PackageManager):
                     f"The Caskroom still holds a directory for {cask_id}, which "
                     "is not installed. Homebrew lists no cask while that "
                     "directory remains. Remove it with "
-                    f"`brew uninstall --cask --force {cask_id}`.",
+                    f"`brew uninstall --cask --force {cask_id}`. If that command "
+                    "cannot load the cask definition, move "
+                    f"`$(brew --caskroom)/{cask_id}` to the Trash.",
                     extra={"label": self.subject},
                 )
 

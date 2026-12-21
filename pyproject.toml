@@ -2138,7 +2138,7 @@ description = "macOS"
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: Unix"
 color = "bfd4f2"
-description = "Cygwin, Emscripten, GNU/Hurd, Haiku, IBM AIX, IBM i, illumos, Redox OS, Solaris"
+description = "Cygwin, GNU/Hurd, Haiku, IBM AIX, IBM i, illumos, Redox OS, Solaris"
 
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: Windows"

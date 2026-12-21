@@ -26,6 +26,7 @@ from __future__ import annotations
 from extra_platforms import (
     ALL_WINDOWS,
     BSD_WITHOUT_DARWIN,
+    EMSCRIPTEN,
     IOS,
     LINUX_LIKE,
     MACOS,
@@ -38,13 +39,13 @@ if TYPE_CHECKING:
     from extra_platforms import Platform
 
 
-UNSUPPORTED_PLATFORMS: frozenset[Platform] = frozenset((IOS,))
+UNSUPPORTED_PLATFORMS: frozenset[Platform] = frozenset((EMSCRIPTEN, IOS))
 """Platforms that no manager can run on.
 
-CPython cannot start a subprocess on iOS, so `mpm` cannot call any package manager
-there. The manager metaclass removes these platforms from the platforms each manager
-declares, so a manager that declares `ALL_PLATFORMS` still fits the columns of
-{data}`MAIN_PLATFORMS`.
+CPython cannot start a subprocess on Emscripten or iOS, so `mpm` cannot call any
+package manager there. The manager metaclass removes these platforms from the
+platforms each manager declares. No column of {data}`MAIN_PLATFORMS` holds them
+either, so a manager that declares `ALL_PLATFORMS` still covers every column.
 """
 
 
@@ -56,7 +57,12 @@ MAIN_PLATFORMS: tuple[Group | Platform, ...] = (
         id="unix",
         name="Unix",
         icon="⨂",
-        members=tuple(UNIX_WITHOUT_DARWIN - BSD_WITHOUT_DARWIN - LINUX_LIKE),
+        members=tuple(
+            UNIX_WITHOUT_DARWIN
+            - BSD_WITHOUT_DARWIN
+            - LINUX_LIKE
+            - UNSUPPORTED_PLATFORMS
+        ),
     ),
     ALL_WINDOWS.copy(id="windows", name="Windows"),
 )

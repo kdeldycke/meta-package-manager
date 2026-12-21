@@ -59,7 +59,7 @@ body:
             SliTaz GNU/Linux, Solus, Source Mage GNU/Linux, Tuxedo OS, Ubuntu, Ultramarine, UnionTech OS, Void Linux,
             webOS, Windows Subsystem for Linux v1, Windows Subsystem for Linux v2, XenServer, Zenwalk, Zorin OS)
         - label: 🍎 macOS
-        - label: ⨂ Unix (IBM AIX, Cygwin, Emscripten, Haiku, GNU/Hurd, illumos, IBM i, Redox OS, Solaris)
+        - label: ⨂ Unix (IBM AIX, Cygwin, Haiku, GNU/Hurd, illumos, IBM i, Redox OS, Solaris)
         - label: 🪟 Windows
 
   - type: textarea

@@ -6,7 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.
-- [mpm] Leave iOS out of the platforms of every manager, because no subprocess can start on iOS.
+- [mpm] Leave Emscripten and iOS out of the platforms of every manager and of the Unix column, because no subprocess can start on them.
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.
 - [cask] Add the manual fix to the leftover Caskroom warning: move the directory to the Trash when `brew uninstall --cask --force` cannot load the cask.
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.

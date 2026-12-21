@@ -26,6 +26,7 @@ import tomllib
 from datetime import UTC, date, datetime
 from fnmatch import fnmatchcase
 from itertools import permutations
+from operator import attrgetter
 from pathlib import Path
 from textwrap import indent
 from urllib.parse import quote, urlparse
@@ -57,7 +58,7 @@ from meta_package_manager.labels import (
     generate_content_rules,
     generate_file_rules,
 )
-from meta_package_manager.platforms import MAIN_PLATFORMS
+from meta_package_manager.platforms import MAIN_PLATFORMS, UNSUPPORTED_PLATFORMS
 from meta_package_manager.pool import pool
 from meta_package_manager.tables import PackageOutcome
 
@@ -109,6 +110,16 @@ def test_local_groups_no_overlap():
     for a, b in permutations(MAIN_PLATFORMS, 2):
         if isinstance(a, Group):
             assert a.isdisjoint(b)
+
+
+@pytest.mark.parametrize("main_platform", MAIN_PLATFORMS, ids=attrgetter("id"))
+def test_local_groups_hold_no_unsupported_platform(main_platform):
+    """No platform group holds a platform that no manager can run on.
+
+    A manager never declares an unsupported platform, so a group holding one would
+    show every manager as a partial match.
+    """
+    assert UNSUPPORTED_PLATFORMS.isdisjoint(extract_members(main_platform))
 
 
 @all_managers

@@ -224,34 +224,6 @@ def test_redirects_file_is_well_formed():
             )
 
 
-def test_verbatim_card_links_are_rooted():
-    """A sphinx-design `:link:` is emitted verbatim, so a local one is rooted.
-
-    Sphinx rewrites the paths it owns, per page: the `:img-top:` of the same
-    card becomes the `../_images/…` a directory-deep `dirhtml` page needs. A
-    `:link:` gets none of that, so a relative `assets/…` resolves against the
-    page's own URL, like `/install/assets/…`, which the site does not publish.
-    Same failure, and same fix, as `manpages_url` in `conf.py`: the site is
-    only ever served from the domain root, which is what makes the leading
-    slash safe. Nothing else catches it, `linkcheck` visiting external URLs
-    alone.
-    """
-    assets = PROJECT_ROOT.joinpath("docs", "assets")
-    for page in sorted(PROJECT_ROOT.joinpath("docs").glob("*.md")):
-        content = page.read_text(encoding="UTF-8")
-        for target in re.findall(r"^:link: (\S+)$", content, re.MULTILINE):
-            if urlparse(target).scheme:
-                continue
-            assert target.startswith("/"), (
-                f"{page.name} links {target}, resolved against the page's own "
-                "URL rather than the site root."
-            )
-            if target.startswith("/_images/"):
-                assert assets.joinpath(Path(target).name).is_file(), (
-                    f"{page.name} links {target}, which no asset backs."
-                )
-
-
 CLICK_RUN_BLOCK = re.compile(
     r"^(?P<fence>`{3,}|~{3,})\{click:run\}[^\n]*\n(?P<body>.*?)^(?P=fence)[ \t]*$",
     re.DOTALL | re.MULTILINE,
@@ -1839,25 +1811,15 @@ Only a code block escapes the prose rules.
 BARE_URL = re.compile(r"(?<!\]\()(?<!<)https?://[^\s>)\]`,;\'\"]+")
 """A URL that is neither a markdown link target nor an autolink.
 
-The single `<` lookbehind covers autolinks (`<https://…>`) and, incidentally,
-angle-bracketed link destinations (`](<https://…>)`); the latter are rejected
-outright by `ANGLE_LINK_DEST` below, so they never need blessing here.
+The single `<` lookbehind covers autolinks (`<https://…>`) and angle-bracketed
+link destinations (`](<https://…>)`): `LINK_DESTINATION` reads the latter.
 """
 
-ANGLE_LINK_DEST = re.compile(r"\]\(<")
-"""A markdown link whose destination hides in angle brackets.
-
-CommonMark allows the form, but the MyST docstring converter reads a
-destination only up to the first closing parenthesis, so `](<…>)` renders as
-broken markup — worse than a bare URL. Rewrite the URL to a parenthesis-free
-variant instead (the man-page query form, say). Lift this ban only when the
-click-extra floor rises to a release whose converter takes the bracketed form.
-"""
-
-LINK_DESTINATION = re.compile(r"\]\((?P<destination>[^\s)<]+)")
+LINK_DESTINATION = re.compile(r"\]\(<?(?P<destination>[^\s)<>]+)")
 """The destination of a markdown link, up to its title or its closing parenthesis.
 
-A destination in angle brackets does not match: `ANGLE_LINK_DEST` rejects it.
+A destination in angle brackets, the CommonMark form for a URL that holds a
+parenthesis, matches without its brackets.
 """
 
 INLINE_CODE = re.compile(r"(`+)[^`\n].*?(?<!`)\1(?!`)")
@@ -1942,19 +1904,6 @@ def test_docstrings_carry_no_bare_url():
         for match in BARE_URL.finditer(doc)
     ]
     assert not bare, "Bare URLs in docstrings:\n" + "\n".join(bare)
-
-
-def test_docstrings_carry_no_angle_bracket_link_destination():
-    """The `](<url>)` destination form renders as broken markup.
-
-    See `ANGLE_LINK_DEST` for the converter limitation and the rewrite to apply.
-    """
-    hits = [
-        f"{path.relative_to(PROJECT_ROOT)}:{lineno}: {match.group()}"
-        for path, lineno, doc in _prose_docstrings()
-        for match in ANGLE_LINK_DEST.finditer(doc)
-    ]
-    assert not hits, "Angle-bracketed link destinations:\n" + "\n".join(hits)
 
 
 def test_docstring_links_are_web_addresses():

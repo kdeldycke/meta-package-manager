@@ -931,15 +931,6 @@ def sync(ctx):
     )
 
 
-CLEANUP_CATEGORIES = ("orphans", "cache", "repair")
-"""Cumulative categories the `cleanup` subcommand decomposes into.
-
-Each category has a two-sided `--<category>/--skip-<category>` flag pair.
-Positive flags narrow the run to exactly the listed categories; skip flags
-subtract categories from the default selection.
-"""
-
-
 DEFAULT_CLEANUP_CATEGORIES = frozenset({"cache", "repair"})
 """Categories a plain `cleanup` (no category flag) runs.
 

@@ -50,6 +50,13 @@ class MAS(PackageManager):
     needs it, so mpm never wraps `install`, `upgrade` or `uninstall` in
     its own `sudo`.
     ```
+
+    ```{todo}
+    Retire the one-object-at-a-time, `strict=False` decoding of the `--json`
+    output once the `requirement` floor rises to `>=7.1.0`, whose `mas` escapes
+    the control characters of names and descriptions
+    ([mas-cli/mas#1248](https://github.com/mas-cli/mas/issues/1248)).
+    ```
     """
 
     # Reading `--json` sidesteps the column-alignment ambiguities of the
@@ -61,9 +68,7 @@ class MAS(PackageManager):
     # `U+2028`) unescaped inside name and description strings
     # (https://github.com/mas-cli/mas/issues/1248). mpm decodes the buffer
     # one object at a time with `strict=False` so each object ends at its
-    # own closing brace instead of splitting on those bytes. The bug is
-    # fixed upstream for the (still unreleased) `7.1.0`: retire this
-    # workaround once the `requirement` floor rises to `>=7.1.0`.
+    # own closing brace instead of splitting on those bytes.
 
     operation_notes: ClassVar = {
         "search": (

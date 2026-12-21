@@ -886,17 +886,19 @@ jobs:
       # `repoquery --upgrades` lists each build newer than the installed one, and `outdated` must still list each
       # package once. The image is often current, so this step makes a package two builds behind: it installs the
       # smallest noarch build that has two newer ones, then checks that dnf lists the package twice or more.
+      # dnf4 ends each `--queryformat` line itself, so a `\n` in the format adds a blank line, which sorts first:
+      # `grep --regexp=.` drops blank lines, and the check below refuses an empty field.
       - name: Install a package two builds behind
         run: |
-          dnf --quiet repoquery --latest-limit=-2 --arch=noarch --queryformat '%{downloadsize} %{name} %{evr}\n' |
-            sort --numeric-sort | head --lines=1 > behind.txt
+          dnf --quiet repoquery --latest-limit=-2 --arch=noarch --queryformat '%{downloadsize} %{name} %{evr}' |
+            grep --regexp=. | sort --numeric-sort | head --lines=1 > behind.txt
           cat behind.txt
-          if ! read -r _ name evr < behind.txt; then
+          if ! read -r _ name evr < behind.txt || [ -z "${evr}" ]; then
             echo "::error::No noarch package in the repositories has two builds newer than its oldest one."
             exit 1
           fi
           dnf --assumeyes --setopt=install_weak_deps=False install "${name}-${evr}"
-          dnf --quiet repoquery --upgrades --queryformat '%{name}-%{evr}\n' "${name}" > candidates.txt
+          dnf --quiet repoquery --upgrades --queryformat '%{name}-%{evr}' "${name}" | grep --regexp=. > candidates.txt
           cat candidates.txt
           test "$(wc --lines < candidates.txt)" -ge 2
       # mpm must list that package once, and no package twice. A failed query logs `Could not ...` and exits `0`:

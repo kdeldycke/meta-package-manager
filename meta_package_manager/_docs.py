@@ -913,12 +913,7 @@ def _load_benchmark_toml() -> dict:
     """
     toml_path = PROJECT_ROOT / "docs" / "benchmark.toml"
     content = toml_path.read_text(encoding="UTF-8")
-    # Bound to an annotated local rather than returned straight: whether
-    # `tomllib.loads` is typed as `Any` or as a `dict` varies with the typeshed
-    # in use, and this laundering keeps the function clean of `unsound-return`
-    # without an ignore.
-    document: dict = tomllib.loads(content)
-    return document
+    return tomllib.loads(content)
 
 
 def _bare_support_glyph(
@@ -1235,9 +1230,7 @@ def _toml_definition(definition_source: str) -> dict:
     from several section generators.
     """
     content = (PROJECT_ROOT / definition_source).read_text(encoding="UTF-8")
-    # Annotated local, as in `_load_benchmark_toml` above.
-    document: dict = tomllib.loads(content)
-    return document
+    return tomllib.loads(content)
 
 
 @cache
@@ -2825,9 +2818,7 @@ def _metrics_config() -> dict:
     each manager's `repository_url`.
     """
     content = (PROJECT_ROOT / "pyproject.toml").read_text(encoding="UTF-8")
-    # Annotated local, as in `_load_benchmark_toml` above.
-    metrics: dict = tomllib.loads(content)["tool"]["repomatic"]["metrics"]
-    return metrics
+    return tomllib.loads(content)["tool"]["repomatic"]["metrics"]
 
 
 def _canonical_repo_url(target: str) -> str:

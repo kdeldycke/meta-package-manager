@@ -39,8 +39,9 @@ The runtime *policy* around definitions stays in
 trust gate on local files, the override-application pass and the registration
 passes wired into the CLI. The split keeps this module dependent on
 {mod}`meta_package_manager.manager` and the leaf
-{mod}`meta_package_manager.cooldown` vocabulary only, so the configuration layer
-can build on it without a circular import.
+{mod}`meta_package_manager.cooldown` and {mod}`meta_package_manager.platforms`
+modules only, so the configuration layer can build on it without a circular
+import.
 """
 
 from __future__ import annotations
@@ -60,6 +61,7 @@ from extra_platforms import ALL_GROUP_IDS, ALL_PLATFORMS, traits_from_ids
 from .capabilities import METHOD_OPERATIONS, Operations, implements_method
 from .cooldown import CooldownPolicy, parse_period, parse_policy_token
 from .manager import JSON_FIELD_SELECTOR_REGEX, MetaPackageManager, PackageManager
+from .platforms import DISTRIBUTION_FOLDERS
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -167,6 +169,36 @@ def _to_str_tuple(value: Any) -> tuple[str, ...]:
             )
         items.append(item)
     return tuple(items)
+
+
+DISTRIBUTION_PLACEHOLDER: Final[str] = "{distribution}"
+"""Entry of `fixed_package_folders` that stands for the folders of a distribution.
+
+It expands to the
+{data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`, which a definition
+then never repeats.
+"""
+
+
+def _to_package_folders(value: Any) -> tuple[str, ...]:
+    """Validate the value as a list of absolute folders, and expand the placeholder.
+
+    Each entry is an absolute POSIX path, or the {data}`DISTRIBUTION_PLACEHOLDER`.
+    A relative path would nest with no folder, so it would schedule nothing: reject
+    it here, at parse time, where the error can name it.
+    """
+    folders: list[str] = []
+    for entry in _to_str_tuple(value):
+        if entry == DISTRIBUTION_PLACEHOLDER:
+            folders.extend(DISTRIBUTION_FOLDERS)
+        elif entry.startswith("/"):
+            folders.append(entry)
+        else:
+            raise TypeError(
+                f"expected an absolute folder or {DISTRIBUTION_PLACEHOLDER}, "
+                f"got {entry!r}"
+            )
+    return tuple(folders)
 
 
 def _to_str_dict(value: Any) -> dict[str, str]:
@@ -303,6 +335,7 @@ DEFINITION_CLI_FIELDS: Final[Mapping[str, Callable[[Any], Any]]] = {
     "brewfile_entry_type": _to_str,
     "brewfile_skip_warning": _to_str,
     "default_sudo": _to_bool,
+    "fixed_package_folders": _to_package_folders,
     "internal_sudo": _to_bool,
     "internal_sudo_operations": _to_operation_set,
     "keywords": _to_str_tuple,
@@ -322,7 +355,7 @@ manager's identity, and resolve through the usual option precedence. `unmaintain
 is reused from the override converters so a TOML-defined manager can flag its own
 upstream as abandoned (see `docs/cooldown.md` for the affected managers).
 
-Twelve fields are definition-only:
+Thirteen fields are definition-only:
 
 - `brewfile_entry_type` maps the manager onto a Homebrew Bundle DSL entry so its
   installed packages join `mpm dump --brewfile` exports (see
@@ -335,6 +368,11 @@ Twelve fields are definition-only:
   marked `sudo = true` escalate by default. The global `--sudo`/`--no-sudo` flag
   wins over it, and so does a `sudo` override of a bundled definition. A
   definition from the user's configuration rejects a `sudo` key.
+- `fixed_package_folders` names the folders that hold the manager's packages,
+  where they are the same on every host (see
+  {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders`).
+  Each entry is an absolute folder, or {data}`DISTRIBUTION_PLACEHOLDER` for the
+  folders of a distribution.
 - `internal_sudo` marks a manager whose CLI invokes `sudo` itself mid-run (see
   {attr}`~meta_package_manager.execution.CLIExecutor.internal_sudo`). mpm never
   wraps its commands in `sudo`; priming instead reuses a warm credential cache

@@ -160,6 +160,9 @@ print(package_folders_flowchart())
 <!-- mirror -->
 
 ```mermaid
+---
+config: {"flowchart": {"wrappingWidth": 400}}
+---
 flowchart TB
     subgraph virtual_environment["Virtual environment"]
         venv_pip["<code class='literal'>pip</code>"]
@@ -167,6 +170,7 @@ flowchart TB
     end
     subgraph folders1["<code class='literal'>/usr/local</code>"]
         backends1["pkg install database"]
+        managers1["<code class='literal'>chromebrew</code>, <code class='literal'>pkg-tools</code>"]
     end
     subgraph folders0["<code class='literal'>/usr</code>, all but <code class='literal'>/usr/local</code>"]
         subgraph system_python["System Python"]
@@ -174,7 +178,7 @@ flowchart TB
             system_uv["<code class='literal'>uv</code>"]
         end
         backends0["pacman database<br/>dpkg lock<br/>RPM database<br/>Gentoo package database"]
-        managers0["<code class='literal'>apk</code>, <code class='literal'>eopkg</code>, <code class='literal'>ips</code><br/><code class='literal'>lure</code>, <code class='literal'>pkcon</code>, <code class='literal'>prt-get</code><br/><code class='literal'>tazpkg</code>, <code class='literal'>xbps</code>"]
+        managers0["<code class='literal'>apk</code>, <code class='literal'>cave</code>, <code class='literal'>eopkg</code>, <code class='literal'>ips</code>, <code class='literal'>lure</code>, <code class='literal'>pkcon</code><br/><code class='literal'>prt-get</code>, <code class='literal'>slapt-get</code>, <code class='literal'>tazpkg</code>, <code class='literal'>xbps</code>"]
     end
 ```
 

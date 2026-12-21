@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - [soar] Add `outdated`, read from `soar update --check`.
+- [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.
 - [mpm] Leave Emscripten and iOS out of the platforms of every manager and of the Unix column, because no subprocess can start on them.
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.
@@ -21,7 +22,7 @@
 - [mpm] Note in the Nix install instructions that `mpm` landed in nixpkgs, and give the command that installs it once the unstable channels ship it.
 - [mpm,pip,uv] Fix the report of the commands that change packages, which listed under `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
-- [apk,eopkg,ips,lure,prt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `pip` or `uv` on the system Python, whose packages it installs.
+- [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `pip` or `uv` on the system Python, whose packages it installs.
 - [mpm] Draw the managers that share package folders on the concurrency page.
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)

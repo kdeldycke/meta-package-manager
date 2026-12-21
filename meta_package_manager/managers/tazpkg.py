@@ -22,9 +22,9 @@ from typing import ClassVar
 from extra_platforms import SLITAZ
 
 from ..capabilities import search_capabilities, version_not_implemented
-from ..dispatch import DISTRIBUTION_FOLDERS
 from ..execution import CLIError
 from ..manager import PackageManager
+from ..platforms import DISTRIBUTION_FOLDERS
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:

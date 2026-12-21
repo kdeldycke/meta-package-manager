@@ -558,7 +558,7 @@ class Pip(PackageManager):
 
         Read by `_package_folders`. The system Python of Fedora lists the
         packages of RPM under `/usr/lib`, inside
-        {data}`~meta_package_manager.dispatch.DISTRIBUTION_FOLDERS`, so `pip`
+        {data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`, so `pip`
         there shares the lane of `dnf5`. A virtual environment lists its own
         folders, and keeps a lane of its own.
         """

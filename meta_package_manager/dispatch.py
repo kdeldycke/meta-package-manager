@@ -59,6 +59,7 @@ from click_extra import (
 from click_extra.context import JOBS
 
 from .execution import SPINNER_DELAY, _styling_enabled, elapsed_clock
+from .platforms import DISTRIBUTION_FOLDERS
 from .sudo import _hidden_prompt_risk
 
 TYPE_CHECKING = False
@@ -69,29 +70,6 @@ if TYPE_CHECKING:
     from click import Context
 
     from .manager import PackageManager
-
-
-DISTRIBUTION_FOLDERS: Final[tuple[str, ...]] = (
-    "/usr/bin",
-    "/usr/games",
-    "/usr/include",
-    "/usr/lib",
-    "/usr/lib32",
-    "/usr/lib64",
-    "/usr/libexec",
-    "/usr/sbin",
-    "/usr/share",
-    "/usr/src",
-)
-"""The folders of `/usr` that the packages of a Linux distribution install into.
-
-Every subfolder that [`hier(7)`](https://man7.org/linux/man-pages/man7/hier.7.html)
-lists under `/usr`, except `/usr/local`, which it keeps for the programs local to
-the site, and the legacy folders it marks as such. A library of another ecosystem
-that the distribution packages lands in one of them, like the Python packages of
-Fedora in `/usr/lib/python3.14/site-packages`. A language manager that lists that
-folder then sees the packages of the distribution.
-"""
 
 
 @dataclass(frozen=True)
@@ -292,7 +270,7 @@ needs no protection from *itself*, `packagekitd` queuing its own transactions, b
 openSUSE host is the ordinary case rather than a contrived one: mpm detects `pkcon`
 and `zypper` together there, and `pkcon backend-details` names `zypp`. The package
 folders settle it with no probe of the backend: those of `pkcon` are the
-{data}`DISTRIBUTION_FOLDERS`, so it shares the lane of the family that serves the
+{data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`, so it shares the lane of the family that serves the
 host, by the folder rule below.
 
 Concurrency is safe *across* families and unsafe *within* one, just as it is unsafe

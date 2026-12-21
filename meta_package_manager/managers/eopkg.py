@@ -22,8 +22,8 @@ from html import unescape
 from extra_platforms import LINUX_LIKE
 
 from ..capabilities import search_capabilities, version_not_implemented
-from ..dispatch import DISTRIBUTION_FOLDERS
 from ..manager import PackageManager
+from ..platforms import DISTRIBUTION_FOLDERS
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:

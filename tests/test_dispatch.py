@@ -38,7 +38,6 @@ from click_extra.context import JOBS, VERBOSITY_LEVEL
 
 import meta_package_manager.dispatch
 from meta_package_manager.dispatch import (
-    DISTRIBUTION_FOLDERS,
     SHARED_LOCK_FAMILIES,
     OperationTrail,
     collect_from_managers,
@@ -48,6 +47,7 @@ from meta_package_manager.dispatch import (
     trail_label,
 )
 from meta_package_manager.execution import CLIExecutor, operation_subject
+from meta_package_manager.platforms import DISTRIBUTION_FOLDERS
 from meta_package_manager.pool import pool
 from meta_package_manager.sudo import _SUDO_CACHE_WARM
 

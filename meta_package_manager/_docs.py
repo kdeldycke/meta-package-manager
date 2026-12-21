@@ -91,7 +91,6 @@ from meta_package_manager.config import dump_manager_overrides
 from meta_package_manager.definitions import OVERRIDES_SECTION
 from meta_package_manager.dispatch import (
     COMMAND_FAN_OUT,
-    DISTRIBUTION_FOLDERS,
     FAN_OUT_CONCURRENT,
     FAN_OUT_GROUPED,
     FAN_OUT_SEQUENTIAL,
@@ -107,7 +106,7 @@ from meta_package_manager.docstring_corpus import (
 )
 from meta_package_manager.labels import MANAGER_LABELS
 from meta_package_manager.manager import PackageManager
-from meta_package_manager.platforms import MAIN_PLATFORMS
+from meta_package_manager.platforms import DISTRIBUTION_FOLDERS, MAIN_PLATFORMS
 from meta_package_manager.pool import pool
 from meta_package_manager.specifier import PURL_MAP
 
@@ -847,6 +846,36 @@ def _mermaid_code(text: str) -> str:
     return f"<code class='literal'>{text}</code>"
 
 
+FOLDERS_CHART_LABEL_WIDTH = 400
+"""Width, in pixels, past which Mermaid wraps a label of the folder chart.
+
+Mermaid's default of 200 breaks a line of four short manager IDs, and each extra
+line makes the chart taller, which shrinks its text: see
+{func}`package_folders_flowchart`.
+"""
+
+FOLDERS_CHART_LINE_BUDGET = 34
+"""Characters of manager IDs and commas that a line of the folder chart holds.
+
+Short of {data}`FOLDERS_CHART_LABEL_WIDTH` in the code font of the documentation,
+so Mermaid breaks no line that {func}`_lines_of_ids` builds.
+"""
+
+
+def _lines_of_ids(manager_ids: list[str]) -> list[str]:
+    """Join manager IDs with commas, on the fewest lines the line budget allows.
+
+    The budget is {data}`FOLDERS_CHART_LINE_BUDGET`. Each ID is set as inline code.
+    """
+    lines: list[list[str]] = []
+    for mid in manager_ids:
+        if lines and len(", ".join([*lines[-1], mid])) <= FOLDERS_CHART_LINE_BUDGET:
+            lines[-1].append(mid)
+        else:
+            lines.append([mid])
+    return [", ".join(_mermaid_code(mid) for mid in line) for line in lines]
+
+
 def package_folders_flowchart() -> str:
     """Produce a chart of the managers that share package folders.
 
@@ -860,8 +889,8 @@ def package_folders_flowchart() -> str:
     {attr}`~meta_package_manager.dispatch.LockFamily.package_folders` of each
     family, whose backends share one node per box, and the
     {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders` of
-    each manager outside a family, whose IDs share another, three to a line: Mermaid
-    wraps a fourth. A manager that reads its folders from the host
+    each manager outside a family, whose IDs share another node, on lines that
+    `_lines_of_ids` fills. A manager that reads its folders from the host
     sits in the two places its Python can live: the system Python, inside the
     folders of the distribution, and a virtual environment, outside them. Those two
     boxes name Python, the one language whose managers read their folders today:
@@ -894,7 +923,12 @@ def package_folders_flowchart() -> str:
             managers.append(mid)
     probing = [mid for mid in sorted(pool) if _probes_package_folders(pool[mid])]
 
-    lines = ["flowchart TB"]
+    lines = [
+        "---",
+        f'config: {{"flowchart": {{"wrappingWidth": {FOLDERS_CHART_LABEL_WIDTH}}}}}',
+        "---",
+        "flowchart TB",
+    ]
     if probing:
         lines.append('    subgraph virtual_environment["Virtual environment"]')
         lines.extend(f'        venv_{mid}["{_mermaid_code(mid)}"]' for mid in probing)
@@ -916,11 +950,8 @@ def package_folders_flowchart() -> str:
         if backends:
             lines.append(f'        backends{index}["{"<br/>".join(backends)}"]')
         if managers:
-            rows = (
-                ", ".join(_mermaid_code(mid) for mid in managers[start : start + 3])
-                for start in range(0, len(managers), 3)
-            )
-            lines.append(f'        managers{index}["{"<br/>".join(rows)}"]')
+            label = "<br/>".join(_lines_of_ids(managers))
+            lines.append(f'        managers{index}["{label}"]')
         lines.append("    end")
     return "```mermaid\n" + "\n".join(lines) + "\n```"
 

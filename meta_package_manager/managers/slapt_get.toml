@@ -24,6 +24,7 @@ wikipedia_url = "https://en.wikipedia.org/wiki/Slapt-get"
 logo = "slackware"
 platforms = ["slackware"]
 keywords = ["slackware"]
+fixed_package_folders = ["{distribution}"]
 cli_names = ["slapt-get"]
 default_sudo = true
 # First line of `slapt-get --version` is "slapt-get version 0.11.12", followed by the

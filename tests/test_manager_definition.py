@@ -64,6 +64,7 @@ from meta_package_manager.definitions import (
     parse_manager_definition,
     visible_entries,
 )
+from meta_package_manager.platforms import DISTRIBUTION_FOLDERS
 from meta_package_manager.pool import pool
 
 skip_windows = pytest.mark.skipif(
@@ -593,6 +594,24 @@ def test_parse_definition_versionless_catalog_manager():
             id="unknown-internal-sudo-operation",
         ),
         pytest.param(
+            {
+                "platforms": ["linux"],
+                "operations": {"sync": {"args": ["s"]}},
+                "fixed_package_folders": ["usr/lib"],
+            },
+            "expected an absolute folder or {distribution}, got 'usr/lib'",
+            id="relative-package-folder",
+        ),
+        pytest.param(
+            {
+                "platforms": ["linux"],
+                "operations": {"sync": {"args": ["s"]}},
+                "fixed_package_folders": "/usr/local",
+            },
+            "expected a list of strings",
+            id="package-folders-not-a-list",
+        ),
+        pytest.param(
             {"platforms": ["linux"]},
             "must declare 'operations'",
             id="missing-operations",
@@ -681,6 +700,23 @@ def test_parse_definition_internal_sudo():
     assert klass.resets_sudo_timestamp is False
     # Every mutating operation may run the tool's own `sudo` by default.
     assert {"sync", "cleanup", "install"} <= klass.internal_sudo_operations
+
+
+def test_parse_definition_fixed_package_folders():
+    """The placeholder expands to the distribution's folders, beside a plain folder.
+
+    They land on the built class, where the base property reads them.
+    """
+    definition = parse_manager_definition(
+        "distrolike",
+        {
+            "platforms": ["linux"],
+            "fixed_package_folders": ["{distribution}", "/opt/tools"],
+            "operations": {"install": {"args": ["install", "{package_id}"]}},
+        },
+    )
+    klass = build_manager_class(definition)
+    assert klass.fixed_package_folders == (*DISTRIBUTION_FOLDERS, "/opt/tools")
 
 
 def test_parse_definition_resets_sudo_timestamp():

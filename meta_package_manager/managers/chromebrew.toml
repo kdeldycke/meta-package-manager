@@ -25,6 +25,7 @@ repository_url = "https://github.com/chromebrew/chromebrew"
 logo = "googlechrome"
 platforms = ["chromeos"]
 keywords = ["chrome os", "chromeos"]
+fixed_package_folders = ["/usr/local"]
 cli_names = ["crew"]
 # Chromebrew is a rolling release with no meaningful floor: the whole CLI surface used
 # here (list/search/install/remove/upgrade/update, --no-color, the bare `crew version`)

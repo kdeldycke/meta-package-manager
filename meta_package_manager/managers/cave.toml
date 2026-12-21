@@ -22,6 +22,7 @@ documentation_url = "https://paludis.exherbo.org/clients/index.html"
 repository_url = "https://gitlab.exherbo.org/paludis/paludis"
 platforms = ["exherbo"]
 keywords = ["exherbo", "paludis"]
+fixed_package_folders = ["{distribution}"]
 maintenance_note = "[Paludis / cave](https://exherbo.org) is slow-moving: its last release (`3.0.2`) and commits date to around March 2025, though the project is not archived and carries no retirement notice."
 cli_names = ["cave"]
 # Global flag, placed before the subcommand: disables color on every call.

@@ -18,7 +18,9 @@
 Defines {data}`MAIN_PLATFORMS`, the curated platform groups (BSD, Linux, macOS,
 Unix, Windows) used to label managers in the CLI `managers` matrix, in the GitHub
 issue/PR platform labels, and in the documentation tables. Also defines
-{data}`UNSUPPORTED_PLATFORMS`, the platforms no manager can run on.
+{data}`UNSUPPORTED_PLATFORMS`, the platforms no manager can run on, and
+{data}`DISTRIBUTION_FOLDERS`, the folders the packages of a Linux distribution
+install into.
 """
 
 from __future__ import annotations
@@ -75,4 +77,31 @@ manually maintained with tweaked IDs and names to minimize the matrix verbosity 
 make it readable both in CLI and documentation.
 
 The order of this list determine the order of the resulting columns.
+"""
+
+
+DISTRIBUTION_FOLDERS: tuple[str, ...] = (
+    "/usr/bin",
+    "/usr/games",
+    "/usr/include",
+    "/usr/lib",
+    "/usr/lib32",
+    "/usr/lib64",
+    "/usr/libexec",
+    "/usr/sbin",
+    "/usr/share",
+    "/usr/src",
+)
+"""The folders of `/usr` that the packages of a Linux distribution install into.
+
+Every subfolder that [`hier(7)`](https://man7.org/linux/man-pages/man7/hier.7.html)
+lists under `/usr`, except `/usr/local`, which it keeps for the programs local to
+the site, and the legacy folders it marks as such. A library of another ecosystem
+that the distribution packages lands in one of them, like the Python packages of
+Fedora in `/usr/lib/python3.14/site-packages`. A language manager that lists that
+folder then sees the packages of the distribution.
+
+The lock families of the distributions' backends, the managers of the other
+distributions and the definitions name them: see
+{attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders`.
 """

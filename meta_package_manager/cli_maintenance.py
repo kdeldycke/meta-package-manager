@@ -431,7 +431,10 @@ def tied_install_tasks(
     packages_per_managers: Mapping[str | None, Iterable[Specifier]],
     failures_lock: threading.Lock,
     unresolved_labels: list[str],
-) -> list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]]:
+) -> tuple[
+    list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
+    list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
+]:
     """Build one install task per package tied to a manager.
 
     The solver ties the specs of `install`, and the section of a manifest ties
@@ -443,8 +446,15 @@ def tied_install_tasks(
     the `✘` trail. A package held by the cooldown is `⊘`, and never
     unresolved. A manager that cannot honor an active cooldown gets its tied
     packages dropped once, through `_cooldown_skip_task`.
+
+    :return: the install tasks, then the `⊘` tasks of the managers the cooldown
+        skips. The `⊘` tasks run no command, so the caller keeps them out of the
+        inventory readings of {class}`~meta_package_manager.cli.ChangeReport`.
     """
     tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
+    skipped_tasks: list[
+        tuple[PackageManager, Callable[[], tuple[bool | None, str]]]
+    ] = []
     for manager_id, package_specs in packages_per_managers.items():
         if not manager_id:
             continue
@@ -461,10 +471,11 @@ def tied_install_tasks(
                     operation=Operations.install.name,
                     record_failure=lambda s: unresolved_labels.append(package_label(s)),
                 )
+                tasks.append((manager, task))
             else:
                 task = _cooldown_skip_task(manager_id, spec, Operations.install.name)
-            tasks.append((manager, task))
-    return tasks
+                skipped_tasks.append((manager, task))
+    return tasks, skipped_tasks
 
 
 @mpm.command(
@@ -533,8 +544,12 @@ def install(ctx, packages_specs):
     # raise a non-zero exit code at the end of the command.
     unresolved_labels: list[str] = []
     failures_lock = threading.Lock()
-    tasks = tied_install_tasks(packages_per_managers, failures_lock, unresolved_labels)
+    tasks, skipped_tasks = tied_install_tasks(
+        packages_per_managers, failures_lock, unresolved_labels
+    )
     # Frames each manager's installs with two inventory readings (see ChangeReport).
+    # The `⊘` tasks of the managers the cooldown skips run no command, so no reading
+    # frames them.
     report = ChangeReport()
 
     # Packages tied to a manager (purls) install concurrently across managers, serial
@@ -546,7 +561,7 @@ def install(ctx, packages_specs):
         collect_per_package(
             "Installing",
             "Installed",
-            report.bracket(tasks),
+            report.bracket(tasks) + skipped_tasks,
             operation=Operations.install.name,
         )
         report.show(ctx)
@@ -571,6 +586,9 @@ def install(ctx, packages_specs):
         ok, text = timed_task(task)
         installed_count += ok is True
         op.mark(ok, text)
+    # A manager the cooldown skips opens nothing: its `⊘` tasks run no command.
+    for _manager, task in skipped_tasks:
+        op.mark(*timed_task(task))
 
     def trail(
         spec: Specifier,

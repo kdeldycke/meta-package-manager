@@ -542,16 +542,18 @@ def restore(ctx, toml_files):
             )
 
     # The tasks `install` builds for its tied packages, cooldown gate included.
-    tasks = cli_maintenance.tied_install_tasks(
+    tasks, skipped_tasks = cli_maintenance.tied_install_tasks(
         packages_per_managers, failures_lock, restore_failures
     )
 
-    # Two inventory readings frame each manager's installs (see ChangeReport).
+    # Two inventory readings frame each manager's installs (see ChangeReport). The
+    # `⊘` tasks of the managers the cooldown skips run no command, so no reading
+    # frames them.
     report = ChangeReport()
     collect_per_package(
         "Restoring",
         "Restored",
-        report.bracket(tasks),
+        report.bracket(tasks) + skipped_tasks,
         operation=Operations.install.name,
     )
     report.show(ctx)

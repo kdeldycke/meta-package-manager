@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import gc
+import json
 import logging
 import sys
 import threading
@@ -26,7 +27,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-from click_extra import Duration
+from click_extra import Duration, strip_ansi
 
 from meta_package_manager.capabilities import cooldown_is_synthesized
 from meta_package_manager.cli import package_task
@@ -54,6 +55,9 @@ from meta_package_manager.managers.pipx import Pipx
 from meta_package_manager.managers.uv import UV, UVX
 from meta_package_manager.specifier import Specifier
 from meta_package_manager.version import parse_version
+
+from .fake_manager import ChangingFakeManager
+from .test_cli_upgrade import ProbedFakeManager
 
 """Test the supply-chain release-age cooldown feature.
 
@@ -1045,6 +1049,81 @@ def test_release_introducing_commands_skip_an_ungateable_manager(
     # The control: without a window, the same command changes the inventory.
     assert invoke(*command).exit_code == 0
     assert changing_fake_pool.inventory != before
+
+
+@pytest.mark.parametrize(
+    ("args", "skip_line", "finisher_line"),
+    (
+        pytest.param(
+            ("install", "pkg:{skipped}/fake-pkg-theta", "pkg:{gated}/fake-pkg-theta"),
+            "⊘ {skipped}.install: fake-pkg-theta (cooldown)",
+            "✓ Installed 1/1 packages, 1 skipped",
+            id="install-tied",
+        ),
+        pytest.param(
+            ("install", "pkg:{skipped}/fake-pkg-theta", "fake-pkg-iota"),
+            "⊘ {skipped}.install: fake-pkg-theta (cooldown)",
+            "✓ Installed 1/1 packages, 1 skipped",
+            id="install-untied",
+        ),
+        pytest.param(
+            ("restore", "{manifest}"),
+            "⊘ {skipped}.install: fake-pkg-theta@2.0.0 (cooldown)",
+            "✓ Restored 1/1 packages, 1 skipped",
+            id="restore",
+        ),
+        pytest.param(
+            ("upgrade", "fake-pkg-alpha"),
+            "⊘ {skipped}.upgrade: fake-pkg-alpha (cooldown)",
+            "✓ Upgraded 1/1 packages, 1 skipped",
+            id="upgrade-packages",
+        ),
+        pytest.param(
+            ("upgrade", "--all"),
+            "⊘ {skipped}.upgrade_all (cooldown)",
+            "✓ Upgraded 1/1 managers, 1 skipped",
+            id="upgrade-all",
+        ),
+    ),
+)
+def test_release_introducing_commands_leave_a_skipped_manager_unread(
+    invoke, patch_pool_with, monkeypatch, tmp_path, args, skip_line, finisher_line
+):
+    """A manager the gate skips stays out of the change report.
+
+    No inventory reading frames its `⊘` tasks. The trail and its finisher still
+    count the skip, and the serialized report names only the manager that acted.
+    """
+    skipped = ChangingFakeManager()
+    gated = ProbedFakeManager()
+    patch_pool_with(skipped, gated)
+    readings: list[str] = []
+    read = ChangingFakeManager.installed_inventory
+
+    def counted_read(manager):
+        readings.append(manager.id)
+        return read(manager)
+
+    monkeypatch.setattr(ChangingFakeManager, "installed_inventory", counted_read)
+    manifest = tmp_path / "packages.toml"
+    manifest.write_text(
+        "".join(f'[{m.id}]\nfake-pkg-theta = "2.0.0"\n' for m in (skipped, gated)),
+        encoding="UTF-8",
+    )
+    ids = {"skipped": skipped.id, "gated": gated.id}
+    command = tuple(arg.format(manifest=manifest, **ids) for arg in args)
+
+    result = invoke("--cooldown", "7 days", *command)
+    assert result.exit_code == 0
+    stderr = strip_ansi(result.stderr)
+    assert skip_line.format(**ids) in stderr
+    assert finisher_line in stderr
+    assert sorted(readings) == [gated.id, gated.id]
+
+    # A serialized format mutes the trail, so the report gets a run of its own.
+    result = invoke("--table-format", "json", "--cooldown", "7 days", *command)
+    assert result.exit_code == 0
+    assert list(json.loads(result.stdout)) == [gated.id]
 
 
 class CannedEmerge(Emerge):

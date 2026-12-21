@@ -1126,6 +1126,30 @@ def test_release_introducing_commands_leave_a_skipped_manager_unread(
     assert list(json.loads(result.stdout)) == [gated.id]
 
 
+@pytest.mark.parametrize(
+    "args",
+    (
+        pytest.param(
+            ("install", "pkg:{skipped}/fake-pkg-theta", "fake-pkg-iota"),
+            id="install-tied-and-untied",
+        ),
+        pytest.param(("upgrade", "fake-pkg-alpha", "fake-pkg-beta"), id="upgrade"),
+    ),
+)
+def test_release_introducing_commands_warn_once_per_skipped_manager(
+    invoke, patch_pool_with, args
+):
+    """A manager the gate skips is named once, however often the command asks."""
+    skipped = ChangingFakeManager()
+    patch_pool_with(skipped, ProbedFakeManager())
+    command = tuple(arg.format(skipped=skipped.id) for arg in args)
+
+    result = invoke("--cooldown", "7 days", *command, color=False)
+
+    assert result.exit_code == 0
+    assert result.stderr.count("Skipped: cannot enforce") == 1
+
+
 class CannedEmerge(Emerge):
     """`emerge` found on any host."""
 

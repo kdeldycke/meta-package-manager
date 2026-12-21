@@ -31,6 +31,7 @@ Add a `--force`/`--reinstall` flag to `install`.
 
 from __future__ import annotations
 
+import functools
 import logging
 import threading
 import time
@@ -226,7 +227,8 @@ def _dispatch_sourced_operation(
 
     `apply_cooldown` gates each manager through {func}`cooldown_permits` first, so a
     release-introducing `upgrade` skips a manager that cannot honor an active cooldown;
-    `remove` (which introduces nothing) leaves it `False`.
+    `remove` (which introduces nothing) leaves it `False`. The gate decides once per
+    manager, so a manager with several packages to act on warns once.
 
     The command closes on the change report of each manager it acted with (see
     {class}`~meta_package_manager.cli.ChangeReport`). `report_outdated` reads the
@@ -281,6 +283,7 @@ def _dispatch_sourced_operation(
     ] = []
     # The package IDs each manager acts on, the ones an upgrade expects to move.
     requested: dict[str, set[str]] = {}
+    permits = functools.cache(cooldown_permits)
     unresolved_in_simulation = False
     solver = Solver(packages_specs, manager_priority=manager_ids)
     for package_id, spec in solver.resolve_package_specs():
@@ -334,7 +337,7 @@ def _dispatch_sourced_operation(
         # task instead.
         for manager_id in sorted(source_manager_ids):
             manager = pool.get(manager_id)
-            if apply_cooldown and not cooldown_permits(manager):
+            if apply_cooldown and not permits(manager):
                 skipped_tasks.append((
                     manager,
                     _cooldown_skip_task(manager.id, spec, operation.name),
@@ -433,6 +436,8 @@ def tied_install_tasks(
     packages_per_managers: Mapping[str | None, Iterable[Specifier]],
     failures_lock: threading.Lock,
     unresolved_labels: list[str],
+    *,
+    permits: Callable[[PackageManager], bool] = cooldown_permits,
 ) -> tuple[
     list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
     list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
@@ -449,6 +454,8 @@ def tied_install_tasks(
     unresolved. A manager that cannot honor an active cooldown gets its tied
     packages dropped once, through `_cooldown_skip_task`.
 
+    :param permits: the cooldown gate of the run. `install` passes the gate that
+        its priority search reuses, so a manager the cooldown skips warns once.
     :return: the install tasks, then the `⊘` tasks of the managers the cooldown
         skips. The `⊘` tasks run no command, so the caller keeps them out of the
         inventory readings of {class}`~meta_package_manager.cli.ChangeReport`.
@@ -461,7 +468,7 @@ def tied_install_tasks(
         if not manager_id:
             continue
         manager = pool.get(manager_id)
-        permitted = cooldown_permits(manager)
+        permitted = permits(manager)
         for spec in package_specs:
             if permitted:
                 task = package_task(
@@ -546,8 +553,11 @@ def install(ctx, packages_specs):
     # raise a non-zero exit code at the end of the command.
     unresolved_labels: list[str] = []
     failures_lock = threading.Lock()
+    # The tied packages and the priority search below share one gate, which
+    # decides once per manager.
+    permits = functools.cache(cooldown_permits)
     tasks, skipped_tasks = tied_install_tasks(
-        packages_per_managers, failures_lock, unresolved_labels
+        packages_per_managers, failures_lock, unresolved_labels, permits=permits
     )
     # Frames each manager's installs with two inventory readings (see ChangeReport).
     # The `⊘` tasks of the managers the cooldown skips run no command, so no reading
@@ -619,7 +629,7 @@ def install(ctx, packages_specs):
         op.mark(ok, f"{text}{elapsed_clock(seconds)}")
 
     # Drop managers that cannot honor an active cooldown (once, not per package).
-    eligible_managers = tuple(m for m in selected_managers if cooldown_permits(m))
+    eligible_managers = tuple(m for m in selected_managers if permits(m))
     simulated_search = False
     for spec in unmatched_packages:
         installed = False

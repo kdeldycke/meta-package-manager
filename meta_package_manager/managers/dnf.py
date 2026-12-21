@@ -518,11 +518,11 @@ class DNF5(DNF):
     wikipedia_url = "https://en.wikipedia.org/wiki/DNF_(software)"
     logo = "fedora"
 
-    requirement = ">=5.0.14"
-    """`5.0.14` is the first release whose `repoquery` takes `--upgrades`
-    ([rpm-software-management/dnf5@2f7d35b](https://github.com/rpm-software-management/dnf5/commit/2f7d35b1cbe5c965789deb76d07bd05f7a8770e4)),
-    which `outdated` runs. Below it, `dnf5` rejects that option as an unknown
-    argument, so `mpm outdated` relays the error and lists nothing for `dnf5`.
+    requirement = ">=5.1.9"
+    """`5.1.9` is the first release with the `check` command
+    ([rpm-software-management/dnf5@f6e9c3d](https://github.com/rpm-software-management/dnf5/commit/f6e9c3ddc1e766ce1c3b4bf97f7b45dcee887863)),
+    which `doctor` runs. Below it, `dnf5` has no such command, so `mpm doctor`
+    fails for `dnf5`.
     """
 
     cli_names = ("dnf5",)

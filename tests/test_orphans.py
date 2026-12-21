@@ -615,7 +615,7 @@ def test_mark_explicit_uses_native_command(monkeypatch, manager_id, expected):
         (None, "install"),
         ("4.24.0", "install"),
         # Below the floor of the `dnf5` manager, and still dnf5.
-        ("5.0.13", "user"),
+        ("5.1.8", "user"),
         ("5.4.3.0", "user"),
     ),
 )

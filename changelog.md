@@ -12,7 +12,7 @@
 - [mpm] Warn once about each manager that the cooldown skips in `install` and `upgrade`, instead of repeating the warning.
 - [cask] Add the manual fix to the leftover Caskroom warning: move the directory to the Trash when `brew uninstall --cask --force` cannot load the cask.
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
-- [dnf5] Raise the `dnf5` floor to `5.0.14`: below it, `outdated` fails because `repoquery` has no `--upgrades` option.
+- [dnf5] Raise the `dnf5` floor to `5.1.9`, the first release with the `check` command of `doctor` and the `repoquery --upgrades` option of `outdated`.
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).

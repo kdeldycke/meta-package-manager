@@ -88,7 +88,7 @@ DNF4_SEARCH = (
     ("manager_class", "output", "expected_version", "expected_fresh"),
     (
         # The regression: dnf5 read as `dnf5` took Fedora's own manager out of
-        # the pool with "version dnf5 does not satisfy '>=5.0.14' requirement".
+        # the pool with "version dnf5 does not satisfy '>=5.1.9' requirement".
         pytest.param(DNF5, DNF5_VERSION, "5.4.3.0", True, id="dnf5-on-dnf5"),
         # `dnf` is dnf5 on Fedora 41+, and `cli_path` stops at the first name it
         # finds without consulting the version. The ceiling is what makes this

@@ -52,6 +52,7 @@ from meta_package_manager.definitions import (
 from meta_package_manager.execution import CLIExecutor
 from meta_package_manager.manager import OPERATION_KEYS_BY_METHOD, PackageManager
 from meta_package_manager.package import Package
+from meta_package_manager.platforms import UNSUPPORTED_PLATFORMS
 from meta_package_manager.pool import pool
 from meta_package_manager.version import TokenizedString
 
@@ -366,11 +367,12 @@ def test_docstring_repeats_no_card_link(manager):
 
 @all_managers
 def test_platforms(manager):
-    """Check platforms is normalized as a frozenset."""
+    """Check platforms is normalized as a frozenset, without unsupported platforms."""
     assert manager.platforms
     assert isinstance(manager.platforms, frozenset)
     assert all(isinstance(p, Platform) for p in manager.platforms)
     assert ALL_PLATFORMS.issuperset(manager.platforms)
+    assert manager.platforms.isdisjoint(UNSUPPORTED_PLATFORMS)
 
 
 @all_managers

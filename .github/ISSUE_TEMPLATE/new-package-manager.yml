@@ -47,17 +47,19 @@ body:
       label: Platforms
       description: Platforms supported by the package manager.
       options:
-        - label: 🅱️ BSD (DragonFly BSD, FreeBSD, MidnightBSD, NetBSD, OpenBSD, SunOS)
+        - label: 🅱️ BSD (DragonFly BSD, FreeBSD, HardenedBSD, MidnightBSD, NetBSD, OpenBSD, SunOS)
         - label: >-
-            🐧 Linux (AlmaLinux, Alpine Linux, ALT Linux, Amazon Linux, Android, Arch Linux, Artix Linux, Buildroot,
-            CachyOS, CentOS, ChromeOS, Clear Linux OS, CloudLinux OS, CRUX, Debian, EndeavourOS, Exherbo Linux, Fedora,
-            Generic Linux, Gentoo Linux, Guix System, IBM PowerKVM, Kali Linux, KVM for IBM z Systems, Linux Mint,
-            Mageia, Mandriva Linux, Manjaro Linux, NixOS, Nobara, NuTyX, Omarchy, openSUSE, OpenWrt, Oracle Linux,
-            Parallels, Pidora, PikaOS, Raspbian, RedHat Enterprise Linux, Rocky Linux, Scientific Linux, Slackware,
-            SUSE Linux Enterprise Server, SliTaz GNU/Linux, Solus, Source Mage GNU/Linux, Tuxedo OS, Ubuntu,
-            Ultramarine, Void Linux, webOS, Windows Subsystem for Linux v1, Windows Subsystem for Linux v2, XenServer)
+            🐧 Linux (AlmaLinux, Alpaquita Linux, Alpine Linux, ALT Linux, Amazon Linux, Android, AOSC OS, Arch Linux,
+            Arch Linux ARM, Artix Linux, Azure Linux, Bazzite, Bluefin, Buildroot, CachyOS, CentOS, ChromeOS, Clear
+            Linux OS, CloudLinux OS, CRUX, Debian, elementary OS, EndeavourOS, Exherbo Linux, Fedora, Garuda Linux,
+            Generic Linux, Gentoo Linux, Gravity Linux, Guix System, IBM PowerKVM, instantOS, Kali Linux, KDE neon, KVM
+            for IBM z Systems, Linux Mint, Mageia, Mandriva Linux, Manjaro Linux, NixOS, Nobara, NuTyX, Omarchy,
+            OpenCloudOS, openEuler, openSUSE, OpenWrt, Oracle Linux, paldo, Parallels, Pidora, PikaOS, Pop!_OS,
+            Raspbian, RedHat Enterprise Linux, Rocky Linux, Scientific Linux, Slackware, SUSE Linux Enterprise Server,
+            SliTaz GNU/Linux, Solus, Source Mage GNU/Linux, Tuxedo OS, Ubuntu, Ultramarine, UnionTech OS, Void Linux,
+            webOS, Windows Subsystem for Linux v1, Windows Subsystem for Linux v2, XenServer, Zenwalk, Zorin OS)
         - label: 🍎 macOS
-        - label: ⨂ Unix (IBM AIX, Cygwin, Haiku, GNU/Hurd, illumos, IBM i, Solaris)
+        - label: ⨂ Unix (IBM AIX, Cygwin, Emscripten, Haiku, GNU/Hurd, illumos, IBM i, Redox OS, Solaris)
         - label: 🪟 Windows
 
   - type: textarea

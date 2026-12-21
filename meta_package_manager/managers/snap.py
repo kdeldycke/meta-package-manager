@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..capabilities import search_capabilities, version_not_implemented
 from ..manager import PackageManager
@@ -73,7 +73,7 @@ class Snap(PackageManager):
 
     keywords = ("snapcraft",)
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     default_sudo = True
     privileged_operations = frozenset({"install", "remove", "upgrade", "upgrade_all"})

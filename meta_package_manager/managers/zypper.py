@@ -22,7 +22,7 @@ from operator import itemgetter
 from typing import ClassVar
 from xml.etree import ElementTree
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..capabilities import version_not_implemented
 from ..manager import PackageManager
@@ -98,7 +98,7 @@ class Zypper(PackageManager):
 
     keywords = ("opensuse", "suse")
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     default_sudo = True
     privileged_operations = frozenset(

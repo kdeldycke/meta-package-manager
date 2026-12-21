@@ -20,7 +20,7 @@ import re
 from datetime import datetime
 from typing import ClassVar
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..capabilities import search_capabilities, version_not_implemented
 from ..execution import CLIError
@@ -89,7 +89,7 @@ class Flatpak(PackageManager):
     remote to fill it with. See {doc}`/dump`, section "Flatpak remote".
     """
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     requirement = ">=1.9.1"
     """The first release that pins a runtime installed on explicit request, so

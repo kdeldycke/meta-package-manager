@@ -52,6 +52,7 @@ from extra_platforms import (
 from .cooldown import CooldownPolicy
 from .execution import CLIError, CLIExecutor, highlight_cli_name
 from .package import EMPTY_METADATA, Package, PackageMetadata
+from .platforms import UNSUPPORTED_PLATFORMS
 from .sudo import _resolved_sudo, _running_as_root
 from .version import VersionRange
 
@@ -343,9 +344,11 @@ class MetaPackageManager(type):
 
         if "platforms" in dct:
             # `extract_members` yields any trait: the assert below holds them to
-            # platforms.
+            # platforms. No manager can run on an unsupported platform, whatever
+            # group it declares.
             cls.platforms = cast(
-                "frozenset[Platform]", frozenset(extract_members(dct["platforms"]))
+                "frozenset[Platform]",
+                frozenset(extract_members(dct["platforms"])) - UNSUPPORTED_PLATFORMS,
             )
             assert all(isinstance(p, Platform) for p in cls.platforms), (
                 f"Manager {cls} has invalid entries in its platforms list."
@@ -597,7 +600,8 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
     """List of platforms supported by the manager.
 
     Allows for a mishmash of platforms and groups of platforms. Will be normalized into
-    a `frozenset` of `Platform` instances at instantiation.
+    a `frozenset` of `Platform` instances at instantiation, without the
+    {data}`~meta_package_manager.platforms.UNSUPPORTED_PLATFORMS`.
     """
 
     requirement: str | None = None

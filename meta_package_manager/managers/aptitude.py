@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..manager import PackageManager
 
@@ -106,7 +106,7 @@ class Aptitude(PackageManager):
     wikipedia_url = "https://en.wikipedia.org/wiki/Aptitude_(software)"
     logo = "debian"
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     default_sudo = True
     """Aptitude reports `are you root?` and exits rather than escalating on its

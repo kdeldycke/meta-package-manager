@@ -15,7 +15,7 @@ name = "opkg"
 documentation_url = "https://openwrt.org/docs/guide-user/additional-software/opkg"
 repository_url = "https://git.yoctoproject.org/cgit/cgit.cgi/opkg/"
 logo = "openwrt"
-platforms = ["unix_without_macos"]
+platforms = ["unix_without_darwin"]
 requirement = ">=0.2.0"
 # `opkg --version` prints "opkg version 0.3.6 (libsolv 0.7.5)".
 version_regexes = ['opkg\s+version\s+(?P<version>\S+)']

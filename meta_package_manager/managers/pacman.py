@@ -27,7 +27,7 @@ from importlib import resources
 from pathlib import Path
 from typing import ClassVar
 
-from extra_platforms import LINUX_LIKE, MACOS, UNIX_WITHOUT_MACOS
+from extra_platforms import LINUX_LIKE, MACOS, UNIX_WITHOUT_DARWIN
 
 from ..capabilities import search_capabilities, version_not_implemented
 from ..execution import CLIError
@@ -149,7 +149,7 @@ class Pacman(PackageManager):
     keywords = ("arch",)
 
     platforms: frozenset[Platform] | Group | Platform | Iterable[Platform | Group] = (
-        UNIX_WITHOUT_MACOS
+        UNIX_WITHOUT_DARWIN
     )
     """Annotated with the base class's own union so a subclass may widen it:
     `DkpPacman` ships for macOS too.

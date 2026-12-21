@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import re
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..capabilities import version_not_implemented
 from ..manager import PackageManager
@@ -68,7 +68,7 @@ class Pmerge(PackageManager):
 
     keywords = ("pkgcore",)
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     default_sudo = True
     privileged_operations = frozenset(

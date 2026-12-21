@@ -329,9 +329,11 @@ dependencies = [
   # dispatch.py marks a cooldown or host skip with. Below it, every batch fails
   # on the missing skip_count.
   "click-extra>=10.4",
-  # extra-platforms 15.0.0 detects Omarchy. Below it, every mpm command on
-  # Omarchy prints a report of an unrecognized Linux distribution.
-  "extra-platforms>=15",
+  # extra-platforms 15.2 adds the BSD_WITHOUT_DARWIN and UNIX_WITHOUT_DARWIN
+  # groups, which platforms.py and eleven managers use. Below it, the import
+  # fails and no mpm command runs. Until 15.2 ships, [tool.uv] sources track the
+  # extra-platforms main branch.
+  "extra-platforms>=15.2.0.dev0",
   # config.py and cli.py serialize config and installed-package TOML via
   # tomli_w.dumps(), an API stable since 1.0.
   "tomli-w>=1",
@@ -525,6 +527,9 @@ required-version = ">=0.12.22"
 # marker split holding a second, older resolution alive for an interpreter that
 # never renders a page.
 dependency-groups.docs = { requires-python = ">= 3.14" }
+# The extra-platforms main branch, until the release the `.dev` floor of the
+# dependencies awaits: `sync-dep-sources` drops the entry once it ships.
+sources.extra-platforms = { git = "https://github.com/kdeldycke/extra-platforms", branch = "main" }
 # Cooldown period.
 exclude-newer = "1 week"
 # Package is at root level, not in "./src/".
@@ -2118,12 +2123,12 @@ description = "SwiftBar/Xbar/GNOME Shell plugin code, documentation and features
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: BSD"
 color = "bfd4f2"
-description = "DragonFly BSD, FreeBSD, MidnightBSD, NetBSD, OpenBSD, SunOS"
+description = "DragonFly BSD, FreeBSD, HardenedBSD, MidnightBSD, NetBSD, OpenBSD, SunOS"
 
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: Linux"
 color = "bfd4f2"
-description = "AlmaLinux, Alpine Linux, ALT Linux, Amazon Linux, Android, Arch Linux, Artix Linux, Buildroot, …"
+description = "AlmaLinux, Alpaquita Linux, Alpine Linux, ALT Linux, Amazon Linux, Android, AOSC OS, Arch Linux, …"
 
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: macOS"
@@ -2133,7 +2138,7 @@ description = "macOS"
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: Unix"
 color = "bfd4f2"
-description = "Cygwin, GNU/Hurd, Haiku, IBM AIX, IBM i, illumos, Solaris"
+description = "Cygwin, Emscripten, GNU/Hurd, Haiku, IBM AIX, IBM i, illumos, Redox OS, Solaris"
 
 [[tool.repomatic.labels.extra]]
 name = "🖥 platform: Windows"

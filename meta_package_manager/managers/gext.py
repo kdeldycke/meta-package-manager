@@ -19,7 +19,7 @@ from __future__ import annotations
 import re
 from typing import ClassVar
 
-from extra_platforms import UNIX_WITHOUT_MACOS
+from extra_platforms import UNIX_WITHOUT_DARWIN
 
 from ..capabilities import search_capabilities, version_not_implemented
 from ..manager import PackageManager
@@ -94,7 +94,7 @@ class Gext(PackageManager):
     repository_url = "https://github.com/essembeh/gnome-extensions-cli"
     logo = "gnome"
 
-    platforms = UNIX_WITHOUT_MACOS
+    platforms = UNIX_WITHOUT_DARWIN
 
     requirement = ">=0.11.0"
     """The release every format below was captured from.

@@ -17,17 +17,19 @@
 
 Defines {data}`MAIN_PLATFORMS`, the curated platform groups (BSD, Linux, macOS,
 Unix, Windows) used to label managers in the CLI `managers` matrix, in the GitHub
-issue/PR platform labels, and in the documentation tables.
+issue/PR platform labels, and in the documentation tables. Also defines
+{data}`UNSUPPORTED_PLATFORMS`, the platforms no manager can run on.
 """
 
 from __future__ import annotations
 
 from extra_platforms import (
     ALL_WINDOWS,
-    BSD_WITHOUT_MACOS,
+    BSD_WITHOUT_DARWIN,
+    IOS,
     LINUX_LIKE,
     MACOS,
-    UNIX_WITHOUT_MACOS,
+    UNIX_WITHOUT_DARWIN,
     Group,
 )
 
@@ -36,14 +38,25 @@ if TYPE_CHECKING:
     from extra_platforms import Platform
 
 
+UNSUPPORTED_PLATFORMS: frozenset[Platform] = frozenset((IOS,))
+"""Platforms that no manager can run on.
+
+CPython cannot start a subprocess on iOS, so `mpm` cannot call any package manager
+there. The manager metaclass removes these platforms from the platforms each manager
+declares, so a manager that declares `ALL_PLATFORMS` still fits the columns of
+{data}`MAIN_PLATFORMS`.
+"""
+
+
 MAIN_PLATFORMS: tuple[Group | Platform, ...] = (
-    BSD_WITHOUT_MACOS.copy(id="bsd", name="BSD"),
+    BSD_WITHOUT_DARWIN.copy(id="bsd", name="BSD", icon="🅱️"),
     LINUX_LIKE.copy(id="linux", name="Linux", icon="🐧"),
     MACOS,
-    UNIX_WITHOUT_MACOS.copy(
+    UNIX_WITHOUT_DARWIN.copy(
         id="unix",
         name="Unix",
-        members=tuple(UNIX_WITHOUT_MACOS - BSD_WITHOUT_MACOS - LINUX_LIKE),
+        icon="⨂",
+        members=tuple(UNIX_WITHOUT_DARWIN - BSD_WITHOUT_DARWIN - LINUX_LIKE),
     ),
     ALL_WINDOWS.copy(id="windows", name="Windows"),
 )

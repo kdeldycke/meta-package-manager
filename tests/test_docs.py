@@ -35,7 +35,7 @@ import pytest
 from click_extra import KO_GLYPH
 from extra_platforms import Group, extract_members
 from wcwidth import wcswidth
-from yaml import Loader, load, safe_load
+from yaml import safe_load
 
 from meta_package_manager import __version__, _docs, definitions, logo
 from meta_package_manager.capabilities import Operations
@@ -327,9 +327,7 @@ def test_new_package_manager_issue_template():
     ).read_text(encoding="utf-8")
     assert content
 
-    template_platforms = load(content, Loader=Loader)["body"][3]["attributes"][
-        "options"
-    ]
+    template_platforms = safe_load(content)["body"][3]["attributes"]["options"]
 
     reference_labels = []
     for p_obj in MAIN_PLATFORMS:

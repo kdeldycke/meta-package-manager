@@ -32,7 +32,7 @@ from textwrap import dedent
 from xml.etree import ElementTree
 
 import pytest
-from yaml import Loader, load
+from yaml import safe_load
 
 # Every test here invokes `mpm sbom`, which needs both writer stacks. The skip
 # used to arrive by accident, inherited from importing `.test_sbom` below, and
@@ -276,7 +276,7 @@ def test_output_to_file(
                 assert xml_content.tag == "{http://cyclonedx.org/schema/bom/1.7}bom"
 
         elif export_format == ExportFormat.YAML:
-            yaml_content = load(content, Loader=Loader)
+            yaml_content = safe_load(content)
             assert yaml_content
             assert yaml_content["spdxVersion"] == "SPDX-2.3"
 

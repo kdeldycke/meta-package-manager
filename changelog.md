@@ -5,6 +5,8 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
+
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 
 - **Breaking:** [bar-plugin,mpm] Replace the SwiftBar and Xbar plugin of the package, and the output of `outdated --plugin-output`, with a menu that says the plugin moved to [kdeldycke/mpm-app](https://github.com/kdeldycke/mpm-app). Install the plugin from there, as [its documentation](https://mpm.run/app/bar-plugin/) says.

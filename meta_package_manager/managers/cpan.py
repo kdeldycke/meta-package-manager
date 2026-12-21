@@ -138,7 +138,8 @@ class CPAN(PackageManager):
 
     Each option of `cpan` but `-h` and `-j` loads the configuration of CPAN.pm,
     and starts its first-run setup where none exists (see `unavailable_reason`).
-    `perl -MCPAN` loads the library alone.
+    `perl -MCPAN` loads the library alone. The probe runs the `perl` that runs
+    `cpan`, since each Perl installation ships its own CPAN.pm.
     """
 
     version_cli_options = ("-MCPAN", "-e", 'print "CPAN.pm version $CPAN::VERSION\\n"')
@@ -211,6 +212,14 @@ class CPAN(PackageManager):
 
     _SHEBANG_REGEXP = re.compile(rb"^#!\s*(\S+)")
     """The interpreter path of a script's shebang line."""
+
+    def _version_cli_path(self) -> Path | None:
+        """The `perl` that runs `cpan`, else the first `perl` on `PATH`.
+
+        The second one answers for a `#!/usr/bin/env perl` shebang with no
+        `perl` beside the script: it is the one `env` finds.
+        """
+        return self._perl() or super()._version_cli_path()
 
     @property
     def unavailable_reason(self) -> str | None:

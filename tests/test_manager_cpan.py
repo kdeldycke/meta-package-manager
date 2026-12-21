@@ -543,6 +543,47 @@ def test_availability_never_runs_cpan(monkeypatch, tmp_path):
 
 
 @pytest.mark.parametrize(
+    ("shebang", "expected"),
+    (
+        pytest.param("#!{perl}\n", "shebang", id="shebang"),
+        pytest.param("#!/usr/bin/env perl\n", "path", id="env-shebang"),
+    ),
+)
+def test_version_probe_runs_the_perl_of_cpan(monkeypatch, tmp_path, shebang, expected):
+    """The version probe asks the `perl` of `cpan`, not the first `perl` on `PATH`.
+
+    Each Perl installation ships its own CPAN.pm, so another `perl` reports the
+    version of another library. A `#!/usr/bin/env perl` shebang with no `perl`
+    beside the script runs the one on `PATH`.
+    """
+    perl = tmp_path / "bin" / "perl"
+    perl.parent.mkdir()
+    perl.touch()
+    path_perl = tmp_path / "path" / "perl"
+    path_perl.parent.mkdir()
+    path_perl.touch()
+    script = tmp_path / "core_perl" / "cpan"
+    script.parent.mkdir()
+    script.write_text(shebang.format(perl=perl), encoding="UTF-8")
+
+    manager = CPAN()
+    manager.__dict__["cli_path"] = script
+    manager.__dict__["executable"] = True
+    monkeypatch.setattr(
+        manager, "which", lambda name: path_perl if name == "perl" else None
+    )
+    cli_paths = []
+
+    def run_cli(*args, **kwargs):
+        cli_paths.append(kwargs.get("override_cli_path"))
+        return "CPAN.pm version 2.38\n"
+
+    monkeypatch.setattr(manager, "run_cli", run_cli)
+    assert str(manager.version) == "2.38"
+    assert cli_paths == [{"shebang": perl, "path": path_perl}[expected]]
+
+
+@pytest.mark.parametrize(
     ("stdout", "stderr", "found"),
     (
         pytest.param(

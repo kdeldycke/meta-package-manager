@@ -1486,6 +1486,18 @@ class CLIExecutor:
             return None
         return self._probe_version()
 
+    def _version_cli_path(self) -> Path | None:
+        """The binary that the version probe runs in place of the manager's CLI.
+
+        `None` when {attr}`version_cli` names no binary, or when
+        {meth}`~meta_package_manager.execution.CLIExecutor.which` does not find
+        it. A manager overrides this to pick one binary among several of that
+        name, like the interpreter of its own script.
+        """
+        if not self.version_cli:
+            return None
+        return self.which(self.version_cli)
+
     def _probe_version(self) -> str | None:
         """Run the version probe and return the text to search for the version.
 
@@ -1497,7 +1509,7 @@ class CLIExecutor:
         # An alternate version binary must resolve, or the version is unknowable.
         version_cli_path = None
         if self.version_cli:
-            version_cli_path = self.which(self.version_cli)
+            version_cli_path = self._version_cli_path()
             if not version_cli_path:
                 logging.debug(f"Version binary {self.version_cli!r} not found.")
                 return None

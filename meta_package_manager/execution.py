@@ -1215,21 +1215,13 @@ class CLIExecutor:
         supports it *and* its {attr}`cooldown_policy` has not exempted it (`off`).
         Merged into the environment of every
         {meth}`~meta_package_manager.execution.CLIExecutor.run` call.
-
-        ```{todo}
-        Remove the `ty: ignore[unsound-return]` of the empty `return {}` once ty
-        infers an empty `{}` from the `Mapping` it is returned as, which
-        [astral-sh/ty#4697](https://github.com/astral-sh/ty/issues/4697) tracks.
-        ```
         """
         if (
             self.cooldown is None
             or self.cooldown_env_var is None
             or self.cooldown_policy is CooldownPolicy.off
         ):
-            # ty types an empty `{}` returned as a `Mapping` as `dict[str, Unknown]`.
-            # See https://github.com/astral-sh/ty/issues/4697.
-            return {}  # ty: ignore[unsound-return]
+            return {}
         return {self.cooldown_env_var: self.cooldown_env_value()}
 
     def __init_subclass__(cls, **kwargs: Any) -> None:

@@ -359,7 +359,7 @@ def search_capabilities(extended_support: bool = True, exact_support: bool = Tru
             if refilter:
                 logging.debug("Refiltering of raw results has been activated.")
 
-            return function(self, query, extended, exact)  # ty: ignore[unsound-return]
+            return function(self, query, extended, exact)
 
         wrapper.extended_support = extended_support  # ty: ignore[missing-attribute]
         wrapper.exact_support = exact_support  # ty: ignore[missing-attribute]

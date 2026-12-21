@@ -245,6 +245,12 @@ class DNF(PackageManager):
         architecture: the pair is what identifies a package on a multilib host,
         where the same name is installed for two of them.
 
+        `--upgrades` lists every build newer than the installed one, and a
+        repository can keep several: the RHEL family keeps each build of a
+        minor release. `--latest-limit=1` keeps the newest build of each name
+        and architecture, the same pair as the join, so each package comes out
+        once.
+
         Both sides are reported as ``%{evr}``, the epoch-version-release triplet
         RPM actually orders packages by. A bare ``%{version}`` would hide the
         release, and a release-only rebuild (`1.21.0-1.fc44` to
@@ -268,7 +274,7 @@ class DNF(PackageManager):
 
         ```{code-block} shell-session
 
-        $ dnf --color=never --quiet repoquery --upgrades --qf {format}
+        $ dnf --color=never --quiet repoquery --upgrades --latest-limit=1 --qf {format}
         librepo___MPM___1.21.0-2.fc44___MPM___Repodata downloading library___MPM___aarch64
         openldap___MPM___2.6.14-1.fc44___MPM___LDAP support libraries___MPM___aarch64
         wireless-regdb___MPM___2026.09.03-1.fc44___MPM___Regulatory database for 802.11 wireless networking___MPM___noarch
@@ -287,7 +293,12 @@ class DNF(PackageManager):
             installed_evr[(name, arch)] = evr
 
         output = self.run_cli(
-            "repoquery", "--upgrades", "--qf", query_format, auto_extra_args=True
+            "repoquery",
+            "--upgrades",
+            "--latest-limit=1",
+            "--qf",
+            query_format,
+            auto_extra_args=True,
         )
 
         for line_package in output.splitlines():

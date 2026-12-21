@@ -853,6 +853,65 @@ jobs:
           uv --no-progress run --frozen --
           click-extra test-suite --command "python -m meta_package_manager" --jobs max
 
+  dnf-container:
+    name: 🎩 Drive mpm against dnf
+    # `needs: metadata` gives the Python version and the skip gate, as in `dnf5-container` below.
+    needs:
+      - metadata
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    # The only CI machine that runs dnf4 against RHEL-family repositories, which keep every build of a minor release.
+    # The minimal AlmaLinux image of `microdnf-container` below lacks dnf4, so microdnf installs it.
+    container:
+      image: quay.io/almalinuxorg/10-minimal:10
+    permissions:
+      contents: read
+    steps:
+      # The packages of `microdnf-container` below, and dnf4.
+      - name: Install container prerequisites
+        run: microdnf --assumeyes --nodocs --setopt=install_weak_deps=0 install dnf git-core gzip tar
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Pin what CI downloads, as in `dnf5-container` below.
+          version: "0.13.12"
+      - name: Install Python
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
+      - name: Install project
+        run: uv --no-progress sync --frozen --all-extras
+      - name: Report the RPM front-ends
+        run: uv --no-progress run --frozen -- mpm --dnf --dnf5 --microdnf --yum managers
+      # `repoquery --upgrades` lists each build newer than the installed one, and `outdated` must still list each
+      # package once. The image is often current, so this step makes a package two builds behind: it installs the
+      # smallest noarch build that has two newer ones, then checks that dnf lists the package twice or more.
+      - name: Install a package two builds behind
+        run: |
+          dnf --quiet repoquery --latest-limit=-2 --arch=noarch --queryformat '%{downloadsize} %{name} %{evr}\n' |
+            sort --numeric-sort | head --lines=1 > behind.txt
+          cat behind.txt
+          if ! read -r _ name evr < behind.txt; then
+            echo "::error::No noarch package in the repositories has two builds newer than its oldest one."
+            exit 1
+          fi
+          dnf --assumeyes --setopt=install_weak_deps=False install "${name}-${evr}"
+          dnf --quiet repoquery --upgrades --queryformat '%{name}-%{evr}\n' "${name}" > candidates.txt
+          cat candidates.txt
+          test "$(wc --lines < candidates.txt)" -ge 2
+      # mpm must list that package once, and no package twice. A failed query logs `Could not ...` and exits `0`:
+      # the package is then missing, which fails the first check.
+      - name: Drive mpm against the package
+        run: |
+          read -r _ name _ < behind.txt
+          uv --no-progress run --frozen -- mpm --dnf --verbosity INFO --table-format csv outdated > outdated.csv
+          cat outdated.csv
+          cut --delimiter=, --fields=1 outdated.csv > ids.txt
+          test "$(grep --count --fixed-strings --line-regexp "${name}" ids.txt)" -eq 1
+          sort ids.txt | uniq --repeated > repeated.txt
+          cat repeated.txt
+          test ! -s repeated.txt
+
   dnf5-container:
     name: 🎩 Drive mpm against dnf5
     # `needs: metadata` gives the Python version and the skip gate: the
@@ -861,7 +920,7 @@ jobs:
       - metadata
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # The only CI machine carrying dnf: no runner image ships it and the test
+    # The only CI machine carrying dnf5: no runner image ships it and the test
     # matrix has no RPM host, so `rpm_distro_missing` skips every destructive
     # RPM test everywhere else. That gap is what let the manager ship reporting
     # its version as the string `dnf5`, failing its own requirement and leaving
@@ -948,7 +1007,7 @@ jobs:
       - metadata
     runs-on: ubuntu-26.04
     timeout-minutes: 15
-    # The only CI machine carrying the C microdnf: no runner image ships it, and on Fedora the name is a dnf5 symlink.
+    # The only CI job that drives the C microdnf: no runner image ships it, and on Fedora the name is a dnf5 symlink.
     # AlmaLinux's minimal image installs it without dnf, the environment it is built for.
     container:
       image: quay.io/almalinuxorg/10-minimal:10

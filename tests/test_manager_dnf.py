@@ -341,6 +341,24 @@ def test_outdated_joins_on_name_and_architecture(monkeypatch):
     assert str(package.installed_version) == "1.3.0-1.fc44"
 
 
+@pytest.mark.parametrize("manager_class", (DNF, DNF5, YUM))
+def test_outdated_asks_for_the_newest_candidate_only(manager_class, capture_run_cli):
+    """The upgrade query keeps one build per name and architecture.
+
+    `--upgrades` lists every build newer than the installed one, and the
+    repositories of the RHEL family keep each build of a minor release. So a
+    package two builds behind came out twice. The limit groups on name and
+    architecture, the pair the join on the installed side uses.
+    """
+    manager = manager_class()
+    calls = capture_run_cli(manager)
+
+    list(manager.outdated)
+
+    (upgrades,) = (call for call in calls if "--upgrades" in call)
+    assert upgrades[:3] == ("repoquery", "--upgrades", "--latest-limit=1")
+
+
 def test_outdated_keeps_a_candidate_with_no_installed_match(monkeypatch):
     """A pending upgrade is reported even when its installed row is missing.
 

@@ -4,7 +4,7 @@ A *channel* is a route by which users install `mpm`: a Linux distribution's pack
 
 Channels come in two shapes:
 
-- **Spec-based**: a build recipe lives in the repository under `packaging/{channel}/`, CI builds and installs from it, and it is usually submitted upstream to the distribution. This is the full procedure below. The spec leaves the repository once the distribution ships `mpm` (step 8).
+- **Spec-based**: a build recipe lives in the repository under `packaging/{channel}/`, CI builds and installs from it, and it is usually submitted upstream to the distribution. This is the full procedure below. The spec leaves the repository once one release of `mpm` reaches the distribution (step 8).
 - **Released-artifact only** (PyPI, Homebrew, Scoop, GitHub Releases, Stew, ZeroBrew): no in-repo recipe, just an install method plus a scheduled job that tests the published artifact. For these, only steps 4 and 5 apply, and the test job runs on a schedule rather than every push: it tests the published version, not the code being pushed (see the `schedule` trigger and the header comment of `tests-install.yaml`).
 
 ## 1. Learn the target's conventions
@@ -58,7 +58,7 @@ Rebase when the tree asks for it: `aports` and many others fast-forward-merge, s
 
 ## 8. Retire the spec once it lands
 
-Once the distribution ships `mpm`, its recipe lives downstream, and a copy in this repository drifts from it. In one change:
+Retire the spec as soon as one release of `mpm` reaches the distribution: its recipe then lives downstream, and a copy in this repository only drifts from it. The users of a distribution want a release that the distribution has tested, and they absorb the delay of each bump there, as on every channel. So a later release that lags or breaks downstream gets a bump sent there, never a reason to keep the copy. In one change:
 
 - Delete `packaging/{channel}/`, its `{channel}-source` job, and any `release.yaml` job that bumps it.
 - Keep or add a job that installs the published package. Like the other jobs of that kind, it waits on `newest-release` and reports its version lag.

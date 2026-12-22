@@ -437,7 +437,7 @@ Declined in {mpm-release}`8.0.0`.
 
 ## [`netpkg`](https://github.com/JPGuillemin/Netpkg) ❌
 
-The package manager of [Zenwalk](https://www.zenwalk.org), driven on Zenwalk 16.0 with netpkg `GIT260818`. Its one listing is `search`, which cuts each package name to 20 characters ([`netpkg`](https://github.com/JPGuillemin/Netpkg/blob/6e70de33eab1e648d449e84a32a4cd663db2a1a7/netpkg#L435-L436)), so a long name like `gsettings-desktop-schemas` does not read back as an ID. Its `install`, `remove` and `upgrade` take their action from a `select` menu on the standard input ([`netpkg`](https://github.com/JPGuillemin/Netpkg/blob/6e70de33eab1e648d449e84a32a4cd663db2a1a7/netpkg#L597-L626)), with no option that answers it.
+The package manager of [Zenwalk](https://www.zenwalk.org), driven on Zenwalk 16.0 with netpkg `GIT260818`. Its one listing is `search`, which cuts each package name to 20 characters ([`netpkg`](https://github.com/JPGuillemin/Netpkg/blob/6e70de33eab1e648d449e84a32a4cd663db2a1a7/netpkg#L435-L436)), so a long name like `gsettings-desktop-schemas` does not read back as an ID. Its `install`, `remove` and `upgrade` take their action from a `select` menu on the standard input ([`netpkg`](https://github.com/JPGuillemin/Netpkg/blob/6e70de33eab1e648d449e84a32a4cd663db2a1a7/netpkg#L597-L624)), with no option that answers it.
 
 Declined in {mpm-release}`8.5.0`.
 

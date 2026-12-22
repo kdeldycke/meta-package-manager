@@ -38,6 +38,7 @@ keywords = [
   "bpkg",
   "brew",
   "bun",
+  "cards",
   "cargo",
   "cask",
   "cave",
@@ -99,6 +100,7 @@ keywords = [
   "go",
   "guix",
   "gup",
+  "haiku",
   "haxelib",
   "homebrew",
   "hyprland",
@@ -143,6 +145,7 @@ keywords = [
   "nodejs",
   "npm",
   "nuget",
+  "nutyx",
   "octave",
   "oh-my-fish",
   "ollama",
@@ -159,6 +162,7 @@ keywords = [
   "packagekit",
   "pacman",
   "pacstall",
+  "paldo",
   "paludis",
   "pamac",
   "paru",
@@ -181,6 +185,7 @@ keywords = [
   "pkgin",
   "pkgit",
   "pkgm",
+  "pkgman",
   "pkgsrc",
   "platformio-core",
   "plugin",
@@ -221,6 +226,7 @@ keywords = [
   "shelly",
   "silverblue",
   "skills",
+  "slackpkg",
   "slackware",
   "slapt-get",
   "slitaz",
@@ -246,6 +252,7 @@ keywords = [
   "topgrade",
   "trizen",
   "ubuntu",
+  "upkg",
   "urpmi",
   "uv",
   "uvx",
@@ -1089,6 +1096,7 @@ metrics.subjects.bob = "https://github.com/MordechaiHadad/bob"
 metrics.subjects.bpkg = "https://github.com/bpkg/bpkg"
 metrics.subjects.brew = "https://github.com/Homebrew/brew"
 metrics.subjects.bun = "https://github.com/oven-sh/bun"
+metrics.subjects.cards = "https://github.com/NuTyX/cards"
 metrics.subjects.cargo = "https://github.com/rust-lang/cargo"
 metrics.subjects.cask = "https://github.com/Homebrew/homebrew-cask"
 metrics.subjects.cave = "https://gitlab.exherbo.org/paludis/paludis"
@@ -1171,6 +1179,7 @@ metrics.subjects.pkg = "https://github.com/freebsd/pkg"
 metrics.subjects.pkg-tools = "https://github.com/openbsd/src"
 metrics.subjects.pkgin = "https://github.com/NetBSDfr/pkgin"
 metrics.subjects.pkgm = "https://github.com/pkgxdev/pkgm"
+metrics.subjects.pkgman = "https://github.com/haiku/haiku"
 metrics.subjects.platformio-core = "https://github.com/platformio/platformio-core"
 metrics.subjects.pmerge = "https://github.com/pkgcore/pkgcore"
 metrics.subjects.pnpm = "https://github.com/pnpm/pnpm"
@@ -1188,6 +1197,7 @@ metrics.subjects.sfsu = "https://github.com/winpax/sfsu"
 metrics.subjects.sheldon = "https://github.com/rossmacarthur/sheldon"
 metrics.subjects.shelly = "https://github.com/Seafoam-Labs/Shelly-ALPM"
 metrics.subjects.skills = "https://github.com/vercel-labs/skills"
+metrics.subjects.slackpkg = "https://github.com/piterpunk/slackpkg"
 metrics.subjects.slapt-get = "https://github.com/jaos/slapt-get"
 metrics.subjects.snap = "https://github.com/canonical/snapd"
 metrics.subjects.soar = "https://github.com/pkgforge/soar"
@@ -1227,6 +1237,7 @@ labels.content-rules."📦 manager: apk" = [ "alpine", "alpine linux" ]
 labels.content-rules."📦 manager: apm" = [ "atom" ]
 labels.content-rules."📦 manager: apt-cyg" = [ "cygwin" ]
 labels.content-rules."📦 manager: asdf-based" = [ "asdf-vm", "mise-en-place" ]
+labels.content-rules."📦 manager: cards" = [ "nutyx" ]
 labels.content-rules."📦 manager: cave" = [ "exherbo", "paludis" ]
 labels.content-rules."📦 manager: choco" = [ "chocolatey" ]
 labels.content-rules."📦 manager: chromebrew" = [ "chrome os", "chromeos" ]
@@ -1254,6 +1265,8 @@ labels.content-rules."📦 manager: pkcon" = [ "packagekit" ]
 labels.content-rules."📦 manager: pkg-based" = [ "freebsd", "freebsd ports" ]
 labels.content-rules."📦 manager: pkg-tools" = [ "openbsd" ]
 labels.content-rules."📦 manager: pkgin" = [ "netbsd", "pkgsrc" ]
+labels.content-rules."📦 manager: pkgman" = [ "haiku" ]
+labels.content-rules."📦 manager: pkgtools-based" = [ "slackware" ]
 labels.content-rules."📦 manager: prt-get" = [ "crux" ]
 labels.content-rules."📦 manager: pwsh-gallery" = [ "powershell", "powershell gallery", "psgallery", "psresourceget" ]
 labels.content-rules."📦 manager: pypi-based" = [ "pypi" ]
@@ -1271,7 +1284,6 @@ labels.content-rules."📦 manager: rpm-based" = [
 ]
 labels.content-rules."📦 manager: rust-based" = [ "crate", "rust" ]
 labels.content-rules."📦 manager: sdkman" = [ "sdk man" ]
-labels.content-rules."📦 manager: slapt-get" = [ "slackware" ]
 labels.content-rules."📦 manager: snap" = [ "snapcraft" ]
 labels.content-rules."📦 manager: sorcery" = [ "source mage" ]
 labels.content-rules."📦 manager: steamcmd" = [ "valve" ]
@@ -1279,6 +1291,7 @@ labels.content-rules."📦 manager: sun-tools" = [ "solaris", "svr4" ]
 labels.content-rules."📦 manager: swupd" = [ "clear linux", "clearlinux" ]
 labels.content-rules."📦 manager: tazpkg" = [ "slitaz" ]
 labels.content-rules."📦 manager: tlmgr" = [ "ctan", "tex live", "texlive" ]
+labels.content-rules."📦 manager: upkg" = [ "paldo" ]
 labels.content-rules."📦 manager: vscode-based" = [ "visual studio", "visual studio code" ]
 labels.content-rules."📦 manager: xbps" = [ "void linux" ]
 labels.content-rules."🔌 plugin" = [ "gnome shell", "gnome-shell", "plugin", "swiftbar", "xbar" ]
@@ -1313,6 +1326,7 @@ labels.file-rules."📦 manager: bash-based" = [
   "tests/test_manager_bpkg.py",
 ]
 labels.file-rules."📦 manager: bin" = [ "meta_package_manager/managers/bin.*", "tests/test_manager_bin.py" ]
+labels.file-rules."📦 manager: cards" = [ "meta_package_manager/managers/cards.*", "tests/test_manager_cards.py" ]
 labels.file-rules."📦 manager: cave" = [ "meta_package_manager/managers/cave.*", "tests/test_manager_cave.py" ]
 labels.file-rules."📦 manager: choco" = [ "meta_package_manager/managers/choco.*", "tests/test_manager_choco.py" ]
 labels.file-rules."📦 manager: chromebrew" = [
@@ -1484,6 +1498,13 @@ labels.file-rules."📦 manager: pkg-tools" = [
 labels.file-rules."📦 manager: pkgin" = [ "meta_package_manager/managers/pkgin.*", "tests/test_manager_pkgin.py" ]
 labels.file-rules."📦 manager: pkgit" = [ "meta_package_manager/managers/pkgit.*", "tests/test_manager_pkgit.py" ]
 labels.file-rules."📦 manager: pkgm" = [ "meta_package_manager/managers/pkgm.*", "tests/test_manager_pkgm.py" ]
+labels.file-rules."📦 manager: pkgman" = [ "meta_package_manager/managers/pkgman.*", "tests/test_manager_pkgman.py" ]
+labels.file-rules."📦 manager: pkgtools-based" = [
+  "meta_package_manager/managers/slackpkg.*",
+  "meta_package_manager/managers/slapt_get.*",
+  "tests/test_manager_slackpkg.py",
+  "tests/test_manager_slapt_get.py",
+]
 labels.file-rules."📦 manager: platformio-core" = [
   "meta_package_manager/managers/platformio_core.*",
   "tests/test_manager_platformio_core.py",
@@ -1540,10 +1561,6 @@ labels.file-rules."📦 manager: scoop-based" = [
 labels.file-rules."📦 manager: sdkman" = [ "meta_package_manager/managers/sdkman.*", "tests/test_manager_sdkman.py" ]
 labels.file-rules."📦 manager: sheldon" = [ "meta_package_manager/managers/sheldon.*", "tests/test_manager_sheldon.py" ]
 labels.file-rules."📦 manager: skills" = [ "meta_package_manager/managers/skills.*", "tests/test_manager_skills.py" ]
-labels.file-rules."📦 manager: slapt-get" = [
-  "meta_package_manager/managers/slapt_get.*",
-  "tests/test_manager_slapt_get.py",
-]
 labels.file-rules."📦 manager: snap" = [ "meta_package_manager/managers/snap.*", "tests/test_manager_snap.py" ]
 labels.file-rules."📦 manager: soar" = [ "meta_package_manager/managers/soar.*", "tests/test_manager_soar.py" ]
 labels.file-rules."📦 manager: sorcery" = [ "meta_package_manager/managers/sorcery.*", "tests/test_manager_sorcery.py" ]
@@ -1564,6 +1581,7 @@ labels.file-rules."📦 manager: topgrade" = [
   "meta_package_manager/managers/topgrade.*",
   "tests/test_manager_topgrade.py",
 ]
+labels.file-rules."📦 manager: upkg" = [ "meta_package_manager/managers/upkg.*", "tests/test_manager_upkg.py" ]
 labels.file-rules."📦 manager: vagrant" = [ "meta_package_manager/managers/vagrant.*", "tests/test_manager_vagrant.py" ]
 labels.file-rules."📦 manager: vcpkg" = [ "meta_package_manager/managers/vcpkg.*", "tests/test_manager_vcpkg.py" ]
 labels.file-rules."📦 manager: vscode-based" = [
@@ -1645,6 +1663,11 @@ description = "basalt, bpkg"
 name = "📦 manager: bin"
 color = "bfdadc"
 description = "bin"
+
+[[tool.repomatic.labels.extra]]
+name = "📦 manager: cards"
+color = "bfdadc"
+description = "cards"
 
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: cave"
@@ -1933,6 +1956,16 @@ color = "bfdadc"
 description = "pkgm"
 
 [[tool.repomatic.labels.extra]]
+name = "📦 manager: pkgman"
+color = "bfdadc"
+description = "pkgman"
+
+[[tool.repomatic.labels.extra]]
+name = "📦 manager: pkgtools-based"
+color = "bfdadc"
+description = "slackpkg, slapt-get"
+
+[[tool.repomatic.labels.extra]]
 name = "📦 manager: platformio-core"
 color = "bfdadc"
 description = "platformio-core"
@@ -2005,11 +2038,6 @@ color = "bfdadc"
 description = "skills"
 
 [[tool.repomatic.labels.extra]]
-name = "📦 manager: slapt-get"
-color = "bfdadc"
-description = "slapt-get"
-
-[[tool.repomatic.labels.extra]]
 name = "📦 manager: snap"
 color = "bfdadc"
 description = "snap"
@@ -2063,6 +2091,11 @@ description = "tlmgr"
 name = "📦 manager: topgrade"
 color = "bfdadc"
 description = "topgrade"
+
+[[tool.repomatic.labels.extra]]
+name = "📦 manager: upkg"
+color = "bfdadc"
+description = "upkg"
 
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: vagrant"

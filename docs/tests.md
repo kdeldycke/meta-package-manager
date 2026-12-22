@@ -44,6 +44,7 @@
    tests.test_manager_apm
    tests.test_manager_apt
    tests.test_manager_bin
+   tests.test_manager_cards
    tests.test_manager_cpan
    tests.test_manager_definition
    tests.test_manager_dnf
@@ -66,6 +67,7 @@
    tests.test_manager_pip
    tests.test_manager_pipx
    tests.test_manager_pkg
+   tests.test_manager_pkgman
    tests.test_manager_pmerge
    tests.test_manager_protonplus
    tests.test_manager_pwsh_gallery
@@ -73,6 +75,7 @@
    tests.test_manager_scoop
    tests.test_manager_sdkman
    tests.test_manager_sfsu
+   tests.test_manager_slackpkg
    tests.test_manager_tazpkg
    tests.test_manager_uv
    tests.test_manager_vagrant

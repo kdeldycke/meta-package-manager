@@ -84,6 +84,7 @@ PACKAGE_IDS = {
     "bpkg": "bpkg/term",
     "brew": "nyancat",
     "bun": "cowsay",
+    "cards": "tree",  # NuTyX packages no nyancat.
     "cargo": "fsays",
     "cask": "itsycal",
     "cave": "base/figlet",
@@ -243,6 +244,7 @@ PACKAGE_IDS = {
     # A pantry path rather than the `jq` executable name: both install, but only
     # the path is what `pkgm list` reports back, so only it round-trips.
     "pkgm": "stedolan.github.io/jq",
+    "pkgman": "nyancat",
     # Declares no install operation: the round-trip auto-skips. Every mutating
     # verb needs the package kind as a flag, which an id alone does not carry.
     "platformio-core": "ArduinoJson",
@@ -280,6 +282,7 @@ PACKAGE_IDS = {
     # source repository rather than one skill, so there is nothing per-package
     # to install; the name below is what `remove` accepts.
     "skills": "deploy-to-vercel",
+    "slackpkg": "aha",  # Slackware packages no nyancat.
     "slapt-get": "nano",
     "snap": "hello-world",
     "soar": "bat",  # Single-file static binary from the soarpkgs registry.
@@ -298,6 +301,7 @@ PACKAGE_IDS = {
     "tlmgr": "lipsum",  # Pure dummy-text package: a leaf with no style dependencies.
     "topgrade": "topgrade",  # Declares no install operation: the round-trip auto-skips.
     "trizen": "nyancat",
+    "upkg": "tree",  # paldo packages no nyancat.
     "urpmi": "figlet",
     "uv": "pytz",
     "uvx": "pycowsay",

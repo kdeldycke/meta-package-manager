@@ -36,6 +36,7 @@ from .managers.apt import APT, APT_Mint
 from .managers.aptitude import Aptitude
 from .managers.asdf import ASDF
 from .managers.bin import Bin
+from .managers.cards import Cards
 from .managers.composer import Composer
 from .managers.conda import Conda
 from .managers.cpan import CPAN
@@ -86,6 +87,7 @@ from .managers.pixi import Pixi
 from .managers.pkcon import Pkcon
 from .managers.pkg import PKG, Ports
 from .managers.pkgit import Pkgit
+from .managers.pkgman import Pkgman
 from .managers.pmerge import Pmerge
 from .managers.pnpm import PNPM
 from .managers.protonplus import ProtonPlus
@@ -97,10 +99,12 @@ from .managers.scoop import Scoop
 from .managers.sdkman import SDKMAN
 from .managers.sfsu import SFSU
 from .managers.sheldon import Sheldon
+from .managers.slackpkg import Slackpkg
 from .managers.snap import Snap
 from .managers.spack import Spack
 from .managers.sun_tools import Sun_Tools
 from .managers.tazpkg import Tazpkg
+from .managers.upkg import Upkg
 from .managers.uv import UV, UVX
 from .managers.vagrant import Vagrant
 from .managers.vcpkg import VCPKG
@@ -141,6 +145,7 @@ manager_classes = (
     Aura,
     Bin,
     Brew,
+    Cards,
     Cask,
     Composer,
     Conda,
@@ -189,6 +194,7 @@ manager_classes = (
     Pkcon,
     PKG,
     Pkgit,
+    Pkgman,
     Pmerge,
     PNPM,
     Ports,
@@ -201,11 +207,13 @@ manager_classes = (
     SDKMAN,
     SFSU,
     Sheldon,
+    Slackpkg,
     Snap,
     Spack,
     Sun_Tools,
     Tazpkg,
     Trizen,
+    Upkg,
     UV,
     UVX,
     Vagrant,

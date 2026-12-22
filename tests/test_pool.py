@@ -78,11 +78,11 @@ def test_manager_classes_order():
 
 def test_manager_count():
     """Check all implemented package managers are accounted for, and unique."""
-    assert len(manager_classes) == 97
+    assert len(manager_classes) == 101
     # The rest are the bundled config-defined managers, shipped as package data
     # and loaded into the pool at construction.
     assert len(pool) == len(manager_classes) + len(pool.bundled_manager_ids)
-    assert len(pool) == 158
+    assert len(pool) == 162
     assert len(pool) == len(pool.all_manager_ids)
     assert pool.all_manager_ids == tuple(sorted(set(pool)))
 

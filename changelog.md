@@ -5,6 +5,11 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- [cards] Add `cards`, the package manager of NuTyX, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
+- [pkgman] Add `pkgman`, the package manager of Haiku, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.
+- [slackpkg] Add `slackpkg`, the package manager of Slackware, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.
+- [upkg] Add `upkg`, the package manager of paldo, with `installed`, `install` and `remove` support.
+- [slackpkg,slapt-get] Run `slackpkg` and `slapt-get` one after the other, as both write the package database of Slackware.
 - [soar] Add `outdated`, read from `soar update --check`.
 - [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.

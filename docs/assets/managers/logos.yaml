@@ -441,6 +441,7 @@ icons:
     hex: '000000'
     license: CC0-1.0
     managers:
+    - slackpkg
     - slapt-get
     source: https://en.wikipedia.org/wiki/Slackware
     title: Slackware

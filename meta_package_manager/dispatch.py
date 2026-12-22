@@ -183,6 +183,14 @@ SHARED_LOCK_FAMILIES: Final[tuple[LockFamily, ...]] = (
         ("/usr/local",),
     ),
     LockFamily(
+        "Slackware package database",
+        frozenset({"slackpkg", "slapt-get"}),
+        "they both install through Slackware's `installpkg`, `upgradepkg` and "
+        "`removepkg`, which record each package in `/var/lib/pkgtools/packages` "
+        "and lock nothing of that database",
+        DISTRIBUTION_FOLDERS,
+    ),
+    LockFamily(
         "Scoop tree",
         frozenset({"scoop", "sfsu"}),
         "they work on the same `~/scoop` tree, `sfsu` delegating its mutating "
@@ -250,6 +258,12 @@ serialize on its lock:
   database refuses a second writer. Their `sync` is the one pair that would not
   collide, refreshing a git tree and a package catalog respectively, and is
   serialized along with the rest rather than splitting the family per operation.
+- `slackpkg` and `slapt-get` both install through Slackware's `installpkg`,
+  `upgradepkg` and `removepkg`, which record each package as a file of
+  `/var/lib/pkgtools/packages`. Those scripts lock their screen output, their
+  install scripts and `ldconfig` under `/run/lock/pkgtools`, never the database
+  itself, and `slackpkg` refuses a second `slackpkg` alone, through a lock file in
+  `/var/lock`. Serializing them is what keeps two writers out of one database.
 - `scoop` and `sfsu` work on the same `~/scoop` tree. sfsu reimplements Scoop's read
   paths only, delegating `install`, `remove` and both upgrades to the `scoop` binary
   itself, so those are literally the same command twice; its own `update` and
@@ -275,8 +289,8 @@ host, by the folder rule below.
 
 Concurrency is safe *across* families and unsafe *within* one, just as it is unsafe
 within a single manager (which is why a manager's own packages stay serial). For every
-family above *except* the conda and Gentoo ones, two members running at once *block or
-fail* rather than corrupt: each backend holds a real lock and the loser is told so, save
+family above *except* the conda, Gentoo and Slackware ones, two members running at once
+*block or fail* rather than corrupt: each backend holds a real lock and the loser is told so, save
 `vcpkg`, whose port build fails on a `cmake` error that names no other manager. That is
 a property of those backends rather than of this mechanism, so a family added later
 earns the guarantee only by inspection, and conda is the standing proof that some do

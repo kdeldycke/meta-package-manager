@@ -26,6 +26,7 @@ print(augmentations_table())
 | [`asdf`](managers/asdf.md)                 |          ✅          |              |                  |      ✅      |       ✅        |               |
 | [`aura`](managers/aura.md)                 |                      |      ✅      |        ✅        |              |       ✅        |               |
 | [`bob`](managers/bob.md)                   |                      |              |                  |      ✅      |       ✅        |               |
+| [`cards`](managers/cards.md)               |                      |              |                  |      ✅      |                 |               |
 | [`cargo`](managers/cargo.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`choosenim`](managers/choosenim.md)       |                      |              |                  |      ✅      |       ✅        |               |
 | [`chromebrew`](managers/chromebrew.md)     |                      |              |                  |      ✅      |       ✅        |               |
@@ -80,6 +81,7 @@ print(augmentations_table())
 | [`pkg-tools`](managers/pkg-tools.md)       |                      |              |                  |      ✅      |       ✅        |               |
 | [`pkgin`](managers/pkgin.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`pkgit`](managers/pkgit.md)               |                      |              |                  |      ✅      |       ✅        |               |
+| [`pkgman`](managers/pkgman.md)             |                      |              |                  |      ✅      |                 |               |
 | [`pnpm`](managers/pnpm.md)                 |                      |              |                  |      ✅      |                 |               |
 | [`prt-get`](managers/prt-get.md)           |                      |              |                  |      ✅      |       ✅        |               |
 | [`pwsh-gallery`](managers/pwsh-gallery.md) |                      |              |                  |              |       ✅        |               |
@@ -88,6 +90,7 @@ print(augmentations_table())
 | [`scoop`](managers/scoop.md)               |                      |              |                  |      ✅      |       ✅        |               |
 | [`sfsu`](managers/sfsu.md)                 |                      |              |                  |      ✅      |       ✅        |               |
 | [`shelly`](managers/shelly.md)             |                      |              |        ✅        |      ✅      |       ✅        |               |
+| [`slackpkg`](managers/slackpkg.md)         |                      |              |                  |      ✅      |       ✅        |               |
 | [`slapt-get`](managers/slapt-get.md)       |                      |              |                  |      ✅      |       ✅        |               |
 | [`snap`](managers/snap.md)                 |                      |              |                  |      ✅      |       ✅        |               |
 | [`soar`](managers/soar.md)                 |                      |              |                  |      ✅      |       ✅        |               |

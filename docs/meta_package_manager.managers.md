@@ -23,6 +23,7 @@
    meta_package_manager.managers.aptitude
    meta_package_manager.managers.asdf
    meta_package_manager.managers.bin
+   meta_package_manager.managers.cards
    meta_package_manager.managers.composer
    meta_package_manager.managers.conda
    meta_package_manager.managers.cpan
@@ -64,6 +65,7 @@
    meta_package_manager.managers.pkcon
    meta_package_manager.managers.pkg
    meta_package_manager.managers.pkgit
+   meta_package_manager.managers.pkgman
    meta_package_manager.managers.pmerge
    meta_package_manager.managers.pnpm
    meta_package_manager.managers.protonplus
@@ -75,10 +77,12 @@
    meta_package_manager.managers.sdkman
    meta_package_manager.managers.sfsu
    meta_package_manager.managers.sheldon
+   meta_package_manager.managers.slackpkg
    meta_package_manager.managers.snap
    meta_package_manager.managers.spack
    meta_package_manager.managers.sun_tools
    meta_package_manager.managers.tazpkg
+   meta_package_manager.managers.upkg
    meta_package_manager.managers.uv
    meta_package_manager.managers.vagrant
    meta_package_manager.managers.vcpkg

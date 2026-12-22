@@ -689,6 +689,7 @@ NO_UPSTREAM = {
     "steamcmd": "Valve ships SteamCMD as a proprietary binary.",
     "sun-tools": "Oracle Solaris packaging tools are proprietary.",
     "tazpkg": "Hosted on SliTaz's Mercurial server, which serves no API.",
+    "upkg": "Ships in the paldo distribution with no public repository.",
     "urpmi": "Hosted on Mageia's own git server, which serves no API.",
 }
 """Managers whose upstream cannot be measured, and why.

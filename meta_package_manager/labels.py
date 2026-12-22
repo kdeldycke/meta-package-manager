@@ -179,6 +179,7 @@ MANAGER_LABEL_GROUPS: TLabelGroup = {
         "yay",
     }),
     "pkg-based": frozenset({"pkg", "ports"}),
+    "pkgtools-based": frozenset({"slackpkg", "slapt-get"}),
     "pypi-based": frozenset({"pip", "pipx", "pipxu", "uv", "uvx"}),
     "rust-based": frozenset({"cargo", "rustup"}),
     "scoop-based": frozenset({"scoop", "sfsu"}),

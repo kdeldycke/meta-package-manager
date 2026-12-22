@@ -432,7 +432,7 @@ def test_global_args_type(manager):
     for global_args in (manager.pre_cmds, manager.pre_args, manager.post_args):
         assert all(global_args)
         for arg in global_args:
-            assert set(arg).issubset(ascii_letters + digits + "-=+")
+            assert set(arg).issubset(ascii_letters + digits + "-=+_")
 
 
 @all_managers

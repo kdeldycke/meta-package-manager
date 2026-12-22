@@ -127,7 +127,8 @@
   .alt { font-size: 0.85rem; }
   .alt a { color: inherit; }
   /* The version of the component a card offers, typed beside its title and bumped
-     by hand with each release of that component. */
+     by hand with each release of that component. The script at the end of the
+     page reads the version of mpm.app from its update feed. */
   .release { margin-left: 0.5rem; font-size: 0.85rem; font-weight: 400; color: var(--faint); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .links { display: flex; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: auto; padding-top: 0.5rem; }
   .links a { color: var(--accent); font-weight: 600; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; }
@@ -241,13 +242,14 @@
       <div class="row">
         <div class="body">
           <div class="badges"><span class="badge new">New</span><span class="badge"><svg class="icon" aria-hidden="true"><use href="#icon-apple"/></svg>macOS</span></div>
-          <h2>mpm.app <span class="release">0.2.0 · December 2026</span></h2>
+          <h2>mpm.app <span class="release" id="app-release">0.3.0 · December 2026</span></h2>
           <p>A native menu bar app. It lists the outdated packages of every package manager, and upgrades them in one click.</p>
           <pre><span class="prompt">$ </span>brew tap kdeldycke/mpm-app https://github.com/kdeldycke/mpm-app
 <span class="prompt">$ </span>brew trust --cask kdeldycke/mpm-app/mpm
 <span class="prompt">$ </span>brew install --cask mpm</pre>
           <div class="links">
-            <a class="primary" href="/app/install/">Install</a>
+            <a class="primary" id="app-download" href="https://github.com/kdeldycke/mpm-app/releases/download/v0.3.0/mpm-0.3.0.dmg">Download 0.3.0</a>
+            <a href="/app/install/">Install</a>
             <a href="/app/">Documentation</a>
             <a href="https://github.com/kdeldycke/mpm-app" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>Source</a>
           </div>
@@ -257,12 +259,6 @@
             <source media="(prefers-color-scheme: dark)" srcset="/app/_static/desktop-dark.png">
             <img src="/app/_static/desktop-light.png" width="480" height="437" alt="The panel of mpm.app open under its menu bar item, over the desktop, with outdated packages grouped by manager">
           </picture>
-        </div>
-      </div>
-      <div class="installs one">
-        <div>
-          <h3>Or from a release</h3>
-          <p class="alt">Download <a href="https://github.com/kdeldycke/mpm-app/releases" target="_blank" rel="noopener">mpm-&lt;version&gt;.dmg</a>, open it, and drag <code>mpm.app</code> onto the <code>Applications</code> shortcut.</p>
         </div>
       </div>
     </article>
@@ -356,6 +352,37 @@
     · <a href="https://github.com/sponsors/kdeldycke" target="_blank" rel="noopener">Sponsor</a>
   </footer>
 </div>
+
+<script>
+  // The newest release of mpm.app, from the update feed that its release workflow
+  // deploys under /app/: the download button and the version of the card follow
+  // each release. Without the feed, they keep the release typed above.
+  (async () => {
+    try {
+      const answer = await fetch("/app/appcast.xml");
+      if (!answer.ok) return;
+      const feed = new DOMParser().parseFromString(await answer.text(), "application/xml");
+      const sparkle = "http://www.andymatuschak.org/xml-namespaces/sparkle";
+      const field = (item, name) => item.getElementsByTagNameNS(sparkle, name)[0]?.textContent ?? "";
+      // Sparkle offers the item with the highest build number.
+      const newest = [...feed.getElementsByTagName("item")]
+        .sort((a, b) => Number(field(b, "version")) - Number(field(a, "version")))[0];
+      const version = newest && field(newest, "shortVersionString");
+      const url = newest?.getElementsByTagName("enclosure")[0]?.getAttribute("url");
+      if (!version || !url) return;
+      const button = document.getElementById("app-download");
+      button.href = url;
+      button.textContent = `Download ${version}`;
+      const published = new Date(newest.getElementsByTagName("pubDate")[0]?.textContent ?? "");
+      if (!Number.isNaN(published.getTime())) {
+        const month = published.toLocaleString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+        document.getElementById("app-release").textContent = `${version} · ${month}`;
+      }
+    } catch {
+      // The button and the card keep the release typed above.
+    }
+  })();
+</script>
 
 </body>
 </html>

@@ -10,6 +10,9 @@ resolution-markers = [
 exclude-newer = "0001-01-01T00:00:00Z" # This has no effect and is included for backwards compatibility when using relative exclude-newer values.
 exclude-newer-span = "P1W"
 
+[options.exclude-newer-package]
+extra-platforms = "2026-12-25T00:00:00Z"
+
 [[package]]
 name = "accessible-pygments"
 version = "0.0.5"
@@ -521,8 +524,12 @@ wheels = [
 
 [[package]]
 name = "extra-platforms"
-version = "15.2.0.dev0"
-source = { git = "https://github.com/kdeldycke/extra-platforms?branch=main#4a8d669eb724d390ef786289c3894b01bb622ae6" }
+version = "15.2.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/ef/1719c1b169761220a662ae1ec36711ae43f46283550385da6d9d8eeaa1ba/extra_platforms-15.2.0.tar.gz", hash = "sha256:7c2d2898406e8d6f9df5cf67cde990e0f24b64a0b89af2940614dc5312a0d12a", size = 574315, upload-time = "2026-12-23T11:21:23.844Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/33/01/5933675bff445e89e351650caed5ecaabe88596bcfb3d5a8acf176c708e6/extra_platforms-15.2.0-py3-none-any.whl", hash = "sha256:1eeaf4c38aa3797c4fe7e02b622b2f609ea56dddc8cc9c7eb1c6dfe8a726aa6a", size = 117198, upload-time = "2026-12-23T11:21:22.662Z" },
+]
 
 [[package]]
 name = "fqdn"
@@ -1113,7 +1120,7 @@ requires-dist = [
     { name = "click-extra", extras = ["toml"], marker = "extra == 'toml'" },
     { name = "click-extra", extras = ["yaml"], marker = "extra == 'yaml'" },
     { name = "cyclonedx-python-lib", marker = "extra == 'sbom-offline'", specifier = ">=11.9" },
-    { name = "extra-platforms", git = "https://github.com/kdeldycke/extra-platforms?branch=main" },
+    { name = "extra-platforms", specifier = ">=15.2.0" },
     { name = "httpx", marker = "extra == 'sbom-online'", specifier = ">=0.27" },
     { name = "packageurl-python", marker = "extra == 'sbom-offline'", specifier = ">=0.11" },
     { name = "spdx-tools", marker = "extra == 'sbom-offline'", specifier = ">=0.8.2" },
@@ -1129,7 +1136,7 @@ docs = [
     { name = "click-extra", extras = ["toml"], marker = "python_full_version >= '3.14'" },
     { name = "coverage", marker = "python_full_version >= '3.14'", specifier = ">=7.11" },
     { name = "cyclonedx-python-lib", extras = ["validation"], marker = "python_full_version >= '3.14'" },
-    { name = "extra-platforms", marker = "python_full_version >= '3.14'", git = "https://github.com/kdeldycke/extra-platforms?branch=main" },
+    { name = "extra-platforms", marker = "python_full_version >= '3.14'" },
     { name = "furo", marker = "python_full_version >= '3.14'", specifier = ">=2025.12.19" },
     { name = "httpx", marker = "python_full_version >= '3.14'", specifier = ">=0.27" },
     { name = "myst-parser", marker = "python_full_version >= '3.14'", specifier = ">=5.2" },
@@ -1158,7 +1165,7 @@ test = [
     { name = "click-extra", extras = ["toml"] },
     { name = "coverage", specifier = ">=7.11" },
     { name = "cyclonedx-python-lib", extras = ["validation"] },
-    { name = "extra-platforms", git = "https://github.com/kdeldycke/extra-platforms?branch=main" },
+    { name = "extra-platforms" },
     { name = "httpx", specifier = ">=0.27" },
     { name = "packageurl-python" },
     { name = "pyproject-fmt", specifier = ">=2.25.1" },

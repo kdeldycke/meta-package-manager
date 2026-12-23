@@ -340,7 +340,7 @@ dependencies = [
   # groups, which platforms.py and eleven managers use. Below it, the import
   # fails and no mpm command runs. Until 15.2 ships, [tool.uv] sources track the
   # extra-platforms main branch.
-  "extra-platforms>=15.2.0.dev0",
+  "extra-platforms>=15.2.0",
   # config.py and cli.py serialize config and installed-package TOML via
   # tomli_w.dumps(), an API stable since 1.0.
   "tomli-w>=1",
@@ -534,11 +534,9 @@ required-version = ">=0.12.22"
 # marker split holding a second, older resolution alive for an interpreter that
 # never renders a page.
 dependency-groups.docs = { requires-python = ">= 3.14" }
-# The extra-platforms main branch, until the release the `.dev` floor of the
-# dependencies awaits: `sync-dep-sources` drops the entry once it ships.
-sources.extra-platforms = { git = "https://github.com/kdeldycke/extra-platforms", branch = "main" }
 # Cooldown period.
 exclude-newer = "1 week"
+exclude-newer-package = { extra-platforms = "2026-12-25T00:00:00Z" }
 # Package is at root level, not in "./src/".
 build-backend.module-root = ""
 # source-include does not honor .gitignore, so prune the build output and caches

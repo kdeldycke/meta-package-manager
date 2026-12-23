@@ -356,6 +356,19 @@ def isolate_local_lib(monkeypatch):
     monkeypatch.delenv("PERL_LOCAL_LIB_ROOT", raising=False)
 
 
+@fixture(autouse=True)
+def no_app_suggestion(monkeypatch):
+    """Keep the link to mpm.app out of the CLI runs of the test suite.
+
+    {func}`meta_package_manager.cli.app_suggestion_applies` also passes for an AI
+    agent off a terminal: a suite that an agent runs on a Mac without mpm.app
+    would end each CLI run with the link. A test of the link patches it back.
+    """
+    monkeypatch.setattr(
+        "meta_package_manager.cli.app_suggestion_applies", lambda: False
+    )
+
+
 @fixture
 def invoke(runner):
     yield partial(runner.invoke, mpm)

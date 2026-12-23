@@ -58,10 +58,13 @@ from extra_platforms import is_any_windows
 from meta_package_manager import __version__, bar_plugin
 from meta_package_manager.capabilities import Operations, implements
 from meta_package_manager.cli import (
+    APP_AGENT_NOTE,
+    APP_URL,
     BAR_PLUGIN_DEPRECATION,
     UNMAINTAINED_MARKER,
     XKCD_MANAGER_ORDER,
     _debug_rerun_command,
+    app_suggestion_applies,
 )
 from meta_package_manager.execution import CLIError
 from meta_package_manager.package import Package
@@ -366,6 +369,72 @@ def test_summary(invoke, fake_pool, summary_arg, active_summary):
         lines[-1],
     )
     assert active_summary is bool(summary_match)
+
+
+@pytest.mark.parametrize(
+    ("macos", "terminal", "agent", "installed_in", "expected"),
+    (
+        pytest.param(True, True, False, None, True, id="terminal"),
+        pytest.param(True, False, True, None, True, id="agent"),
+        pytest.param(True, False, False, None, False, id="pipe"),
+        pytest.param(False, True, False, None, False, id="not-macos"),
+        pytest.param(True, True, False, "Applications", False, id="installed"),
+        pytest.param(
+            True, True, False, "home/Applications", False, id="installed-for-the-user"
+        ),
+    ),
+)
+def test_app_suggestion_applies(
+    monkeypatch, tmp_path, macos, terminal, agent, installed_in, expected
+):
+    """A terminal or an AI agent on a Mac without mpm.app gets the link."""
+    folders = ("Applications", "home/Applications")
+    for folder in folders:
+        (tmp_path / folder).mkdir(parents=True)
+    if installed_in:
+        (tmp_path / installed_in / "mpm.app").mkdir()
+    monkeypatch.setattr(
+        "meta_package_manager.cli.APP_FOLDERS",
+        tuple(str(tmp_path / folder) for folder in folders),
+    )
+    monkeypatch.setattr("meta_package_manager.cli.is_macos", lambda: macos)
+    monkeypatch.setattr("meta_package_manager.cli.is_any_agent", lambda: agent)
+    monkeypatch.setattr(sys.stderr, "isatty", lambda: terminal)
+    assert app_suggestion_applies() is expected
+
+
+@pytest.mark.parametrize(
+    ("args", "config", "agent", "printed"),
+    (
+        pytest.param((), None, False, 2, id="terminal"),
+        pytest.param((), None, True, 3, id="agent"),
+        pytest.param(("--no-suggest-app",), None, False, 0, id="opt-out-option"),
+        pytest.param(
+            (), "[mpm]\nsuggest_app = false\n", False, 0, id="opt-out-configuration"
+        ),
+    ),
+)
+def test_app_suggestion(
+    invoke, create_config, fake_pool, monkeypatch, args, config, agent, printed
+):
+    """The link to mpm.app closes the run, unless the user turned it off.
+
+    An AI agent also gets {data}`~meta_package_manager.cli.APP_AGENT_NOTE`.
+    """
+    monkeypatch.setattr("meta_package_manager.cli.app_suggestion_applies", lambda: True)
+    monkeypatch.setattr("meta_package_manager.cli.is_any_agent", lambda: agent)
+    if config:
+        args = ("--config", str(create_config("conf.toml", config)), *args)
+    result = invoke(*args, "installed")
+    assert result.exit_code == 0
+    lines = strip_ansi(result.stderr).splitlines()
+    starts = [index for index, line in enumerate(lines) if APP_URL in line]
+    if not printed:
+        assert not starts
+        return
+    # The link and its notes are the last lines of the run.
+    assert starts == [len(lines) - printed]
+    assert (APP_AGENT_NOTE in lines[-1]) is agent
 
 
 @pytest.mark.parametrize("table_format", ("github", "json"))

@@ -195,6 +195,13 @@ class MpmConfig:
     """Print a contribution invitation when a user override targets a field that
     likely indicates an upstream detection bug."""
 
+    suggest_app: bool = field(
+        default=True,
+        metadata={CONFIG_PATH_METADATA_KEY: "suggest_app"},
+    )
+    """On a Mac without mpm.app, end a run in a terminal or by an AI agent with a
+    link to install the app."""
+
     overrides: dict[str, dict] = field(default_factory=dict)
     """Per-manager attribute overrides keyed by manager ID.
 

@@ -12,6 +12,7 @@
 - [slackpkg,slapt-get] Run `slackpkg` and `slapt-get` one after the other, as both write the package database of Slackware.
 - [soar] Add `outdated`, read from `soar update --check`.
 - [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.
+- [mpm] Suggest mpm.app at the end of each run on a Mac without it, in a terminal or to an AI agent, unless `--no-suggest-app` is set.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.
 - [mpm] Leave Emscripten and iOS out of the platforms of every manager and of the Unix column, because no subprocess can start on them.
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.

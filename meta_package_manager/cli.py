@@ -212,8 +212,13 @@ The disk image and the Homebrew cask both install the app into `/Applications`.
 `~/Applications` holds a copy that a user installs for their account only.
 """
 
-APP_URL = "https://mpm.run/app/install/"
-"""Install page of mpm.app, which {func}`print_app_suggestion` links to."""
+APP_URL = "https://github.com/kdeldycke/mpm-app"
+"""Repository of mpm.app, which {func}`print_app_suggestion` links to.
+
+Its readme shows the app, its features and how to install it. A release of `mpm`
+keeps the link it shipped with, and the address of a repository outlasts the
+paths of a documentation site.
+"""
 
 
 UNMAINTAINED_MARKER = "(unmaintained)"

@@ -312,15 +312,6 @@ def test_new_package_manager_issue_template():
     `extra_platforms` release, whose platform groups a downstream packager
     cannot be expected to match, so `conftest` skips it outside a git
     checkout. It also reads `.github/`, absent from a wheel install.
-
-    ```{todo}
-    Add `Gravity Linux` between `Gentoo Linux` and `Guix System` in the Linux
-    label of `.github/ISSUE_TEMPLATE/new-package-manager.yml`, in the change that
-    moves `uv.lock` to the first `extra_platforms` release carrying
-    [kdeldycke/extra-platforms@fef4beb](https://github.com/kdeldycke/extra-platforms/commit/fef4beb029f28c6bc1230ee5425f66f5823aa947).
-    That release adds `GRAVITY` to `LINUX_LIKE`, so this test fails until the
-    label lists it.
-    ```
     """
     content = PROJECT_ROOT.joinpath(
         ".github/ISSUE_TEMPLATE/new-package-manager.yml",

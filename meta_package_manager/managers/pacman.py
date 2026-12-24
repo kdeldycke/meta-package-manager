@@ -132,11 +132,22 @@ class Pacman(PackageManager):
     # binary also queries the AUR RPC, which is verified for `yay`: see the
     # `outdated` docstring. `Aura` does not escape it and reports the two
     # halves separately.
+    #
+    # A refresh alone, `pacman --sync --refresh`, leaves the sync databases
+    # ahead of the installed packages. The next `pacman --sync {package}` then
+    # installs a package built against newer libraries than the system has:
+    # a partial upgrade, which Arch Linux does not support, per
+    # https://wiki.archlinux.org/title/System_maintenance#Partial_upgrades_are_unsupported.
+    # `upgrade_all_cli` refreshes in the same transaction as the upgrade.
     operation_notes: ClassVar = {
         "outdated": (
             "Only packages tracked in a sync database are reported; foreign "
             "packages (AUR builds, `-U` installs) stay invisible to the "
             "plain `pacman` binary."
+        ),
+        "sync": (
+            "A refresh of the sync databases without the full upgrade after it "
+            "starts a partial upgrade, which Arch Linux does not support."
         ),
     }
 
@@ -163,7 +174,7 @@ class Pacman(PackageManager):
 
     default_sudo = True
     privileged_operations = frozenset(
-        {"cleanup", "install", "remove", "sync", "upgrade", "upgrade_all"},
+        {"cleanup", "install", "remove", "upgrade", "upgrade_all"},
     )
 
     requirement = ">=5.0.0"
@@ -474,16 +485,6 @@ class Pacman(PackageManager):
         ```
         """
         return self.run_cli("--remove", "--recursive", package_id, sudo=True)
-
-    def sync(self) -> None:
-        """Sync package metadata.
-
-        ```{code-block} shell-session
-
-        $ sudo pacman --noconfirm --color never --sync --refresh
-        ```
-        """
-        self.run_cli("--sync", "--refresh", sudo=True)
 
     def cleanup_cache(self) -> None:
         """Removes things we don't need anymore.

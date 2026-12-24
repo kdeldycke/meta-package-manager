@@ -23,6 +23,7 @@ from pathlib import Path
 import pytest
 from extra_platforms.pytest import skip_windows
 
+from meta_package_manager.capabilities import Operations, implements
 from meta_package_manager.managers import pacman
 from meta_package_manager.managers.pacman import (
     Aura,
@@ -271,6 +272,17 @@ def test_checkupdates_reports_through_its_exit_code(
 
     assert list(manager.outdated) == []
     assert len(manager.cli_errors) == errors
+
+
+@pytest.mark.parametrize("manager_class", (Pacman, *PACMAN_SUBCLASSES))
+def test_no_refresh_without_an_upgrade(manager_class):
+    """No manager of the family refreshes its sync databases alone.
+
+    A refresh with no full upgrade after it starts a partial upgrade.
+    """
+    assert not implements(manager_class, Operations.sync)
+    assert "sync" not in manager_class.privileged_operations
+    assert "sync" in manager_class.operation_notes
 
 
 PLAIN_TEXT_AUR_SEARCHES = (Paru, Pikaur, Trizen, Yay)

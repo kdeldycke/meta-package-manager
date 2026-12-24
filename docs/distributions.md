@@ -12,7 +12,7 @@ Install `mpm` from the AUR, with the `yay` that Omarchy ships:
 $ yay -S meta-package-manager
 ```
 
-`mpm outdated` lists the pending upgrades of every manager. `omarchy update` upgrades the system packages, runs the `post-update` hook, then upgrades the `mise` tools and the AUR packages ([`omarchy-update`](https://github.com/omacom/omarchy/blob/b138f8af841b95330e81515f4c502400e6f8df40/bin/omarchy-update#L226-L268)). To upgrade the packages of all the other managers in the same run, add `mpm` to that hook:
+`mpm outdated` lists the pending upgrades of every manager. For [`pacman`](managers/pacman.md), it runs `checkupdates`, as the update check of Omarchy does ([`omarchy-update-available`](https://github.com/omacom/omarchy/blob/8e36e816fd4209629379f03c0d7573a4ef1dc061/bin/omarchy-update-available#L42)), so the list is current without a refresh of the sync databases. `omarchy update` upgrades the system packages, runs the `post-update` hook, then upgrades the `mise` tools and the AUR packages ([`omarchy-update`](https://github.com/omacom/omarchy/blob/b138f8af841b95330e81515f4c502400e6f8df40/bin/omarchy-update#L226-L268)). To upgrade the packages of all the other managers in the same run, add `mpm` to that hook:
 
 ```{code-block} shell-session
 $ mkdir -p ~/.config/omarchy/hooks/post-update.d

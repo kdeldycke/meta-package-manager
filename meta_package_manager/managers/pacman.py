@@ -89,9 +89,15 @@ class Pacman(PackageManager):
 
     `mpm` forces `--noconfirm` and `--color never` on every call so pacman
     runs unattended and prints uncolored text the regexes can parse. Installed
-    packages come from `--query` and upgradable ones from
-    `--query --upgrades`; searches hit the sync databases via
+    packages come from `--query`, and searches hit the sync databases via
     `--sync --search`.
+
+    Upgradable packages come from the `checkupdates` script of
+    [pacman-contrib](https://gitlab.archlinux.org/pacman/pacman-contrib) when it
+    is installed. The script refreshes a copy of the sync databases, so the list
+    is current. Without it, `mpm` reads `--query --upgrades`, which compares the
+    installed packages with the sync databases of the last refresh. Install
+    `pacman-contrib` to get a current list.
 
     The AUR helpers `Aura`, `Pacaur`, `Paru`, `Pikaur`, `Trizen` and `Yay`
     subclass it, reusing its parsers and overriding the binary and the version
@@ -240,14 +246,59 @@ class Pacman(PackageManager):
         yield from self.parse_regex_lines(self._INSTALLED_REGEXP, output)
 
     @property
+    def _checkupdates(self) -> Path | None:
+        """The `checkupdates` script that {attr}`outdated` runs, if any.
+
+        Only `pacman` itself runs it. The script reads the repositories of
+        `/etc/pacman.conf`, which `DkpPacman` does not use, and it skips the AUR,
+        which the `--query --upgrades` of each AUR helper also reports. The
+        `extra_args` a user sets for `outdated` are `pacman` arguments, so they
+        keep `pacman --query --upgrades`.
+        """
+        if type(self) is not Pacman or self.active_extra_args():
+            return None
+        return self.which("checkupdates")
+
+    @property
     def outdated(self) -> Iterator[Package]:
         """Fetch outdated packages.
 
+        With `pacman-contrib` installed, `pacman` runs `checkupdates`, as
+        Omarchy's own
+        [update check](https://github.com/omacom/omarchy/blob/8e36e816fd4209629379f03c0d7573a4ef1dc061/bin/omarchy-update-available#L42)
+        does. The script refreshes a copy of the sync databases in a temporary
+        folder, then runs `pacman --query --upgrades` against that copy, so the
+        sync databases of the system stay as they are. With `pacman-contrib`
+        `1.13.1` on Omarchy `4.6.2`:
+
         ```{code-block} shell-session
 
+        $ checkupdates --nocolor
+        linux-omarchy-xpadneo 7.3.8-27 -> 7.3.8-28
+        omarchy 4.6.2-1 -> 4.6.3-1
+        omarchy-boot-systemd 4.6.2-1 -> 4.6.3-1
+        omarchy-settings 4.6.2-1 -> 4.6.3-1
+        ```
+
+        The script exits `2` and prints nothing when no package is outdated, so
+        `mpm` reads an empty list. A refresh that fails, like on a host with no
+        network, exits `1` with this message on `<stderr>`. `mpm` relays the
+        message, and lists `pacman` among the managers that reported errors:
+
+        ```{code-block} console
+
+        $ checkupdates --nocolor
+        ==> ERROR: Cannot fetch updates
+        ```
+
+        Without the script, `pacman` and each of its subclasses read the sync
+        databases of the last refresh, which can lack every upgrade: on the same
+        host and at the same time, `pacman` printed nothing. The corpus tests
+        resolve every binary, so they cannot rebuild this fallback:
+
+        ```{code-block} console
+
         $ pacman --noconfirm --color never --query --upgrades
-        linux 4.19.1.arch1-1 -> 4.19.2.arch1-1
-        linux-headers 4.19.1.arch1-1 -> 4.19.2.arch1-1
         ```
 
         ````{note}
@@ -257,11 +308,11 @@ class Pacman(PackageManager):
         installed with `pacman -U` as most AUR helpers do, are invisible
         to `-Qu` and surface only under `-Qm`.
 
-        The AUR helper subclasses inherit this method verbatim, yet still
-        see AUR updates because their own binary's `-Qu` additionally
-        queries the AUR RPC for foreign packages. Each therefore overrides
-        the binary: routing these helpers through `pacman` directly would
-        silently drop every AUR update from the results.
+        The AUR helper subclasses inherit this method, yet still see AUR
+        updates because their own binary's `-Qu` additionally queries the AUR
+        RPC for foreign packages. Each therefore overrides the binary and never
+        runs `checkupdates`: routing these helpers through `pacman` directly
+        would silently drop every AUR update from the results.
 
         ```{caution}
         Confirmed on a live Arch box against `yay` 13.0.1: with an AUR
@@ -272,7 +323,16 @@ class Pacman(PackageManager):
         ```
         ````
         """
-        output = self.run_cli("--query", "--upgrades")
+        checkupdates = self._checkupdates
+        if checkupdates:
+            output = self.run_cli(
+                "--nocolor",
+                auto_pre_args=False,
+                auto_extra_args=False,
+                override_cli_path=checkupdates,
+            )
+        else:
+            output = self.run_cli("--query", "--upgrades", auto_extra_args=True)
         yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)
 
     @property

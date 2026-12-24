@@ -145,6 +145,134 @@ def test_yay_lists_the_aur_alone_under_the_guard(yay, guard, capture_run_cli):
     assert str(packages[0].latest_version) == "1.11.0-1"
 
 
+PACMAN_SUBCLASSES = (Aura, DkpPacman, Pacaur, Paru, Pikaur, Trizen, Yay)
+"""The managers that inherit the upgrade listing of `Pacman`."""
+
+
+@pytest.fixture
+def system_pacman(monkeypatch):
+    """A `Pacman` whose binary and `checkupdates` resolve on any host."""
+    manager = Pacman()
+    monkeypatch.setattr(manager, "cli_path", Path("/usr/bin/pacman"), raising=False)
+    monkeypatch.setattr(manager, "which", lambda name: Path("/usr/bin") / name)
+    return manager
+
+
+def _record_commands(monkeypatch, manager, output: str = "") -> list[tuple[str, ...]]:
+    """Replace `run_cli` with a recorder of the whole commands it would run."""
+    commands: list[tuple[str, ...]] = []
+
+    def fake_run_cli(*args, **kwargs):
+        commands.append(manager.build_cli(*args, **kwargs))
+        return output
+
+    monkeypatch.setattr(manager, "run_cli", fake_run_cli)
+    return commands
+
+
+def test_pacman_lists_upgrades_with_checkupdates(system_pacman, monkeypatch):
+    """The script gets no argument of `pacman`.
+
+    The output is a capture of `pacman-contrib` `1.13.1` on Omarchy `4.6.2`.
+    """
+    commands = _record_commands(
+        monkeypatch,
+        system_pacman,
+        "linux-omarchy-xpadneo 7.3.8-27 -> 7.3.8-28\nomarchy 4.6.2-1 -> 4.6.3-1\n",
+    )
+
+    packages = list(system_pacman.outdated)
+
+    assert commands == [("/usr/bin/checkupdates", "--nocolor")]
+    assert [
+        (package.id, str(package.installed_version), str(package.latest_version))
+        for package in packages
+    ] == [
+        ("linux-omarchy-xpadneo", "7.3.8-27", "7.3.8-28"),
+        ("omarchy", "4.6.2-1", "4.6.3-1"),
+    ]
+
+
+def test_pacman_without_checkupdates_reads_its_databases(system_pacman, monkeypatch):
+    """Without `pacman-contrib`, `pacman` compares against its own databases."""
+    monkeypatch.setattr(system_pacman, "which", lambda name: None)
+    commands = _record_commands(monkeypatch, system_pacman)
+
+    list(system_pacman.outdated)
+
+    assert commands == [
+        ("/usr/bin/pacman", "--noconfirm", "--color", "never", "--query", "--upgrades")
+    ]
+
+
+def test_extra_args_keep_the_pacman_query(system_pacman, monkeypatch):
+    """The arguments a user sets for `outdated` go to `pacman`, never to the script."""
+    monkeypatch.setattr(
+        system_pacman,
+        "operation_extra_args",
+        {"outdated": ("--dbpath", "/var/lib/pacman-alt")},
+    )
+    commands = _record_commands(monkeypatch, system_pacman)
+
+    list(system_pacman.outdated)
+
+    assert commands == [
+        (
+            "/usr/bin/pacman",
+            "--noconfirm",
+            "--color",
+            "never",
+            "--query",
+            "--upgrades",
+            "--dbpath",
+            "/var/lib/pacman-alt",
+        )
+    ]
+
+
+@pytest.mark.parametrize("manager_class", PACMAN_SUBCLASSES)
+def test_subclasses_never_run_checkupdates(
+    manager_class, guard, monkeypatch, capture_run_cli
+):
+    """Each subclass asks its own binary, even with `checkupdates` installed."""
+    manager = manager_class()
+    monkeypatch.setattr(manager, "which", lambda name: Path("/usr/bin") / name)
+    calls = capture_run_cli(manager)
+
+    list(manager.outdated)
+
+    assert calls[0] == ("--query", "--upgrades")
+    assert ("--nocolor",) not in calls
+
+
+@skip_windows
+@pytest.mark.parametrize(
+    ("exit_code", "stderr", "errors"),
+    (
+        pytest.param(2, "", 0, id="up-to-date"),
+        pytest.param(1, "==> ERROR: Cannot fetch updates", 1, id="offline"),
+    ),
+)
+def test_checkupdates_reports_through_its_exit_code(
+    exit_code, stderr, errors, tmp_path, monkeypatch
+):
+    """Exit `2` is an empty list, and only a message on `<stderr>` is an error.
+
+    The message is the one `pacman-contrib` `1.13.1` prints when it cannot reach a
+    mirror.
+    """
+    script = tmp_path / "checkupdates"
+    script.write_text(
+        f"#!/bin/sh\nprintf '%s' '{stderr}' >&2\nexit {exit_code}\n", encoding="UTF-8"
+    )
+    script.chmod(0o755)
+    manager = Pacman()
+    monkeypatch.setattr(manager, "which", lambda name: script)
+
+    assert list(manager.outdated) == []
+    assert len(manager.cli_errors) == errors
+
+
 PLAIN_TEXT_AUR_SEARCHES = (Paru, Pikaur, Trizen, Yay)
 """The AUR helpers that match the AUR as plain text when they search."""
 

@@ -21,6 +21,7 @@
 - [cask] Add the manual fix to the leftover Caskroom warning: move the directory to the Trash when `brew uninstall --cask --force` cannot load the cask.
 - [uvx] Warn about each tool that an exact version pin keeps from an upgrade, with the command that removes the pin.
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
+- [pacman] Read `outdated` from `checkupdates` when `pacman-contrib` is installed, so the list holds the upgrades published since the last refresh.
 - [dnf5] Raise the `dnf5` floor to `5.1.9`, the first release with the `check` command of `doctor` and the `repoquery --upgrades` option of `outdated`.
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.

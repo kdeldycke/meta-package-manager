@@ -31,7 +31,7 @@ from .pip import _externally_managed, _package_folders
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Iterator
+    from collections.abc import Iterable, Iterator
 
     from ..package import Package
 
@@ -404,6 +404,10 @@ class UVX(UVBase):
         r"^(?P<package_id>\S+)\s+v(?P<installed_version>\S+)"
         r"\s+\[latest:\s+(?P<latest_version>\S+)\]$",
     )
+    _PINNED_HINT_REGEXP = re.compile(
+        r"^hint: (?P<hint>`\S+` is pinned to .+)$",
+        re.MULTILINE,
+    )
 
     @property
     def installed(self) -> Iterator[Package]:
@@ -470,6 +474,36 @@ class UVX(UVBase):
         """
         package_specs = self._build_package_spec(package_id, version)
         return self.build_cli("tool", "upgrade", package_specs)
+
+    def upgrade(
+        self,
+        package_id: str | None = None,
+        version: str | None = None,
+        *,
+        outdated_ids: Iterable[str] | None = None,
+    ) -> str:
+        """Upgrade one or all tools, and relay the hint of each pinned tool.
+
+        uv leaves a tool installed with an exact version pin at its version, and
+        exits `0`. It prints the reason on `<stderr>`, which mpm keeps at `DEBUG`
+        after a successful run. mpm relays each such hint at `WARNING`, as it
+        names the command that removes the pin. A range constraint, like
+        `cowsay<6`, holds a tool back with no hint.
+
+        ```{code-block} shell-session
+
+        $ uv --color never --no-progress tool upgrade pycowsay
+        Nothing to upgrade
+
+        hint: `pycowsay` is pinned to `0.0.0.1` (installed with an exact version pin); reinstall with `uv tool install pycowsay@latest` to upgrade to a new version.
+        ```
+        """
+        output = super().upgrade(package_id, version, outdated_ids=outdated_ids)
+        if self._last_run is not None:
+            _code, _stdout, stderr = self._last_run
+            for match in self._PINNED_HINT_REGEXP.finditer(stderr):
+                logging.warning(match["hint"], extra={"label": self.subject})
+        return output
 
     def remove(self, package_id: str) -> str:
         """Remove one package.

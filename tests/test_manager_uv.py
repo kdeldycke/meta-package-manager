@@ -13,7 +13,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-"""`uv`-specific behaviors: the launched-by-uv cache guard and the PEP 668 guard.
+"""`uv`-specific behaviors: the launched-by-uv cache guard, the PEP 668 guard,
+and the relay of the hints of pinned tools.
 
 A parent `uv run` (or `uvx`) process keeps a lock on the uv cache for as long
 as its child lives, so an `mpm` launched through it must not attempt ``uv cache
@@ -22,6 +23,9 @@ fail. `uv` marks its children with the `UV` environment variable.
 
 Outside a virtual environment, `uv pip` reads a system Python. When that Python
 is externally managed, the `uv` manager reports as unavailable.
+
+`uv tool upgrade` leaves a pinned tool at its version and exits `0`, so its hint
+reaches the user only through the relay of the `uvx` manager.
 """
 
 from __future__ import annotations
@@ -191,3 +195,69 @@ def test_cleanup_cache_runs_outside_uv(monkeypatch, capture_uv_run_cli):
     monkeypatch.delenv("UV", raising=False)
     pool["uv"].cleanup_cache()
     assert capture_uv_run_cli == [("cache", "clean"), ("cache", "prune")]
+
+
+PINNED_HINTS = (
+    (
+        "`pycowsay` is pinned to `0.0.0.1` (installed with an exact version pin); "
+        "reinstall with `uv tool install pycowsay@latest` to upgrade to a new version."
+    ),
+    (
+        "`pyfiglet` is pinned to `0.8.post0` (installed with an exact version pin); "
+        "reinstall with `uv tool install pyfiglet@latest` to upgrade to a new version."
+    ),
+)
+"""The hints of `uv tool upgrade --all` `0.14.0` for two tools installed with an exact
+version pin."""
+
+
+@pytest.mark.parametrize("package_id", ("pycowsay", None), ids=("one", "all"))
+@pytest.mark.parametrize(
+    ("last_run", "warnings"),
+    (
+        pytest.param(
+            (0, "", f"Nothing to upgrade\n\nhint: {PINNED_HINTS[0]}\n"),
+            [PINNED_HINTS[0]],
+            id="pinned",
+        ),
+        pytest.param(
+            (
+                0,
+                "",
+                "Nothing to upgrade\n\n"
+                + "".join(f"hint: {hint}\n" for hint in PINNED_HINTS),
+            ),
+            list(PINNED_HINTS),
+            id="two-pinned",
+        ),
+        pytest.param(
+            (0, "", "Updated pycowsay v0.0.0.1 -> v0.0.0.2\n - pycowsay\n"),
+            [],
+            id="upgraded",
+        ),
+        pytest.param((0, "", "Nothing to upgrade\n"), [], id="range-constraint"),
+        pytest.param(None, [], id="nothing-ran"),
+    ),
+)
+def test_uvx_upgrade_relays_pin_hints(
+    monkeypatch, caplog, package_id, last_run, warnings
+):
+    """Each hint of a pinned tool reaches `WARNING`, and nothing else does."""
+    manager = UVX()
+    monkeypatch.setattr(manager, "cli_path", UV_PATH, raising=False)
+    commands = []
+
+    def run(cli, **kwargs):
+        commands.append(cli)
+        manager._last_run = last_run
+        return ""
+
+    monkeypatch.setattr(manager, "run", run)
+    with caplog.at_level(logging.WARNING):
+        assert manager.upgrade(package_id) == ""
+    assert commands[0][-2:] == ("upgrade", package_id or "--all")
+    assert [
+        record.getMessage()
+        for record in caplog.records
+        if record.levelno == logging.WARNING
+    ] == warnings

@@ -150,6 +150,7 @@ keywords = [
   "oh-my-fish",
   "ollama",
   "oma",
+  "omarchy-plugins",
   "opam",
   "openbsd",
   "opensuse",
@@ -1159,6 +1160,7 @@ metrics.subjects.octave = "https://github.com/gnu-octave/octave"
 metrics.subjects.oh-my-fish = "https://github.com/oh-my-fish/oh-my-fish"
 metrics.subjects.ollama = "https://github.com/ollama/ollama"
 metrics.subjects.oma = "https://github.com/AOSC-Dev/oma"
+metrics.subjects.omarchy-plugins = "https://github.com/omacom/omarchy"
 metrics.subjects.opam = "https://github.com/ocaml/opam"
 metrics.subjects.pacaptr = "rami3l/pacaptr"
 metrics.subjects.pacaur = "https://github.com/E5ten/pacaur"
@@ -1466,6 +1468,10 @@ labels.file-rules."📦 manager: npm-based" = [
 ]
 labels.file-rules."📦 manager: octave" = [ "meta_package_manager/managers/octave.*", "tests/test_manager_octave.py" ]
 labels.file-rules."📦 manager: ollama" = [ "meta_package_manager/managers/ollama.*", "tests/test_manager_ollama.py" ]
+labels.file-rules."📦 manager: omarchy-plugins" = [
+  "meta_package_manager/managers/omarchy_plugins.*",
+  "tests/test_manager_omarchy_plugins.py",
+]
 labels.file-rules."📦 manager: opam" = [ "meta_package_manager/managers/opam.*", "tests/test_manager_opam.py" ]
 labels.file-rules."📦 manager: pacman-based" = [
   "meta_package_manager/managers/pacman.*",
@@ -1899,6 +1905,11 @@ description = "octave"
 name = "📦 manager: ollama"
 color = "bfdadc"
 description = "ollama"
+
+[[tool.repomatic.labels.extra]]
+name = "📦 manager: omarchy-plugins"
+color = "bfdadc"
+description = "omarchy-plugins"
 
 [[tool.repomatic.labels.extra]]
 name = "📦 manager: opam"

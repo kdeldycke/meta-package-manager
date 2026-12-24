@@ -21,6 +21,8 @@ $ echo 'mpm --no-pacman --no-yay --no-mise --no-topgrade upgrade --all' > ~/.con
 
 Omarchy runs each file of that folder with `bash`, except the `*.sample` files. A failed hook does not stop the update ([`omarchy-hook`](https://github.com/omacom/omarchy/blob/b138f8af841b95330e81515f4c502400e6f8df40/bin/omarchy-hook#L34-L40)).
 
+`omarchy update` leaves the plugins of the Omarchy shell alone, which are git checkouts in `~/.config/omarchy/plugins`. [`omarchy-plugins`](managers/omarchy-plugins.md) upgrades them, so the hook upgrades them too.
+
 The hook line deselects four managers:
 
 - `pacman`, `yay` and `mise`, because `omarchy update` upgrades their packages itself.

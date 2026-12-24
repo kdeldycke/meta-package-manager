@@ -338,6 +338,14 @@ icons:
     - ollama
     source: https://github.com/ollama/ollama/issues/2152#issuecomment-1905286922
     title: Ollama
+  omarchy:
+    contrast_on_light: 1.83
+    hex: 9ECE6A
+    license: MIT
+    managers:
+    - omarchy-plugins
+    source: https://omarchy.org
+    title: Omarchy
   openbsd:
     contrast_on_light: 1.58
     hex: F2CA30

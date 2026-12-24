@@ -69,6 +69,7 @@ from .managers.nix import Nix
 from .managers.npm import NPM
 from .managers.oh_my_fish import OhMyFish
 from .managers.oma import Oma
+from .managers.omarchy_plugins import Omarchy_Plugins
 from .managers.pacman import (
     Aura,
     DkpPacman,
@@ -182,6 +183,7 @@ manager_classes = (
     NPM,
     OhMyFish,
     Oma,
+    Omarchy_Plugins,
     Pacaur,
     Pacman,
     Pacstall,

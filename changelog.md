@@ -9,6 +9,7 @@
 - [pkgman] Add `pkgman`, the package manager of Haiku, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.
 - [slackpkg] Add `slackpkg`, the package manager of Slackware, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.
 - [upkg] Add `upkg`, the package manager of paldo, with `installed`, `install` and `remove` support.
+- [omarchy-plugins] Add `omarchy-plugins`, the manager of the Omarchy shell plugins, with `installed`, `outdated`, `upgrade` and `remove` support.
 - [slackpkg,slapt-get] Run `slackpkg` and `slapt-get` one after the other, as both write the package database of Slackware.
 - [soar] Add `outdated`, read from `soar update --check`.
 - [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.

@@ -213,6 +213,8 @@ PACKAGE_IDS = {
     # every model is a large download and this is the lightest.
     "ollama": "tinyllama:latest",
     "oma": "sl",  # AOSC OS packages no nyancat.
+    # Declares no install operation: the round-trip auto-skips.
+    "omarchy-plugins": "ericvrp.bar-autohide",
     "opam": "zarith",  # Small pure-OCaml-adjacent leaf library.
     "opkg": "lolcat",
     "pacaur": "nyancat",

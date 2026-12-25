@@ -813,14 +813,14 @@ jobs:
       # window is a literal equal to `[tool.repomatic] minimum-release-age`, as no job here reads the metadata.
       - name: Run stable CLI via pipx
         run: |
-          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.21.3'
+          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.21.8'
           pipx run                             meta-package-manager --version
           pipx run --spec meta-package-manager mpm                  --version
           pipx run --spec meta-package-manager meta-package-manager --version
           uv --no-progress tool uninstall pipx
       - name: Run dev CLI via pipx
         run: |
-          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.21.3'
+          uv --no-progress tool install --exclude-newer '1 week' 'pipx==1.21.8'
           pipx run --spec git+https://github.com/kdeldycke/meta-package-manager mpm                  --version
           pipx run --spec git+https://github.com/kdeldycke/meta-package-manager meta-package-manager --version
 

@@ -149,13 +149,20 @@ def test_yay_lists_the_aur_alone_under_the_guard(yay, guard, capture_run_cli):
 PACMAN_SUBCLASSES = (Aura, DkpPacman, Pacaur, Paru, Pikaur, Trizen, Yay)
 """The managers that inherit the upgrade listing of `Pacman`."""
 
+BIN_DIR = Path("/usr/bin")
+"""The folder that holds each binary the fixtures resolve.
+
+Windows writes this path with backslashes, so each expected command takes its
+binary from here, never from a string literal.
+"""
+
 
 @pytest.fixture
 def system_pacman(monkeypatch):
     """A `Pacman` whose binary and `checkupdates` resolve on any host."""
     manager = Pacman()
-    monkeypatch.setattr(manager, "cli_path", Path("/usr/bin/pacman"), raising=False)
-    monkeypatch.setattr(manager, "which", lambda name: Path("/usr/bin") / name)
+    monkeypatch.setattr(manager, "cli_path", BIN_DIR / "pacman", raising=False)
+    monkeypatch.setattr(manager, "which", lambda name: BIN_DIR / name)
     return manager
 
 
@@ -184,7 +191,7 @@ def test_pacman_lists_upgrades_with_checkupdates(system_pacman, monkeypatch):
 
     packages = list(system_pacman.outdated)
 
-    assert commands == [("/usr/bin/checkupdates", "--nocolor")]
+    assert commands == [(str(BIN_DIR / "checkupdates"), "--nocolor")]
     assert [
         (package.id, str(package.installed_version), str(package.latest_version))
         for package in packages
@@ -202,7 +209,14 @@ def test_pacman_without_checkupdates_reads_its_databases(system_pacman, monkeypa
     list(system_pacman.outdated)
 
     assert commands == [
-        ("/usr/bin/pacman", "--noconfirm", "--color", "never", "--query", "--upgrades")
+        (
+            str(BIN_DIR / "pacman"),
+            "--noconfirm",
+            "--color",
+            "never",
+            "--query",
+            "--upgrades",
+        )
     ]
 
 
@@ -219,7 +233,7 @@ def test_extra_args_keep_the_pacman_query(system_pacman, monkeypatch):
 
     assert commands == [
         (
-            "/usr/bin/pacman",
+            str(BIN_DIR / "pacman"),
             "--noconfirm",
             "--color",
             "never",
@@ -237,7 +251,7 @@ def test_subclasses_never_run_checkupdates(
 ):
     """Each subclass asks its own binary, even with `checkupdates` installed."""
     manager = manager_class()
-    monkeypatch.setattr(manager, "which", lambda name: Path("/usr/bin") / name)
+    monkeypatch.setattr(manager, "which", lambda name: BIN_DIR / name)
     calls = capture_run_cli(manager)
 
     list(manager.outdated)

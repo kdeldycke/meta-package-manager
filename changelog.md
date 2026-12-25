@@ -1,9 +1,6 @@
 # Changelog
 
-## [`8.5.0.dev0` (unreleased)](https://github.com/kdeldycke/meta-package-manager/compare/v8.4.0...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`8.5.0` (2026-12-25)](https://github.com/kdeldycke/meta-package-manager/compare/v8.4.0...v8.5.0)
 
 - **Breaking:** [aura,dkp-pacman,pacaur,pacman,paru,pikaur,trizen,yay] Remove `sync`, whose refresh of the sync databases without a full upgrade started a partial upgrade, which Arch Linux does not support.
 - [cards] Add `cards`, the package manager of NuTyX, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.

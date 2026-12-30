@@ -831,7 +831,7 @@ def upgrade(ctx, all, packages_specs):
 
         # Full upgrade is independent per manager, so fan out concurrently with a
         # ✓/✘ trail and a success-count finisher (see collect_from_managers).
-        collect_from_managers(
+        results = collect_from_managers(
             "Upgrading",
             "Upgraded",
             managers,
@@ -840,6 +840,19 @@ def upgrade(ctx, all, packages_specs):
             operation=Operations.upgrade_all.name,
         )
         report.show(ctx)
+        # Each `✘` line fails the run, as a package that `upgrade <packages>`
+        # cannot upgrade does. A `⊘` line carries no errors, so a manager that the
+        # host or the cooldown holds back does not.
+        failed = sorted(
+            manager_id for manager_id, data in results if data.get("errors")
+        )
+        if failed:
+            plural = "s" if len(failed) > 1 else ""
+            fail_unless_zero_exit(
+                ctx,
+                f"The upgrade failed for {len(failed)} manager{plural} "
+                f"({', '.join(failed)}).",
+            )
         ctx.exit()
 
     _dispatch_sourced_operation(

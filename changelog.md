@@ -26,6 +26,7 @@
 - [pacman] Read `outdated` from `checkupdates` when `pacman-contrib` is installed, so the list holds the upgrades published since the last refresh.
 - [dnf5] Raise the `dnf5` floor to `5.1.9`, the first release with the `check` command of `doctor` and the `repoquery --upgrades` option of `outdated`.
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
+- [mpm] Fix `upgrade --all`, which exited `0` after the upgrade command of a manager failed, instead of `1` like `upgrade <packages>`. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.

@@ -585,6 +585,50 @@ def test_failed_upgrade_all_without_an_outdated_listing_names_its_cause(
     assert f"✘ {mid}.upgrade_all (nothing upgraded, no password) " in stderr
 
 
+class FailingUpgradeFakeManager(ChangingFakeManager):
+    """A manager whose full upgrade moves a package, then exits `1`.
+
+    Like a `dnf5 upgrade` whose transaction upgrades a package, then fails on the
+    `%pre` scriptlet of another. The command says why on `<stderr>`, which the
+    failure gate of `run()` needs to count a full upgrade as failed.
+    """
+
+    def upgrade_all_cli(self) -> tuple[str, ...]:
+        return (str(self.cli_path), "-c", "raise SystemExit('Hail bruised the pears.')")
+
+
+def test_failed_upgrade_all_exits_nonzero(invoke, patch_pool_with):
+    """A failed full upgrade exits `1`, as a failed `upgrade <packages>` does.
+
+    The summary names the failed manager alone, and not its peer that upgraded
+    cleanly.
+    """
+    failing = FailingUpgradeFakeManager()
+    peer = ChangingFakeManager()
+    patch_pool_with(failing, peer)
+    result = invoke("upgrade", "--all")
+    assert result.exit_code == 1
+    stderr = strip_ansi(result.stderr)
+    assert f"✘ {failing.id}.upgrade_all (1 upgraded, " in stderr
+    assert f"✓ {peer.id}.upgrade_all (1 upgraded, " in stderr
+    assert "✘ Upgraded 1/2 managers" in stderr
+    assert f"critical: The upgrade failed for 1 manager ({failing.id}).\n" in stderr
+    # The failure does not stop the change report.
+    assert "🆙 upgraded" in result.stdout
+
+
+@pytest.mark.parametrize("flag", ("--zero-exit", "-0"))
+def test_failed_upgrade_all_zero_exit_opt_out(invoke, patch_pool_with, flag):
+    """-0/--zero-exit keeps the exit code at 0.
+
+    The critical summary stays as the durable record.
+    """
+    failing = patch_pool_with(FailingUpgradeFakeManager())
+    result = invoke(flag, "upgrade", "--all")
+    assert result.exit_code == 0
+    assert f"The upgrade failed for 1 manager ({failing.id})." in result.stderr
+
+
 class BlockedFakeManager(ChangingFakeManager):
     """A manager whose host blocks its full upgrade, like Omarchy blocks pacman's."""
 

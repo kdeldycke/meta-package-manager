@@ -23,6 +23,8 @@ pooled manager singletons, so they run identically on any host.
 
 from __future__ import annotations
 
+import json
+import tomllib
 from pathlib import Path
 
 import pytest
@@ -30,6 +32,7 @@ import pytest
 from meta_package_manager.capabilities import Operations, implements
 from meta_package_manager.execution import CLIError
 from meta_package_manager.pool import pool
+from meta_package_manager.sudo import InstallRoot
 
 from .fake_manager import FakeManager
 from .test_sudo import only_escalator
@@ -205,6 +208,35 @@ class SilentDoctorFakeManager(HealthyDoctorFakeManager):
         return True, ""
 
 
+class StuckDoctorFakeManager(HealthyDoctorFakeManager):
+    """Fake manager whose diagnosis never completes, like one that times out."""
+
+    def doctor(self) -> tuple[bool, str]:
+        self.cli_errors.append(CLIError(None, "", "Timed out."))
+        return False, ""
+
+
+@pytest.fixture
+def select_fakes(monkeypatch):
+    """Return a function that makes `fakes` the only managers `mpm` can select.
+
+    Unlike `patch_pool_with`, a selection by operation leaves out the fakes that do
+    not implement it, as on a real host.
+    """
+
+    def install(*fakes):
+        def select(*args, implements_operation=None, **kwargs):
+            for fake in fakes:
+                if implements_operation is None or implements(
+                    fake, implements_operation
+                ):
+                    yield fake
+
+        monkeypatch.setattr(pool, "_select_managers", select)
+
+    return install
+
+
 def test_doctor_healthy_relays_report(invoke, patch_pool_with):
     fake = patch_pool_with(HealthyDoctorFakeManager())
     result = invoke("doctor")
@@ -221,31 +253,26 @@ def test_doctor_opens_on_the_escalation_report(invoke, patch_pool_with):
     assert result.stdout.startswith("Privilege escalation:\nEscalator: none found")
 
 
-def test_doctor_without_diagnostic_verb_still_reports(invoke, monkeypatch):
+def test_doctor_without_diagnostic_verb_still_reports(invoke, select_fakes):
     """Selected managers that all lack a diagnostic verb are no selection error.
 
     The escalation report is the whole diagnosis, as on SliTaz with `tazpkg`.
     """
     fake = FakeManager()
     assert not implements(fake, Operations.doctor)
-
-    def select(*args, implements_operation=None, **kwargs):
-        if implements_operation is None or implements(fake, implements_operation):
-            yield fake
-
-    monkeypatch.setattr(pool, "_select_managers", select)
+    select_fakes(fake)
     result = invoke("doctor")
     assert result.exit_code == 0
     assert result.stdout.startswith("Privilege escalation:")
     assert "None of the selected managers has a diagnostic verb." in result.stderr
 
 
-def test_doctor_with_no_manager_selected_fails_after_reporting(invoke, monkeypatch):
+def test_doctor_with_no_manager_selected_fails_after_reporting(invoke, select_fakes):
     """No manager selected at all stays the usual error.
 
     It comes once the escalation report is out.
     """
-    monkeypatch.setattr(pool, "_select_managers", lambda *args, **kwargs: iter(()))
+    select_fakes()
     result = invoke("doctor")
     assert result.exit_code == 2
     assert result.stdout.startswith("Privilege escalation:")
@@ -281,3 +308,127 @@ def test_doctor_silent_healthy_prints_no_section(invoke, patch_pool_with):
     result = invoke("doctor")
     assert result.exit_code == 0
     assert f"{fake.id}:" not in result.stdout
+
+
+# The serialized report: one document on `<stdout>`, and the same exit codes.
+
+
+@pytest.mark.parametrize(
+    ("args", "exit_code"),
+    (
+        pytest.param((), 1, id="findings-gate-the-run"),
+        pytest.param(("--zero-exit",), 0, id="zero-exit"),
+    ),
+)
+def test_doctor_json_document(invoke, select_fakes, monkeypatch, args, exit_code):
+    """An entry for the escalation, then one per selected manager, in order.
+
+    A manager with no diagnostic verb gets one too, and only the managers that ran
+    a diagnosis count for the exit code.
+    """
+    root = InstallRoot(path=Path("/fake/root"), owner_uid=0, owner_name="root")
+    monkeypatch.setattr(
+        "meta_package_manager.cli_maintenance.inspect_install_root",
+        lambda manager: root if manager.id == "healthydoctorfakemanager" else None,
+    )
+    select_fakes(
+        SickDoctorFakeManager(),
+        FakeManager(),
+        HealthyDoctorFakeManager(),
+        StuckDoctorFakeManager(),
+    )
+    result = invoke(*args, "--table-format", "json", "doctor")
+
+    # Nothing but the document is on <stdout>, or this fails to parse.
+    document = json.loads(result.stdout)
+    escalation = document.pop("escalation")
+    assert escalation["escalator"] is None
+    assert escalation["ready"] is False
+    assert escalation["report"].startswith("Escalator: none found")
+    assert list(document.values()) == [
+        {
+            "id": "sickdoctorfakemanager",
+            "name": "SickDoctorFakeManager",
+            "result": "failed",
+            "output": "Broken linkage found.",
+            "install_root": None,
+            "errors": [],
+        },
+        {
+            "id": "fakemanager",
+            "name": "FakeManager",
+            "result": "none",
+            "output": "",
+            "install_root": None,
+            "errors": [],
+        },
+        {
+            "id": "healthydoctorfakemanager",
+            "name": "HealthyDoctorFakeManager",
+            "result": "ok",
+            "output": "Your system is ready.",
+            "install_root": {"path": str(root.path), "owner": "root"},
+            "errors": [],
+        },
+        {
+            "id": "stuckdoctorfakemanager",
+            "name": "StuckDoctorFakeManager",
+            "result": "failed",
+            "output": "",
+            "install_root": None,
+            "errors": ["Timed out."],
+        },
+    ]
+    assert list(document) == [entry["id"] for entry in document.values()]
+    assert result.exit_code == exit_code
+    assert "2 managers reported problems" in result.stderr
+
+
+def test_doctor_json_without_diagnostic_verb(invoke, select_fakes):
+    """The document is still printed when no selected manager can diagnose itself."""
+    select_fakes(FakeManager())
+    result = invoke("--table-format", "json", "doctor")
+    assert result.exit_code == 0
+    document = json.loads(result.stdout)
+    assert list(document) == ["escalation", "fakemanager"]
+    assert document["fakemanager"]["result"] == "none"
+
+
+def test_doctor_json_with_no_manager_selected(invoke, select_fakes):
+    """An empty selection is a usage error, with no document, like in `outdated`."""
+    select_fakes()
+    result = invoke("--table-format", "json", "doctor")
+    assert result.exit_code == 2
+    assert result.stdout == ""
+    assert "No manager selected." in result.stderr
+
+
+def test_doctor_toml_document(invoke, select_fakes):
+    """The other serialization formats carry the document too.
+
+    TOML has no null, so a field with no value is left out there.
+    """
+    select_fakes(FakeManager())
+    result = invoke("--table-format", "toml", "doctor")
+    assert result.exit_code == 0
+    document = tomllib.loads(result.stdout)
+    assert "escalator" not in document["escalation"]
+    assert document["escalation"]["ready"] is False
+    assert document["fakemanager"] == {
+        "id": "fakemanager",
+        "name": "FakeManager",
+        "result": "none",
+        "output": "",
+        "errors": [],
+    }
+
+
+@pytest.mark.parametrize("table_format", ("csv", "github"))
+def test_doctor_other_table_formats_keep_the_text(
+    invoke, patch_pool_with, table_format
+):
+    """The report holds no table, so the other formats have nothing to render."""
+    patch_pool_with(HealthyDoctorFakeManager())
+    result = invoke("--table-format", table_format, "doctor")
+    assert result.exit_code == 0
+    assert result.stdout.startswith("Privilege escalation:")

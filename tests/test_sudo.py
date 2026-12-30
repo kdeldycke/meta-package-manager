@@ -61,6 +61,7 @@ from meta_package_manager.sudo import (
     ESCALATION,
     ESCALATORS,
     UNANSWERED_PROMPT_DETAIL,
+    EscalationDiagnosis,
     Escalator,
     _escalation_is_passwordless,
     _hidden_prompt_risk,
@@ -2520,6 +2521,23 @@ def test_diagnose_escalation_on_slitaz():
         f"Fix: {PKEXEC.remedy}",
         "Escalated by mpm: fakemanager.",
     ]
+
+
+@pytest.mark.parametrize(
+    ("credentials", "ready"),
+    (
+        ("ready", True),
+        ("passwordless", True),
+        ("cold", False),
+        ("denied", False),
+        ("unrunnable", False),
+        ("", False),
+    ),
+)
+def test_escalation_ready(credentials, ready):
+    """Escalation is ready when a command runs now, with no password prompt."""
+    assert EscalationDiagnosis((), (), credentials=credentials).ready is ready
+    assert EscalationDiagnosis((), (), credentials=credentials, is_root=True).ready
 
 
 def test_diagnose_escalation_as_root():

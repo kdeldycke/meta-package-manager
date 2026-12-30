@@ -62,6 +62,40 @@ $ jq . installed_package.json
 
 The JSON output is grouped by manager. Each manager block carries an `errors` array so callers can detect partial failures without scraping stderr.
 
+`mpm doctor` prints text, not a table. With a serialization format like JSON, its whole report is one document instead:
+
+```shell-session
+$ mpm --pip --table-format json doctor
+```
+
+```json
+{
+  "escalation": {
+    "escalator": null,
+    "ready": true,
+    "report": "Running as root: no command needs an escalator."
+  },
+  "pip": {
+    "id": "pip",
+    "name": "Python pip",
+    "result": "ok",
+    "output": "No broken requirements found.",
+    "install_root": {
+      "path": "/usr/local/lib/python3.14/site-packages",
+      "owner": "root"
+    },
+    "errors": []
+  }
+}
+```
+
+- `escalation` describes the host. `ready` is `true` when an escalated command runs with no password prompt, and `report` holds the lines of [the text report](sudo.md#checking-escalation).
+- `result` is `ok`, `failed`, or `none` for a manager with no diagnostic command.
+- `output` is what that command printed.
+- `install_root` is the folder that the manager installs into, with its owner. It is `null` for a manager that `mpm` cannot ask.
+
+The exit code is the one of the text report: `1` when a manager reports problems, unless `-0`/`--zero-exit` is set.
+
 ## CSV
 
 ```shell-session

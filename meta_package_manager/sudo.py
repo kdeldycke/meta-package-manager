@@ -1854,6 +1854,11 @@ class EscalationDiagnosis:
     """Whether a password prompt would authorize the commands after it, or
     `None` where the probe cannot tell."""
 
+    @property
+    def ready(self) -> bool:
+        """Whether an escalated command would run now, with no password prompt."""
+        return self.is_root or self.credentials in ("ready", "passwordless")
+
     def lines(self) -> list[str]:
         """The report, one fact per line."""
         if self.is_root:

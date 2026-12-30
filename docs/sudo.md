@@ -193,6 +193,8 @@ Fix: Grant `org.freedesktop.policykit.exec` with a polkit rule, or with a `.pkla
 Escalated by mpm: tazpkg.
 ```
 
+For a script, `mpm --table-format json doctor` prints this report as [the `escalation` entry of a JSON document](output-formats.md#json).
+
 ## Managers escalating internally
 
 Some managers run `sudo` from inside their own commands: on macOS, [`brew`](managers/brew.md) escalates while installing a cask with a privileged payload (the `macfuse` example above) and [`fink`](managers/fink.md) re-execs its root commands through `sudo`, while on Linux [`am`](managers/am.md) calls `sudo` or `doas` itself for the steps that need it, the AUR helpers call `sudo pacman` for their privileged phases, [`pacstall`](managers/pacstall.md) re-execs itself through `sudo pacstall`, [`shelly`](managers/shelly.md) calls `sudo` from inside every mutating verb, and [`topgrade`](managers/topgrade.md) drives each privileged step through its own per-step `sudo`. `mpm` never wraps these managers in `sudo` (`brew` even refuses to run as root, and `topgrade` warns and prompts when launched as root), and most of their runs never escalate, so a stock `mpm upgrade` does not pre-authenticate for them: prompting on every run would be worse than the rare mid-run prompt it avoids.

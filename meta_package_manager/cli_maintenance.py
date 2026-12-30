@@ -37,6 +37,7 @@ import threading
 import time
 
 from click_extra import (
+    SERIALIZATION_FORMATS,
     STRING,
     ParameterSource,
     argument,
@@ -48,6 +49,7 @@ from click_extra import (
 from click_extra import (
     get_current_theme as theme,
 )
+from click_extra.context import TABLE_FORMAT
 
 from .capabilities import (
     Operations,
@@ -70,6 +72,7 @@ from .cli import (
     package_label,
     package_task,
     run_manager_action,
+    serialized_errors,
 )
 from .cooldown import CooldownPolicy
 from .dispatch import (
@@ -85,7 +88,12 @@ from .execution import CLIError, elapsed_clock, operation_subject
 from .pool import pool
 from .specifier import Solver, Specifier
 from .sudo import diagnose_escalation, inspect_install_root, prime_sudo
-from .tables import CHANGE_REPORT_COLUMNS, PackageOutcome, column_specs
+from .tables import (
+    CHANGE_REPORT_COLUMNS,
+    PackageOutcome,
+    column_specs,
+    print_serialized,
+)
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -94,6 +102,7 @@ if TYPE_CHECKING:
     from click_extra import Context
 
     from .manager import PackageManager
+    from .sudo import EscalationDiagnosis
 
 
 UPGRADE_RESULTS = (
@@ -1166,6 +1175,47 @@ def cleanup(ctx, orphans, cache, repair):
     exit_on_failed_managers(ctx, "cleanup", results)
 
 
+def _doctor_document(
+    escalation: EscalationDiagnosis,
+    managers: Iterable[PackageManager],
+    diagnoses: Mapping[str, dict],
+) -> dict[str, dict]:
+    """Shape the report of `doctor` for the serialization formats.
+
+    It opens on the `escalation` of the host. An entry per manager follows, keyed
+    by its ID like in the payloads of the other commands.
+
+    :param managers: every selected manager. One with no diagnostic verb is not in
+        `diagnoses`, and its `result` is `none`.
+    :param diagnoses: what `doctor` found, keyed by manager ID.
+    """
+    document: dict[str, dict] = {
+        "escalation": {
+            "escalator": escalation.escalator.id if escalation.escalator else None,
+            "ready": escalation.ready,
+            "report": "\n".join(escalation.lines()),
+        },
+    }
+    for manager in managers:
+        result, output, install_root = "none", "", None
+        diagnosis = diagnoses.get(manager.id)
+        if diagnosis:
+            result = "failed" if diagnosis["failed"] else "ok"
+            output = diagnosis["report"]
+            root = diagnosis["root"]
+            if root:
+                install_root = {"path": str(root.path), "owner": root.owner_name}
+        document[manager.id] = {
+            "id": manager.id,
+            "name": manager.name,
+            "result": result,
+            "output": output,
+            "install_root": install_root,
+            "errors": serialized_errors(manager),
+        }
+    return document
+
+
 @mpm.command(
     aliases=["check", "diagnose"],
     short_help="Diagnose managers health.",
@@ -1173,6 +1223,7 @@ def cleanup(ctx, orphans, cache, repair):
     examples=[
         ("Relay the self-diagnosis of every manager", "mpm doctor"),
         ("Diagnose one manager", "mpm --brew doctor"),
+        ("Print the report as JSON", "mpm --table-format json doctor"),
     ],
 )
 @pass_context
@@ -1195,19 +1246,26 @@ def doctor(ctx):
     drives, whether its credentials are ready, whether a password prompt would
     hold for the whole run, and the fix when they are not. It never prompts, and
     never changes the exit code.
+
+    With a serialization `--table-format` like `json`, the whole report is one
+    document: an `escalation` entry, then one entry per selected manager. Its
+    `result` is `ok`, `failed`, or `none` for a manager with no diagnostic verb.
     """
     # Escalation belongs to the host, so every selected manager counts, not only
     # those with a diagnostic verb. Probed before priming, which could warm the
     # credentials it reports on.
     selected = list(ctx.obj.selected_managers(allow_empty=True))
-    escalation = diagnose_escalation(selected).lines()
-    echo("Privilege escalation:")
-    for line in escalation:
-        echo(line)
-    echo()
-    # An empty selection stays the usual error, after the report. Selected
-    # managers that all lack a diagnostic verb are not one: the report above
-    # is then the whole diagnosis.
+    escalation = diagnose_escalation(selected)
+    # A serialized document is printed whole, once every manager answered.
+    serialized = ctx.meta[TABLE_FORMAT] in SERIALIZATION_FORMATS
+    if not serialized:
+        echo("Privilege escalation:")
+        for line in escalation.lines():
+            echo(line)
+        echo()
+    # An empty selection stays the usual error, after the text report. Selected
+    # managers that all lack a diagnostic verb are not one: the escalation is
+    # then the whole diagnosis, and nothing runs below.
     managers = list(
         ctx.obj.selected_managers(
             implements_operation=Operations.doctor,
@@ -1216,7 +1274,6 @@ def doctor(ctx):
     )
     if not managers:
         logging.warning("None of the selected managers has a diagnostic verb.")
-        return
     prime_sudo(ctx, managers, operations=(Operations.doctor,))
 
     def doctor_work(manager: PackageManager) -> tuple[str, dict]:
@@ -1225,7 +1282,7 @@ def doctor(ctx):
         # concurrent fan-out. Informational only: ownership never flips health.
         return manager.id, {
             "failed": not healthy,
-            "report": report,
+            "report": report.strip(),
             "root": inspect_install_root(manager),
         }
 
@@ -1236,23 +1293,24 @@ def doctor(ctx):
         "Diagnosing", "Diagnosed", managers, doctor_work, report_state=True
     )
 
-    unhealthy = []
-    for manager_id, data in results:
-        # A skipped manager leaves its input-order slot empty.
-        if not manager_id:
-            continue
-        if data.get("failed"):
-            unhealthy.append(manager_id)
-        report = (data.get("report") or "").strip()
-        root = data.get("root")
-        if report or root:
-            echo(f"{theme().invoked_command(manager_id)}:")
-            if root:
-                echo(f"Install root: {root.path} (owned by {root.owner_name})")
-            if report:
-                echo(report)
-            echo()
+    diagnoses = dict(results)
+    if serialized:
+        print_serialized(ctx, _doctor_document(escalation, selected, diagnoses))
+    else:
+        for manager_id, diagnosis in diagnoses.items():
+            report = diagnosis["report"]
+            root = diagnosis["root"]
+            if report or root:
+                echo(f"{theme().invoked_command(manager_id)}:")
+                if root:
+                    echo(f"Install root: {root.path} (owned by {root.owner_name})")
+                if report:
+                    echo(report)
+                echo()
 
+    unhealthy = [
+        manager_id for manager_id, diagnosis in diagnoses.items() if diagnosis["failed"]
+    ]
     if unhealthy:
         plural = "s" if len(unhealthy) > 1 else ""
         fail_unless_zero_exit(

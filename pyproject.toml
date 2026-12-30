@@ -610,24 +610,30 @@ lint.ignore = [ "root-logger-call" ]
 # suppresses either, since the checker never sees the whole word. Any acronym
 # carrying a lowercase suffix needs its own entry here.
 default.extend-identifiers = { Github = "GitHub", IOS = "iOS", Javascript = "JavaScript", MacOS = "macOS", PATCHed = "PATCHed", PNGs = "PNGs", PyPi = "PyPI", Typescript = "TypeScript" }
-# False positives: "astroid" is a Python AST library (not "asteroid"); "certifi" is the CA bundle package a dependency graph lists under requests (not "certify"); "oject" appears when "pyproject.toml" is split across line breaks in CLI help output; "sur" is macOS 11 Big Sur and Homebrew's big_sur bottle tag (not "sure").
+# False positives: "arbitre" is the GitHub Actions linter that `repomatic run` pins, configured under `[tool.arbitre]` (not "arbiter"); "astroid" is a Python AST library (not "asteroid"); "certifi" is the CA bundle package a dependency graph lists under requests (not "certify"); "oject" appears when "pyproject.toml" is split across line breaks in CLI help output; "sur" is macOS 11 Big Sur and Homebrew's big_sur bottle tag (not "sure"); "unparseable" is a valid spelling of "unparsable".
 # `repomatic init` keeps the entries a repository adds to this table and to
 # `extend-identifiers`, but it rewrites their comments. To keep the reason for
 # an entry, use an `extend-ignore-identifiers-re` item anchored on it instead.
 # `repomatic init` keeps the comment above each of its items. An item that
 # replaces an entry of this table starts with `(?i)`: this table matches a word
 # in any case, and a pattern without the flag matches only the case it spells.
-default.extend-words = { astroid = "astroid", certifi = "certifi", oject = "oject", sur = "sur" }
+default.extend-words = { arbitre = "arbitre", astroid = "astroid", certifi = "certifi", oject = "oject", sur = "sur", unparseable = "unparseable" }
 # Skip content between <!-- typos:off --> and <!-- typos:on --> markers.
 default.extend-ignore-re = [
   "(?s)<!-- typos:off -->.*?<!-- typos:on -->",
+  # `Contents/MacOS` is the folder of a macOS app bundle that holds its
+  # executable. The `MacOS` correction of `extend-identifiers` rewrites it to
+  # `macOS`, a folder no bundle has, so a case-sensitive volume misses the
+  # executable. Anchored on the `Contents` parent, in a path or a `pathlib`
+  # join, which keeps a standalone `MacOS` checked.
+  "\\bContents\\W{1,5}MacOS\\b",
   # `{qeury}` is an intentional typo example: the definition schema rejects unknown
   # placeholders at load time, and docs/overrides.md, config.py and the
   # `typoed-placeholder` test case all demonstrate that rejection with it.
   "\\{qeury\\}",
   # Guix base32 source hashes are random strings; typos otherwise mangles embedded
   # letter runs (`adn` to `and`), corrupting the hash.
-  'base32 "[0-9a-z]{52}"',
+  "base32 \"[0-9a-z]{52}\"",
   # `meged` is AppMan's own typo, quoted verbatim on the unsupported page.
   # Correcting it would misquote the source, and the autofix job rewrites it
   # unprompted rather than reporting it, `merged` being an unambiguous

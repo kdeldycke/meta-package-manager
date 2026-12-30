@@ -10,7 +10,7 @@ permissions: {}
 jobs:
 
   metrics:
-    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@fbb99a04648e6137634a56d25711d15741248acc # v8.6.0
+    uses: kdeldycke/repomatic/.github/workflows/metrics.yaml@92761facbd308f8e32dbbe00244c44c207d4566d # v9.0.0
     permissions:
       contents: write
       pull-requests: write

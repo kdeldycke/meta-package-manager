@@ -50,6 +50,7 @@
 - [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `cpan`, `gem`, `npm`, `pip` or `uv` on the runtime of the system, whose packages it installs.
 - [mpm] Draw the managers that share package folders on the concurrency page.
 - [mpm] Add a Linux distributions page for Omarchy, Asahi Linux, Aurora Silicon and Gravity Linux, which leave the unsupported managers page.
+- [mpm] Show a banner for mpm.app at the top of each documentation page, in place of the call for sponsors.
 
 ## [`8.4.0` (2026-12-21)](https://github.com/kdeldycke/meta-package-manager/compare/v8.3.1...v8.4.0)
 

@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import re
 import tomllib
-from datetime import date
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
-from click_extra.sphinx.announcement import years_since
 from docutils import nodes
 from extra_platforms import is_github_ci
 from sphinx.util import logging
@@ -52,10 +50,6 @@ project = " ".join(word.title() for word in project_id.split("-"))
 # GitHub account owning the project. Factored out so a rename touches one line
 # instead of every URL built from it below (repository, sponsors, social card).
 github_user = "kdeldycke"
-
-# Whole years since `1.0.0` (2016-07-05), the oldest entry of the changelog, for
-# the announcement banner below.
-maintained_years = years_since(date(2016, 7, 5))
 
 # Addons.
 extensions = [
@@ -304,21 +298,17 @@ html_theme_options = {
     "source_repository": f"https://github.com/{github_user}/{project_id}",
     "source_branch": "main",
     "source_directory": "docs/",
-    # Sits atop every page, so it stays a single line and leads with the track
-    # record rather than pleading scarcity: how thin the maintenance is says
-    # nothing to a reader who has not yet decided the project is worth funding.
-    # The age is recomputed at build time, so the claim never goes stale. Each
-    # call to action opens on its emoji, which gives the eye two markers to land
-    # on in a line that is otherwise unbroken prose.
+    # The banner of mpm.app, which the last entry of `html_css_files` draws. The
+    # documentation of the app, in kdeldycke/mpm-app, has the same one: change its
+    # docs/conf.py too.
     "announcement": (
-        f"{project} has been maintained for {maintained_years}+ years, and is "
-        "free to use. You can help if you "
-        "<strong><a class='reference external' "
-        f"href='https://github.com/sponsors/{github_user}'>"
-        "🤝 purchase business support</a></strong> or "
-        "<strong><a class='reference external' "
-        f"href='https://github.com/sponsors/{github_user}'>"
-        "🫶 sponsor the project</a></strong>."
+        '<span class="words"><strong>Upgrade packages from the menu bar.</strong> '
+        '<span class="details">Checks 40+ package managers, and upgrades what is '
+        "outdated in one click.</span> "
+        '<a class="button macos" href="https://mpm.run/app/install/" '
+        'aria-label="Install mpm.app on macOS">Install mpm.app</a> '
+        '<a class="button linux" href="https://mpm.run/app/gnome-shell/">'
+        "Linux (GNOME)</a></span>"
     ),
 }
 
@@ -445,7 +435,14 @@ sitemap_url_scheme = "{link}"
 # patterns match the links sphinx-sitemap records, which the `dirhtml` builder
 # ends with a slash instead of `.html`.
 sitemap_excludes = ["genindex/", "py-modindex/", "search/"]
-html_css_files = ["custom.css", "manager-index.css", "table-crosshair.css"]
+html_css_files = [
+    "custom.css",
+    "manager-index.css",
+    "table-crosshair.css",
+    # kdeldycke/mpm-app publishes this one at the root of the host, with the
+    # pictures of the app that it shows.
+    urljoin(docs_site_url, "/_static/app-banner.css"),
+]
 html_js_files = ["manager-index.js", "table-crosshair.js"]
 
 # Copy the commands of a session block alone, without their prompt: `$ ` for a

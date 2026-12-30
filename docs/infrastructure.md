@@ -76,6 +76,8 @@ Some files of `/cli/_static/` go the other way, published for consumers that thi
 
 The Chocolatey community repository refuses GitHub raw as an icon host and asks for a static CDN, and `mpm.run` is the only static CDN the project controls. These paths are public contracts rather than build artifacts, which `docs/conf.py` records beside the `html_static_path` entries that ship them.
 
+One file comes from the root of the host: each page loads `/_static/app-banner.css`, which draws the banner of mpm.app. [mpm-app](https://github.com/kdeldycke/mpm-app) publishes it, with the pictures it shows, and has the same banner on its own pages. Change the `announcement` option in the `docs/conf.py` of both repositories together, and deploy mpm-app first.
+
 ## One declaration of the canonical URL
 
 The address is declared once, as `[project.urls] Documentation` in `pyproject.toml`, because two consumers need it and only one of them can read that file:

@@ -55,14 +55,12 @@ from .execution import CLIError, CLIExecutor, highlight_cli_name
 from .package import EMPTY_METADATA, Package, PackageMetadata
 from .platforms import UNSUPPORTED_PLATFORMS
 from .sudo import _resolved_sudo, _running_as_root
-from .version import VersionRange
+from .version import TokenizedString, VersionRange
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Mapping
     from typing import Any, Final
-
-    from .version import TokenizedString
 
 
 COOLDOWN_EXEMPT = datetime.min.replace(tzinfo=UTC)
@@ -198,6 +196,23 @@ def _json_field(item: dict, selector: str) -> Any:
         return None
     position = int(index)
     return value[position] if position < len(value) else None
+
+
+def _is_older(package: Package, kept: Package) -> bool:
+    """Whether `package` holds an older version than `kept`, an earlier row of its ID.
+
+    Read by `PackageManager._read_inventory`, to keep the highest version of a
+    package ID that a listing holds several times. `False` where the version
+    ordering cannot tell: a version is unknown, or carries a hex hash, which the
+    ordering compares as a string.
+    """
+    new = package.installed_version
+    old = kept.installed_version
+    if not isinstance(new, TokenizedString) or not isinstance(old, TokenizedString):
+        return False
+    if new.has_hex_hash or old.has_hex_hash:
+        return False
+    return new < old
 
 
 class UnlistedPackageError(Exception):
@@ -1125,10 +1140,20 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         instead of raising, which {meth}`new_errors` collects. Either one makes
         the reading untrustworthy, and a partial inventory diffed against a
         complete one reads as a wave of removals, so both return `None`.
+
+        A listing can hold one package ID several times: `asdf` lists a tool once
+        per installed version, and `pmerge` a package once per slot. The reading
+        keeps the highest version, whatever order the listing comes in, so it
+        moves when an upgrade adds a newer version. Where the ordering cannot tell
+        two versions apart, the later one wins.
         """
         try:
             with self.acting_as(operation), self.new_errors() as errors:
-                inventory = {package.id: package for package in listing()}
+                inventory: dict[str, Package] = {}
+                for package in listing():
+                    kept = inventory.get(package.id)
+                    if kept is None or not _is_older(package, kept):
+                        inventory[package.id] = package
         except CLIError:
             return None
         return None if errors else inventory

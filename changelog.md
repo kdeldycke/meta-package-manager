@@ -29,6 +29,7 @@
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 - [dnf,dnf5,yum] Fix the change report, which skipped every dependency and showed a release-only upgrade, like `1.0-1` to `1.0-2`, as still outdated. Closes [#2270](https://github.com/kdeldycke/meta-package-manager/issues/2270).
+- [asdf,mise,mpm,pmerge] Fix the change report, which read a package installed at several versions at the last version listed instead of the highest.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.

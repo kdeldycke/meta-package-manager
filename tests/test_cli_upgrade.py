@@ -285,6 +285,37 @@ def test_installed_inventory_drops_the_memoized_views(fake_pool):
     assert "installed_ids" not in vars(fake_pool)
 
 
+@pytest.mark.parametrize(
+    ("versions", "kept"),
+    (
+        pytest.param(("7.3.10", "7.3.8", "7.3.9"), "7.3.10", id="text-order"),
+        pytest.param(("7.3.8", "7.3.10", "7.3.9"), "7.3.10", id="newest-in-between"),
+        pytest.param(
+            ("2.4+f4e5d6c", "2.4+a1b2c3d"), "2.4+a1b2c3d", id="hex-hash-later-wins"
+        ),
+    ),
+)
+def test_installed_inventory_keeps_the_highest_version(
+    fake_pool, monkeypatch, versions, kept
+):
+    """A package ID listed several times reads at its highest version.
+
+    `asdf` lists a tool once per installed version. Keeping the last version
+    listed made an upgrade read as no move when the new version comes first in
+    the listing. Two versions that differ by a hex hash have no order, so the
+    later one wins.
+    """
+
+    def listing(manager):
+        for version in versions:
+            yield manager.package(id="fake-pkg-alpha", installed_version=version)
+
+    monkeypatch.setattr(FakeManager, "installed", property(listing))
+    inventory = fake_pool.installed_inventory()
+    assert inventory is not None
+    assert str(inventory["fake-pkg-alpha"].installed_version) == kept
+
+
 def test_upgrade_all_takes_the_listing_it_is_handed(monkeypatch):
     """A full upgrade handed `outdated_ids` never lists the outdated packages."""
     manager = FakeManager()

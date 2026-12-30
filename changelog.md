@@ -6,6 +6,7 @@
 > This version is **not released yet** and is under active development.
 
 - **Breaking:** [aura,dkp-pacman,pacaur,pacman,paru,pikaur,trizen,yay] Remove `sync`, whose refresh of the sync databases without a full upgrade started a partial upgrade, which Arch Linux does not support.
+- **Breaking:** [mpm] Remove the Nix definition and the flake of the repository. Install the `meta-package-manager` package of an unstable nixpkgs channel instead.
 - [brew] Keep the old formula of `mpm` from the cleanup of `brew` during an upgrade of `mpm` by `mpm`, which deleted the files of the `mpm` that ran the upgrade.
 - [cards] Add `cards`, the package manager of NuTyX, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [pkgman] Add `pkgman`, the package manager of Haiku, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.
@@ -41,8 +42,6 @@
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Move the documentation under `https://mpm.run/cli/`, and redirect each former address to its new page.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.
-- [mpm] Lead the Nix install instructions with the nixpkgs package, which the unstable channels ship.
-- [mpm] Build the in-repo Nix recipe with the `click` of nixpkgs, whose unstable and `26.11` channels ship the `8.5.1` it needs.
 - [cpan,gem,mpm,npm,pip,uv] Fix the report of the commands that change packages, which listed under `cpan`, `gem`, `npm`, `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
 - [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `cpan`, `gem`, `npm`, `pip` or `uv` on the runtime of the system, whose packages it installs.

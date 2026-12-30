@@ -203,14 +203,14 @@ $ nix-env --install --attr nixpkgs.meta-package-manager
 
 NixOS names its channel `nixos`, so the attribute is `nixos.meta-package-manager` there.
 
-On flake-enabled systems, you can run it without installing:
+On flake-enabled systems, you can run it without installing, whatever your channel:
 
 ```{code-block} shell-session
-$ nix run nixpkgs#meta-package-manager -- --version
+$ nix run github:NixOS/nixpkgs/nixpkgs-unstable#meta-package-manager -- --version
 ```
 
 ```{tip}
-The package [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), after the `26.11` branch-off, so that stable release does not ship it. To get a version that your channel does not ship yet, build [the definition maintained in the repository](packaging.md#nix).
+The package [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), after the `26.11` branch-off, so that stable release does not ship it.
 ```
 `````
 

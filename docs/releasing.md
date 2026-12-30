@@ -6,7 +6,6 @@ The release process is automated via reusable workflows from [`kdeldycke/repomat
 
 - Python source distributions (`.whl`, `.tar.gz`) uploaded to [PyPI](https://pypi.org/project/meta-package-manager/)
 - Nuitka-compiled standalone binaries for Linux, macOS, and Windows (x64 and ARM64) attached to [GitHub Releases](https://github.com/kdeldycke/meta-package-manager/releases)
-- A [Nix package definition](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix) for NixOS/Nix
 
 All release artifacts are signed with [GitHub Artifact Attestations](https://docs.github.com/en/actions/security-guides/using-artifact-attestations-to-establish-provenance-for-builds) providing [SLSA v1 provenance](https://slsa.dev/spec/v1.0/).
 
@@ -24,19 +23,17 @@ The package directory name must match the nuspec basename: this is enforced by [
 
 ## Nix
 
-The Nix package definition is maintained in-tree at `packaging/nix/`, and nixpkgs carries its own since [NixOS/nixpkgs#506145](https://github.com/NixOS/nixpkgs/pull/506145). The [`nix`](managers/nix.md) job in `release.yaml` runs after the main release, computes the SRI hash of the GitHub source tarball using `nix-prefetch-url`, and updates `package.nix`. The job opens a PR to this repository with the updated definition, and each version bump then goes to nixpkgs as a pull request of its own. A definition carrying an `# update-hold:` comment is left as is, and the comment gives the reason. The job opens no PR when no definition changed.
-
-Two dependencies (`click-extra` and `extra-platforms`) are also bundled in `packaging/nix/`, at the releases the newest `mpm` needs, which nixpkgs can lag behind. So is `cloup` `4.0.0`, which the stable `26.11` channel lacks. `overlay.nix` adds them to the Python package set, and both `default.nix` and `flake.nix` read it. Once the nixpkgs channels catch up, the overlay and bundled dependencies become unnecessary.
+`meta-package-manager` and its dependencies are [part of nixpkgs](https://search.nixos.org/packages?channel=unstable&query=meta-package-manager) upstream, merged via [NixOS/nixpkgs#506145](https://github.com/NixOS/nixpkgs/pull/506145) on 2026-12-21. No job of this repository prepares a Nix bump: each one is a pull request to [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs), as the [packaging page](packaging.md#nix) describes.
 
 ## Channels refreshed by hand
 
-Only the Guix and Nix definitions have a bump job in `release.yaml`. The channels below are refreshed by hand as part of each release. The [packaging page](packaging.md#channels) catalogs their build instructions and upstream submission statuses.
+No job of `release.yaml` bumps a packaging spec: the channels below are refreshed by hand as part of each release. The [packaging page](packaging.md#channels) catalogs their build instructions and upstream submission statuses.
 
 - The Alpine APKBUILD overlay (`packaging/alpine/`) pins the released version and the checksums of its source archives.
 - The Chocolatey nuspec (`packaging/choco/`) pins the released version and the checksums of the Windows binaries.
 - The openSUSE spec (`packaging/opensuse/`) pins the released version, and its `.changes` file logs it.
 - The Ubuntu PPA has no pin: `packaging/ppa/build-source.py` packages the newest tag, and each series is uploaded by hand.
-- The MacPorts ports, the AUR package and the Guix package are bumped in their distributions, by pull request: the [packaging page](packaging.md#packaged-downstream) gives each process. Homebrew and Scoop bump theirs on their own.
+- The MacPorts ports, the AUR package, the Guix package and the nixpkgs packages are bumped in their distributions, by pull request: the [packaging page](packaging.md#packaged-downstream) gives each process. Homebrew and Scoop bump theirs on their own.
 
 ## Antivirus false positives on Windows binaries
 

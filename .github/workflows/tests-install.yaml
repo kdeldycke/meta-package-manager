@@ -8,7 +8,6 @@ name: 🏪 Test distributors
       - .github/workflows/tests-install.yaml
       - packaging/alpine/**
       - packaging/choco/**
-      - packaging/nix/**
       - packaging/opensuse/**
       - packaging/ppa/**
   pull_request:
@@ -16,7 +15,6 @@ name: 🏪 Test distributors
       - .github/workflows/tests-install.yaml
       - packaging/alpine/**
       - packaging/choco/**
-      - packaging/nix/**
       - packaging/opensuse/**
       - packaging/ppa/**
   workflow_dispatch:
@@ -33,10 +31,10 @@ concurrency:
 # Test that mpm is installable from each distribution channel. Most jobs
 # install the released artifact from external feeds (PyPI, Homebrew, Scoop,
 # GitHub Releases, etc.). The `*-source` jobs install from the in-repo
-# packaging specs (packaging/alpine/, packaging/choco/, packaging/nix/,
-# packaging/opensuse/, packaging/ppa/) and validate the build
-# instructions documented in docs/packaging.md. A channel keeps an in-repo spec
-# only until mpm lands in its distribution, per docs/add-packaging-channel.md.
+# packaging specs (packaging/alpine/, packaging/choco/, packaging/opensuse/,
+# packaging/ppa/) and validate the build instructions documented in
+# docs/packaging.md. A channel keeps an in-repo spec only until mpm lands in its
+# distribution, per docs/add-packaging-channel.md.
 #
 # Each job installing from a distribution's own repository waits on
 # `newest-release`, and writes a line to its step summary when the version it
@@ -453,45 +451,6 @@ jobs:
           mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
-
-  # https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix
-  # Install from the in-repo Nix definition, mirroring the documented build
-  # instructions, which give the newest release ahead of nixpkgs.
-  # No macos-15-intel entry: nixpkgs 26.11 dropped x86_64-darwin support.
-  nix-source:
-    name: "✅ nix-source (${{ matrix.os }})"
-    strategy:
-      fail-fast: false
-      matrix:
-        os:
-          - ubuntu-26.04-arm
-          - ubuntu-26.04
-          - macos-26
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
-        with:
-          nix_path: nixpkgs=channel:nixos-unstable
-          # Nix leaves the build sandbox off on macOS, while Hydra and
-          # nixpkgs-review both build with it on. Force it so this job matches
-          # what nixpkgs reviewers run: the sandbox cuts the build off from the
-          # macOS resolver, so a test binding to `localhost` fails there and
-          # nowhere else. Already the default on Linux.
-          extra_nix_config: sandbox = true
-      # Report what the override resolved to: the whole reason this job and the
-      # reviewers' disagreed for months was a sandbox mode no log ever printed.
-      - run: nix config show sandbox
-      - run: nix-env --file ./packaging/nix --install
-      - run: mpm --version
-      # docs/install.md offers the flake as a second entry point into the same
-      # overlay, and nothing built it: its copy of the cloup override sat
-      # broken for three weeks. Costs nothing whenever the flake's nixpkgs
-      # input resolves to the revision the channel above already built.
-      - run: nix build --no-link --print-build-logs ./packaging/nix
 
   # https://build.opensuse.org/package/show/home:kdeldycke/meta-package-manager
   # https://build.opensuse.org/request/show/1399593

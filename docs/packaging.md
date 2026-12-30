@@ -6,7 +6,7 @@
 
 This page is for distribution packagers, and for anyone building `mpm` from the packaging specs maintained in this repository: how to wire the test suite into a package build, which dependency constraints to pin against, and where each distribution channel stands.
 
-To install `mpm` on your own system, head to the [installation methods](install.md) instead. For the release-time automation that keeps the in-repo specs fresh, see the [releasing page](releasing.md).
+To install `mpm` on your own system, head to the [installation methods](install.md) instead. For how the in-repo specs are refreshed at each release, see the [releasing page](releasing.md).
 
 ## Test suite
 
@@ -46,7 +46,7 @@ When the Alpine recipe in `packaging/` moves past `8.3.0`, drop the `--deselect`
 ```
 
 ```{todo}
-When a recipe in `packaging/` moves past `8.3.0`, drop `pytest-xdist` from its test dependencies: the next release registers the `xdist_group` marker without it. The Nix recipe can keep it, since it spreads the suite over the build cores.
+When a recipe in `packaging/` moves past `8.3.0`, drop `pytest-xdist` from its test dependencies: the next release registers the `xdist_group` marker without it.
 ```
 
 ```{todo}
@@ -90,26 +90,26 @@ A channel keeps its spec in this repository only until `mpm` lands in the distri
 
 The channels packaged downstream:
 
-| Channel          | Recipe                                                                                                                                                                       | Status                                                                           | CI check                                                                             | How a release reaches it        |
-| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------ |
-| Arch Linux (AUR) | [`meta-package-manager`](https://aur.archlinux.org/packages/meta-package-manager), [`meta-package-manager-bin`](https://aur.archlinux.org/packages/meta-package-manager-bin) | released                                                                         | [`pacaur`](managers/pacaur.md), [`paru`](managers/paru.md), [`yay`](managers/yay.md) | [pull request](#arch-linux-aur) |
-| Guix             | [`package-management.scm`](https://codeberg.org/guix/guix/src/branch/master/gnu/packages/package-management.scm)                                                             | [landed on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047), ships `7.6.1` | [`guix`](managers/guix.md)                                                           | [pull request](#guix)           |
-| Homebrew         | [`meta-package-manager.rb`](https://github.com/Homebrew/homebrew-core/blob/main/Formula/m/meta-package-manager.rb)                                                           | released                                                                         | [`brew`](managers/brew.md)                                                           | [automated](#homebrew)          |
-| MacPorts         | [`Portfile`](https://github.com/macports/macports-ports/blob/master/sysutils/meta-package-manager/Portfile)                                                                  | [landed on 2026-07-22](https://github.com/macports/macports-ports/pull/33609)    | [`macports`](managers/macports.md)                                                   | [pull request](#macports)       |
-| Scoop            | [`meta-package-manager.json`](https://github.com/ScoopInstaller/Main/blob/master/bucket/meta-package-manager.json)                                                           | released                                                                         | [`scoop`](managers/scoop.md)                                                         | [automated](#scoop)             |
-| Ubuntu (deb-get) | [`meta-package-manager`](https://github.com/wimpysworld/deb-get/blob/main/01-main/packages/meta-package-manager)                                                             | [landed on 2026-12-04](https://github.com/wimpysworld/deb-get/pull/2036)         | —                                                                                    | [PPA upload](#ubuntu-ppa)       |
+| Channel          | Recipe                                                                                                                                                                       | Status                                                                                         | CI check                                                                             | How a release reaches it        |
+| :--------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :----------------------------------------------------------------------------------- | :------------------------------ |
+| Arch Linux (AUR) | [`meta-package-manager`](https://aur.archlinux.org/packages/meta-package-manager), [`meta-package-manager-bin`](https://aur.archlinux.org/packages/meta-package-manager-bin) | released                                                                                       | [`pacaur`](managers/pacaur.md), [`paru`](managers/paru.md), [`yay`](managers/yay.md) | [pull request](#arch-linux-aur) |
+| Guix             | [`package-management.scm`](https://codeberg.org/guix/guix/src/branch/master/gnu/packages/package-management.scm)                                                             | [landed on 2026-06-28](https://codeberg.org/guix/guix/pulls/8047), ships `7.6.1`               | [`guix`](managers/guix.md)                                                           | [pull request](#guix)           |
+| Homebrew         | [`meta-package-manager.rb`](https://github.com/Homebrew/homebrew-core/blob/main/Formula/m/meta-package-manager.rb)                                                           | released                                                                                       | [`brew`](managers/brew.md)                                                           | [automated](#homebrew)          |
+| MacPorts         | [`Portfile`](https://github.com/macports/macports-ports/blob/master/sysutils/meta-package-manager/Portfile)                                                                  | [landed on 2026-07-22](https://github.com/macports/macports-ports/pull/33609)                  | [`macports`](managers/macports.md)                                                   | [pull request](#macports)       |
+| Nix              | [`package.nix`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/me/meta-package-manager/package.nix)                                                               | [landed on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), on the unstable channels | [`nix`](managers/nix.md)                                                             | [pull request](#nix)            |
+| Scoop            | [`meta-package-manager.json`](https://github.com/ScoopInstaller/Main/blob/master/bucket/meta-package-manager.json)                                                           | released                                                                                       | [`scoop`](managers/scoop.md)                                                         | [automated](#scoop)             |
+| Ubuntu (deb-get) | [`meta-package-manager`](https://github.com/wimpysworld/deb-get/blob/main/01-main/packages/meta-package-manager)                                                             | [landed on 2026-12-04](https://github.com/wimpysworld/deb-get/pull/2036)                       | —                                                                                    | [PPA upload](#ubuntu-ppa)       |
 
 The channels built from this repository:
 
-| Channel      | Spec                                                                                                                   | Upstream status                                                                                | CI check                               | Release bump |
-| :----------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------- | :----------- |
-| Alpine Linux | [`packaging/alpine/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/alpine)                    | [pending review](https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/105566)         | `apk-source`                           | manual       |
-| Chocolatey   | [`packaging/choco/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager) | [community repository rejected the submission](binaries.md#impact-on-chocolatey)               | `choco-source`                         | manual       |
-| Nix          | [`packaging/nix/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix)                          | [landed on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), on the unstable channels | `nix-source`, [`nix`](managers/nix.md) | automated    |
-| openSUSE     | [`packaging/opensuse/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/opensuse)                | [pending review](https://build.opensuse.org/request/show/1399593)                              | `opensuse-source`                      | manual       |
-| Ubuntu (PPA) | [`packaging/ppa/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/ppa)                          | [published](https://launchpad.net/~kdeldycke/+archive/ubuntu/mpm)                              | `ppa-source`, `ppa`                    | manual       |
+| Channel      | Spec                                                                                                                   | Upstream status                                                                        | CI check            |
+| :----------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :------------------ |
+| Alpine Linux | [`packaging/alpine/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/alpine)                    | [pending review](https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/105566) | `apk-source`        |
+| Chocolatey   | [`packaging/choco/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager) | [community repository rejected the submission](binaries.md#impact-on-chocolatey)       | `choco-source`      |
+| openSUSE     | [`packaging/opensuse/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/opensuse)                | [pending review](https://build.opensuse.org/request/show/1399593)                      | `opensuse-source`   |
+| Ubuntu (PPA) | [`packaging/ppa/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/ppa)                          | [published](https://launchpad.net/~kdeldycke/+archive/ubuntu/mpm)                      | `ppa-source`, `ppa` |
 
-The jobs of [`tests-install.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/tests-install.yaml) run on a weekly schedule. The `*-source` jobs build and install each in-repo spec, also on every change to it. The other jobs install each published package. Each one that installs from a distribution's own repository adds a line to its step summary when the version it installed trails the newest release. Automated bumps are performed by `release.yaml` jobs right after each release (see [releasing](releasing.md)). The channels marked manual are refreshed by hand at each release. An in-repo spec of that kind pins the released version, and the PPA is uploaded once per series.
+The jobs of [`tests-install.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/tests-install.yaml) run on a weekly schedule. The `*-source` jobs build and install each in-repo spec, also on every change to it. The other jobs install each published package. Each one that installs from a distribution's own repository adds a line to its step summary when the version it installed trails the newest release. The channels built from this repository are refreshed by hand at each release (see [releasing](releasing.md)): an in-repo spec pins the released version, and the PPA is uploaded once per series.
 
 ## Packaged downstream
 
@@ -147,6 +147,15 @@ The [formula](https://github.com/Homebrew/homebrew-core/blob/main/Formula/m/meta
 - `port lint --nitpick <port>` and `port test <port>` pass before review. The CI of `macports-ports` installs the ports but never runs their test phase, and reviewers expect a passing `port test`.
 
 To test a bump before you submit it, add your clone of `macports-ports` to `/opt/local/etc/macports/sources.conf`, above the default source, as [local Portfile repositories](https://guide.macports.org/chunked/development.local-repositories.html) explains.
+
+### Nix
+
+`meta-package-manager` is in [`pkgs/by-name/me/meta-package-manager/package.nix`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/me/meta-package-manager/package.nix), and `python3Packages.click-extra` and `python3Packages.extra-platforms` are in `pkgs/development/python-modules/`. A bump is a pull request to [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs):
+
+- One commit per package, dependencies first. The subject reads `<package>: <old> -> <new>`, with `python3Packages.` before the name of a dependency, and the body links the release notes.
+- `nixfmt` passes on each file the bump touches.
+- [The merge bot](https://github.com/NixOS/nixpkgs/blob/master/ci/README.md#merge-bot-constraints) merges a pull request that touches `meta-package-manager` alone, when a maintainer of the package comments `@NixOS/nixpkgs-merge-bot merge`. A committer must approve the pull request first, unless a committer or the `r-ryantm` bot opened it.
+- The merge bot takes only packages under `pkgs/by-name/`, so a committer must merge a pull request that touches `click-extra` or `extra-platforms`.
 
 ### Scoop
 
@@ -191,46 +200,6 @@ Build and install from [the nuspec maintained in the repository](https://github.
 ```
 
 This is the only supported install route: the [Chocolatey community repository rejected the package](binaries.md#impact-on-chocolatey) over antivirus false positives on the bundled Windows binary.
-
-### Nix
-
-Build and install from [the definition maintained in the repository](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix):
-
-```{code-block} shell-session
-$ git clone https://github.com/kdeldycke/meta-package-manager.git
-$ nix-env -f ./meta-package-manager/packaging/nix -i
-```
-
-On flake-enabled systems:
-
-```{code-block} shell-session
-$ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
-```
-
-`meta-package-manager` [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), in [`package.nix`](https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/me/meta-package-manager/package.nix), with `python3Packages.click-extra` and `python3Packages.extra-platforms`. A bump is a pull request to [NixOS/nixpkgs](https://github.com/NixOS/nixpkgs):
-
-- One commit per package, dependencies first. The subject reads `python3Packages.<package>: <old> -> <new>`, and the body links the release notes.
-- `nixfmt` passes on each file the bump touches.
-- [The merge bot](https://github.com/NixOS/nixpkgs/blob/master/ci/README.md#merge-bot-constraints) merges a pull request that touches `meta-package-manager` alone, when a maintainer of the package comments `@NixOS/nixpkgs-merge-bot merge`. A committer must approve the pull request first, unless a committer or the `r-ryantm` bot opened it.
-- The merge bot takes only packages under `pkgs/by-name/`. `click-extra` and `extra-platforms` are under `pkgs/development/python-modules/`, so a committer must merge a pull request that touches one of them.
-
-The unstable channels ship `meta-package-manager`, and the stable `26.11` does not. It installs with:
-
-```{code-block} shell-session
-$ nix-env --install --attr nixpkgs.meta-package-manager
-```
-
-Or, without installing:
-
-```{code-block} shell-session
-$ nix-shell -p meta-package-manager --run "mpm --version"
-```
-
-On flake-enabled systems:
-
-```{code-block} shell-session
-$ nix run nixpkgs#meta-package-manager -- --version
-```
 
 ### openSUSE
 

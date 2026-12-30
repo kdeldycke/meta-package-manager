@@ -17,6 +17,9 @@
 
 from __future__ import annotations
 
+import errno
+import os
+import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from functools import partial
 from operator import attrgetter
@@ -32,6 +35,7 @@ from meta_package_manager.dispatch import merge_into_probe_lanes
 from meta_package_manager.managers.dnf import DNF, DNF5, YUM
 from meta_package_manager.pool import ManagerPool, manager_classes, pool
 from meta_package_manager.sudo import _running_as_root
+from meta_package_manager.version import parse_version
 
 from .destructive_plan import destructive_group
 from .fake_manager import ChangingFakeManager, FakeManager, TimingOutFakeManager
@@ -520,6 +524,22 @@ def queries_through_a_cli(monkeypatch):
 
 
 @fixture
+def started_commands(monkeypatch):
+    """List each command that the test starts, and let none of them run.
+
+    A command fails to start like one whose binary is missing.
+    """
+    started = []
+
+    def refuse(args, *_, **__):
+        started.append(args)
+        raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), args[0])
+
+    monkeypatch.setattr(subprocess, "Popen", refuse)
+    return started
+
+
+@fixture
 def rpm_host(monkeypatch, tmp_path):
     """Return a function that makes `dnf`, `dnf5` and `yum` the whole pool.
 
@@ -528,7 +548,9 @@ def rpm_host(monkeypatch, tmp_path):
     command exists, except `dnf` on the binary of dnf5, whose version is too high.
 
     No version probe runs. The managers are new instances, so no value that a test
-    caches on them reaches the next test.
+    caches on them reaches the next test. Each one passes for supported, as the
+    suite also runs on macOS. Each command passes for executable, as its binary is
+    an empty file.
     """
     if is_any_windows():
         pytest.skip("A symlink needs privileges on Windows.")
@@ -544,8 +566,12 @@ def rpm_host(monkeypatch, tmp_path):
                 command = folder / manager.id
                 (tmp_path / binary).touch()
                 command.symlink_to(tmp_path / binary)
+            version = "5.4.8.0" if binary == "dnf5" else "4.24.0"
             vars(manager).update(
+                supported=True,
                 cli_path=command,
+                executable=bool(command),
+                version=parse_version(version) if command else None,
                 available=bool(command) and (manager.id, binary) != ("dnf", "dnf5"),
             )
             monkeypatch.setitem(pool.register, manager.id, manager)

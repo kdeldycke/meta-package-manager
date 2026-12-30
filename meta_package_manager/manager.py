@@ -832,6 +832,21 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         platforms = cast("frozenset[Platform]", self.platforms)
         return any(p.current for p in platforms)
 
+    @property
+    def runnable(self) -> bool:
+        """Can this host start the manager at all?
+
+        `True` when the platform is {attr}`supported` and the CLI is {attr}`executable
+        <meta_package_manager.execution.CLIExecutor.executable>`. On another platform,
+        a binary of that name is likely a different tool, like the `make` of macOS for
+        the FreeBSD `ports`.
+
+        The managers that a specifier like `pkg:dnf/papaya` names need no more. The
+        user asked for that manager, so `mpm` runs it even when {attr}`available` is
+        `False` for its version, or for a condition that the manager adds itself.
+        """
+        return self.supported and self.executable
+
     @cached_property
     def fresh(self) -> bool:
         """Does the package manager match the version requirement?"""

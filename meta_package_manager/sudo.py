@@ -1589,8 +1589,8 @@ def prime_sudo(
     - the process is already root,
     - no selected manager escalates a command of this run, through mpm or
       internally,
-    - the host lacks the managers that would escalate, which a specifier can name,
-      like `pkg:apt/papaya` on macOS,
+    - the host cannot run the managers that would escalate, which a specifier can
+      name, like `pkg:apt/papaya` on macOS,
     - a dry run or a plan run (no state-changing CLI is executed),
     - already primed once this invocation (idempotent),
     - a forced policy names a manager that drops the cached credentials itself:
@@ -1610,7 +1610,7 @@ def prime_sudo(
       escalate, so the rare mid-run prompt is covered by the silent-call stall
       notice instead.
     """
-    managers = [manager for manager in managers if manager.cli_path]
+    managers = [manager for manager in managers if manager.runnable]
     # Root has nothing to escalate. Windows passes this guard like any other
     # host, since `gsudo` gives it an escalator to probe and a cache to warm.
     # `choco` is the one manager escalating by default there: a run without it

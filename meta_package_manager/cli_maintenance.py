@@ -250,7 +250,8 @@ def _acting_managers(
     the selection, like `gem` in `mpm --pip install pkg:gem/papaya`. A manager gets
     the options of the run, like `--dry-run`, from the selection, so the named ones
     go through a selection of their own. It drops none of them, as the user asked
-    for each one by name.
+    for each one by name: the command fails the packages of a manager that the host
+    cannot run.
 
     :param tied_ids: the manager that each specifier names, or `None`.
     """
@@ -288,7 +289,8 @@ def _dispatch_sourced_operation(
     (package, manager) concurrently across managers and serially within each (see
     {func}`meta_package_manager.dispatch.collect_per_package`). A package no manager
     recognizes is skipped with an error; any genuine failure exits non-zero with a
-    `critical` summary, matching `install`.
+    `critical` summary, matching `install`. A package tied to a manager that the
+    host cannot run is such a failure, and `mpm` runs no command for it.
 
     `apply_cooldown` gates each manager through {func}`cooldown_permits` first, so a
     release-introducing `upgrade` skips a manager that cannot honor an active cooldown;
@@ -338,11 +340,9 @@ def _dispatch_sourced_operation(
     # collect_per_package).
     failures_lock = threading.Lock()
     tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
-    # The `⊘` tasks of the managers the cooldown skips. They run no command, so no
-    # inventory reading frames them.
-    skipped_tasks: list[
-        tuple[PackageManager, Callable[[], tuple[bool | None, str]]]
-    ] = []
+    # The tasks that run no command, so no inventory reading frames them: `✘` for a
+    # manager the host cannot run, `⊘` for one the cooldown skips.
+    idle_tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
     # The package IDs each manager acts on, the ones an upgrade expects to move.
     requested: dict[str, set[str]] = {}
     permits = functools.cache(cooldown_permits)
@@ -398,12 +398,19 @@ def _dispatch_sourced_operation(
             + ", ".join(map(theme().invoked_command, sorted(source_manager_ids))),
         )
         # One task per (package, manager); a package acted on by two managers tallies as
-        # two. For upgrade, a manager that cannot honor an active cooldown gets a `⊘`
-        # task instead.
+        # two. A manager that the host cannot run gets a `✘` task instead. For upgrade,
+        # one that cannot honor an active cooldown gets a `⊘` task.
         for manager_id in sorted(source_manager_ids):
             manager = managers[manager_id]
+            if not manager.runnable:
+                failures.append(package_label(spec))
+                idle_tasks.append((
+                    manager,
+                    _refusal_task(manager, spec, operation.name),
+                ))
+                continue
             if apply_cooldown and not permits(manager):
-                skipped_tasks.append((
+                idle_tasks.append((
                     manager,
                     _cooldown_skip_task(manager.id, spec, operation.name),
                 ))
@@ -427,7 +434,7 @@ def _dispatch_sourced_operation(
         label,
         done_label,
         report.bracket(tasks, outdated=requested if report_outdated else None)
-        + skipped_tasks,
+        + idle_tasks,
         operation=operation.name,
     )
     report.show(ctx)
@@ -493,6 +500,31 @@ def _cooldown_skip_task(
     return task
 
 
+def _refusal_task(
+    manager: PackageManager, spec: Specifier, operation: str
+) -> Callable[[], tuple[bool | None, str]]:
+    """Build the task marking a package `✘` on a manager the host cannot run.
+
+    A specifier names that manager, so the package has no other candidate: the
+    caller records it as a failure. The task runs no command. It gives the reason on
+    the trail line, and in the log for the modes that hide the trail.
+
+    :param operation: the name of the operation the refusal stands for, which the
+        trail line names: `install`, `remove` or `upgrade`.
+    """
+
+    def task() -> tuple[bool | None, str]:
+        subject = operation_subject(manager.id, operation)
+        item = package_label(spec)
+        reason = manager.unavailable_reason
+        logging.info(
+            f"Could not {operation} {item}: {reason}.", extra={"label": subject}
+        )
+        return False, trail_label(subject, item, reason)
+
+    return task
+
+
 def tied_install_tasks(
     packages_per_managers: Mapping[str | None, Iterable[Specifier]],
     managers: Mapping[str, PackageManager],
@@ -512,7 +544,8 @@ def tied_install_tasks(
 
     A tied package has exactly one candidate manager, so a miss is final: the
     task records it in `unresolved_labels` (forcing a non-zero exit) and marks
-    the `✘` trail. A package held by the cooldown is `⊘`, and never
+    the `✘` trail. A package tied to a manager that the host cannot run is a miss
+    too, through `_refusal_task`. A package held by the cooldown is `⊘`, and never
     unresolved. A manager that cannot honor an active cooldown gets its tied
     packages dropped once, through `_cooldown_skip_task`.
 
@@ -520,19 +553,19 @@ def tied_install_tasks(
         options of the run.
     :param permits: the cooldown gate of the run. `install` passes the gate that
         its priority search reuses, so a manager the cooldown skips warns once.
-    :return: the install tasks, then the `⊘` tasks of the managers the cooldown
-        skips. The `⊘` tasks run no command, so the caller keeps them out of the
-        inventory readings of {class}`~meta_package_manager.cli.ChangeReport`.
+    :return: the install tasks, then the ones of the managers that the host cannot
+        run or the cooldown skips. These run no command, so the caller keeps them
+        out of the inventory readings of
+        {class}`~meta_package_manager.cli.ChangeReport`.
     """
     tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
-    skipped_tasks: list[
-        tuple[PackageManager, Callable[[], tuple[bool | None, str]]]
-    ] = []
+    idle_tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
     for manager_id, package_specs in packages_per_managers.items():
         if not manager_id:
             continue
         manager = managers[manager_id]
-        permitted = permits(manager)
+        runnable = manager.runnable
+        permitted = runnable and permits(manager)
         for spec in package_specs:
             if permitted:
                 task = package_task(
@@ -545,10 +578,14 @@ def tied_install_tasks(
                     record_failure=lambda s: unresolved_labels.append(package_label(s)),
                 )
                 tasks.append((manager, task))
-            else:
+            elif runnable:
                 task = _cooldown_skip_task(manager_id, spec, Operations.install.name)
-                skipped_tasks.append((manager, task))
-    return tasks, skipped_tasks
+                idle_tasks.append((manager, task))
+            else:
+                unresolved_labels.append(package_label(spec))
+                task = _refusal_task(manager, spec, Operations.install.name)
+                idle_tasks.append((manager, task))
+    return tasks, idle_tasks
 
 
 @mpm.command(
@@ -623,7 +660,7 @@ def install(ctx, packages_specs):
     # The tied packages and the priority search below share one gate, which
     # decides once per manager.
     permits = functools.cache(cooldown_permits)
-    tasks, skipped_tasks = tied_install_tasks(
+    tasks, idle_tasks = tied_install_tasks(
         packages_per_managers,
         managers,
         failures_lock,
@@ -631,8 +668,7 @@ def install(ctx, packages_specs):
         permits=permits,
     )
     # Frames each manager's installs with two inventory readings (see ChangeReport).
-    # The `⊘` tasks of the managers the cooldown skips run no command, so no reading
-    # frames them.
+    # The idle tasks run no command, so no reading frames them.
     report = ChangeReport()
 
     # Packages tied to a manager (purls) install concurrently across managers, serial
@@ -644,7 +680,7 @@ def install(ctx, packages_specs):
         collect_per_package(
             "Installing",
             "Installed",
-            report.bracket(tasks) + skipped_tasks,
+            report.bracket(tasks) + idle_tasks,
             operation=Operations.install.name,
         )
         report.show(ctx)
@@ -669,8 +705,8 @@ def install(ctx, packages_specs):
         ok, text = timed_task(task)
         installed_count += ok is True
         op.mark(ok, text)
-    # A manager the cooldown skips opens nothing: its `⊘` tasks run no command.
-    for _manager, task in skipped_tasks:
+    # The idle tasks run no command, so they open no manager.
+    for _manager, task in idle_tasks:
         op.mark(*timed_task(task))
 
     def trail(

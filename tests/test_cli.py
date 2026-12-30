@@ -53,7 +53,7 @@ from click_extra import (
     get_current_theme,
     strip_ansi,
 )
-from extra_platforms import is_any_windows
+from extra_platforms import current_platform, is_any_windows
 
 from meta_package_manager import __version__, bar_plugin
 from meta_package_manager.capabilities import Operations, implements
@@ -69,10 +69,11 @@ from meta_package_manager.cli import (
 from meta_package_manager.execution import CLIError
 from meta_package_manager.package import Package
 from meta_package_manager.pool import ManagerPool, pool
+from meta_package_manager.specifier import Specifier
 from meta_package_manager.sudo import UNANSWERED_PROMPT_DETAIL
 
 from .conftest import default_manager_ids
-from .fake_manager import FakeManager
+from .fake_manager import ChangingFakeManager, FakeManager
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
@@ -812,6 +813,109 @@ def test_specifier_names_a_manager_without_the_operation(
     assert result.exit_code == 1
     assert f"✘ {fake.id}.install: papaya" in result.stderr
     assert fake.dry_run
+
+
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+@pytest.mark.parametrize(
+    "options",
+    (
+        pytest.param((), id="real-run"),
+        pytest.param(("--dry-run",), id="dry-run"),
+        pytest.param(("--plan",), id="plan"),
+        # The cooldown skips a package with `⊘`, which is no failure.
+        pytest.param(("--cooldown", "7 days"), id="cooldown"),
+    ),
+)
+@pytest.mark.parametrize(
+    ("binaries", "supported", "reason"),
+    (
+        pytest.param(
+            {"dnf5": "dnf5"},
+            True,
+            "no executable named 'yum' found in PATH",
+            id="not-found",
+        ),
+        # The binary of that name is another tool, like `make` for `ports`.
+        pytest.param(
+            {"dnf5": "dnf5", "yum": "yum"},
+            False,
+            f"not supported on {current_platform().name}",
+            id="not-supported",
+        ),
+    ),
+)
+def test_specifier_names_a_manager_the_host_cannot_run(
+    invoke, rpm_host, started_commands, binaries, supported, reason, options, command
+):
+    """The package fails with the reason, and `mpm` runs nothing."""
+    rpm_host(**binaries)
+    vars(pool["yum"])["supported"] = supported
+    result = invoke(*options, "--no-sudo", command, "pkg:yum/papaya", color=False)
+    assert started_commands == []
+    assert f"✘ yum.{command}: papaya ({reason})" in result.stderr
+    assert f"critical: Could not {command}: papaya." in result.stderr
+    assert result.exit_code == 1
+    # A plan lists the commands to run on the standard output.
+    assert not result.stdout
+
+
+@pytest.mark.parametrize(
+    ("command", "package"),
+    (
+        # An untied package goes through a search, after the tied ones.
+        pytest.param("install", "guava", id="install-untied"),
+        pytest.param("install", "pkg:changingfakemanager/guava", id="install-tied"),
+        pytest.param("remove", "pkg:changingfakemanager/guava", id="remove"),
+        pytest.param("upgrade", "pkg:changingfakemanager/guava", id="upgrade"),
+    ),
+)
+def test_refused_package_leaves_the_others_alone(
+    invoke, patch_pool_with, command, package
+):
+    """The run still acts on the packages of a manager that the host has."""
+    absent = FakeManager()
+    vars(absent).update(cli_path=None, executable=False)
+    patch_pool_with(ChangingFakeManager(), absent)
+    result = invoke(command, package, f"pkg:{absent.id}/papaya", color=False)
+    assert f"✘ {absent.id}.{command}: papaya (no executable named" in result.stderr
+    assert f"✓ changingfakemanager.{command}: guava" in result.stderr
+    assert f"critical: Could not {command}: papaya." in result.stderr
+    assert result.exit_code == 1
+
+
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+def test_no_manager_runs_without_its_executable(
+    invoke, monkeypatch, started_commands, command
+):
+    """A specifier can name any manager, so each one must fail the same way.
+
+    Without its executable, a manager can build a command from its arguments
+    alone, crash on the missing path, or ask a binary for a detail of the run.
+    """
+    named = []
+    for manager_id, found in tuple(pool.items()):
+        # A new instance holds no value that a probe of this host cached.
+        manager = type(found)()
+        vars(manager).update(supported=True, cli_path=None)
+        monkeypatch.setitem(pool.register, manager_id, manager)
+        # A pURL type that several managers share, like `npm`, names none of them.
+        if len(Specifier.from_string(f"pkg:{manager_id}/papaya")) == 1:
+            named.append(manager)
+    # A command needs a manager to select.
+    fake = ChangingFakeManager()
+    monkeypatch.setitem(pool.register, fake.id, fake)
+    monkeypatch.setitem(vars(pool), "all_manager_ids", (*pool.all_manager_ids, fake.id))
+    monkeypatch.setitem(vars(pool), "default_manager_ids", (fake.id,))
+
+    result = invoke(command, *(f"pkg:{m.id}/papaya-{m.id}" for m in named), color=False)
+    assert started_commands == []
+    assert named
+    for manager in named:
+        assert (
+            f"✘ {manager.id}.{command}: papaya-{manager.id} "
+            f"({manager.unavailable_reason})"
+        ) in result.stderr
+    assert result.exit_code == 1
 
 
 def test_bar_plugin_path(invoke):

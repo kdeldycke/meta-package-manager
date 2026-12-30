@@ -511,11 +511,12 @@ def test_prime_sudo_skips_when_root():
     run.assert_not_called()
 
 
-def test_prime_sudo_skips_a_manager_the_host_lacks():
+@pytest.mark.parametrize("condition", ("executable", "supported"))
+def test_prime_sudo_skips_a_manager_the_host_cannot_run(condition):
     """A specifier can name one, like `pkg:apt/papaya` on macOS."""
     ctx = click.Context(click.Command("mpm"))
     manager = _escalating_manager()
-    vars(manager)["cli_path"] = None
+    vars(manager)[condition] = False
     with prime_sudo_env(stdin_tty=True, stderr_tty=True) as run:
         prime_sudo(ctx, [manager], operations=INSTALL_RUN)
     run.assert_not_called()

@@ -194,8 +194,11 @@ class UV(UVBase):
         and `--no-project` keep a `.python-version` pin and a `requires-python`
         out of the lookup, as `uv pip list` ignores both.
 
-        A call that fails, times out or prints an unexpected answer returns `None`.
+        A call that fails, times out or prints an unexpected answer returns `None`, and
+        so does a host without `uv`.
         """
+        if self.cli_path is None:
+            return None
         timeout = self.timeout if self.timeout is not None else READ_ONLY_TIMEOUT
         try:
             found = subprocess.run(

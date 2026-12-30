@@ -2,3 +2,9 @@
 # conf.py. Workers static assets send no `X-Content-Type-Options` of their own.
 /*
   X-Content-Type-Options: nosniff
+
+# Workers static assets make a browser check each file again on every page. Let it
+# keep the styles and scripts for 4 hours: Sphinx puts a hash of the content in
+# almost all of their URLs, so a change reaches the reader at once.
+/_static/*
+  Cache-Control: public, max-age=14400, must-revalidate

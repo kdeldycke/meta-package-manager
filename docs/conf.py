@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import re
 import tomllib
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from click_extra.sphinx.announcement import years_since
 from docutils import nodes
 from extra_platforms import is_github_ci
+from sphinx.util import logging
 
 from meta_package_manager._docs import changelog_releases
 
@@ -14,6 +17,11 @@ TYPE_CHECKING = False
 if TYPE_CHECKING:
     from docutils.parsers.rst.states import Inliner
     from sphinx.application import Sphinx
+
+ROOT_RELATIVE_URL = re.compile(r'(?:href|src)="(/(?!/)[^"]*)"')
+"""A link or an image of a page body that starts at the root of the host."""
+
+logger = logging.getLogger(__name__)
 
 project_path = Path(__file__).parent.parent.resolve()
 
@@ -26,12 +34,17 @@ project_id = toml_config["project"]["name"]
 version = release = toml_config["project"]["version"]
 author = ", ".join(author["name"] for author in toml_config["project"]["authors"])
 
-# Canonical origin of the published site, read from the one place that declares
-# it. Sphinx wants a trailing slash: it joins page paths onto this verbatim to
-# build the <link rel="canonical"> of every page, and sphinx-sitemap builds the
-# sitemap URLs the same way. The declaration itself stays slash-less so runtime
-# consumers can append rooted paths.
+# Canonical address of the published site, read from the one place that declares
+# it. mpm.run serves this tree under `/cli/`, beside the landing page and the
+# mpm.app documentation that kdeldycke/mpm-app publishes. Sphinx wants a
+# trailing slash: it joins page paths onto this verbatim to build the
+# <link rel="canonical"> of every page, and sphinx-sitemap builds the sitemap
+# URLs the same way.
 docs_site_url = toml_config["project"]["urls"]["Documentation"].rstrip("/") + "/"
+
+# The folder of that address on its host, `/cli/`: a link that starts at the root
+# of the host stays on this site only under it.
+docs_site_path = urlsplit(docs_site_url).path
 
 # Title-case each word of the project ID.
 project = " ".join(word.title() for word in project_id.split("-"))
@@ -183,11 +196,6 @@ datatables_options = r"""
 }
 """
 
-# The CLI documentation opens at `/cli/`, which leaves the site root to the
-# landing page of the whole project: `index.html`, which `html_extra_path`
-# copies there.
-root_doc = "cli"
-
 exclude_patterns = ["_build", "_linkcheck", "html", "Thumbs.db", ".DS_Store"]
 
 # An unresolved cross-reference reports as a warning, and the build never fails
@@ -202,7 +210,7 @@ nitpicky = True
 # build emits is this project's to act on, which is the point of keeping the list
 # this short.
 suppress_warnings = [
-    # "Document headings start at H2, not H1". `cli.md` includes `readme.md`,
+    # "Document headings start at H2, not H1". `index.md` includes `readme.md`,
     # which opens at `## ` because GitHub supplies the H1 from the repository
     # name. Starting it at H1 would put a second title on the CLI home page.
     "myst.header",
@@ -374,7 +382,7 @@ linkcheck_ignore = [
     # pool, so a link here can only break by the site being down or by a URL
     # shape moving, and the crawl of a hundred-odd of them would eat a budget
     # already throttled by the hosts above.
-    r"https://mpm\.run/managers/",
+    r"https://mpm\.run/cli/managers/",
 ]
 
 # Retry transiently-unreachable hosts before reporting them broken, so a flaky
@@ -404,15 +412,16 @@ html_copy_source = False
 html_show_sourcelink = False
 
 # Individual files are copied to the root of _static/, which is where Furo looks
-# for the light_logo/dark_logo pair. The landing page, `index.html`, loads the
-# same pair from there, with the `mpm outdated` capture. The other two entries
-# are read by no theme and shown on no page: `banner-social-dark.png` is the
-# og:image social crawlers fetch, and `icon.png` is where the Chocolatey nuspec
-# points its `<iconUrl>`, that community repository refusing GitHub raw as an
-# icon host and asking for a static CDN (CPMR0033). Both are URLs published
-# outside this repository, so dropping either entry breaks one. Listing
-# docs/assets/ wholesale would drag the other screenshots, the dependency graph
-# and the binary scan reports along.
+# for the light_logo/dark_logo pair. The landing page of https://mpm.run/, built
+# by kdeldycke/mpm-app, loads the same pair from `/cli/_static/`, with the
+# favicon and the `mpm outdated` capture. The other two entries are read by no
+# theme and shown on no page: `banner-social-dark.png` is the og:image social
+# crawlers fetch, and `icon.png` is where the Chocolatey nuspec points its
+# `<iconUrl>`, that community repository refusing GitHub raw as an icon host and
+# asking for a static CDN (CPMR0033). Each is a URL published outside this
+# repository, so dropping an entry breaks one. Listing docs/assets/ wholesale
+# would drag the other screenshots, the dependency graph and the binary scan
+# reports along.
 html_static_path = [
     "_static",
     "assets/banner-social-dark.png",
@@ -421,12 +430,13 @@ html_static_path = [
     "assets/logo-square-light.png",
     "assets/mpm-outdated-cli.svg",
 ]
-# Copied verbatim to the site root, which is the only place each of these means
-# anything: `html_static_path` would bury them under `_static/`, where a crawler
-# never looks for `robots.txt`, neither host looks for `404.html`, Cloudflare
-# never reads `_headers` or `_redirects`, and `index.html` would not answer for
-# `/`.
-html_extra_path = ["404.html", "_headers", "_redirects", "index.html", "robots.txt"]
+# Copied verbatim to the root of the build: `html_static_path` would bury them
+# under `_static/`. The Docs workflow then moves the tree into a `cli` folder, as
+# `site.path-prefix` asks, and `_headers` back to the root of the upload, the only
+# place Cloudflare reads it. The Worker answers an unmatched path under `/cli/`
+# with `404.html`. A crawler reads `robots.txt` at the root of the host alone, so
+# kdeldycke/mpm-app publishes it, and it names the sitemap of this site.
+html_extra_path = ["404.html", "_headers"]
 # sphinx-sitemap defaults to a `{lang}{version}{link}` layout meant for sites
 # publishing several translations or versions side by side. This one publishes a
 # single tree, so anything but the bare link yields sitemap entries that 404.
@@ -461,7 +471,7 @@ click_extra_enable_exec_directives = True
 # Picked up by click_extra.sphinx, which writes one page per (sub)command into
 # <outdir>/man/, and (when mandoc or groff is on PATH) a browser-viewable
 # .html sibling next to each .1. See
-# https://mpm.run/man/.
+# https://mpm.run/cli/man/.
 click_extra_manpages = [
     {"script": "meta_package_manager.cli:mpm", "prog_name": "mpm"},
 ]
@@ -473,11 +483,11 @@ click_extra_manpages = [
 #
 # Rooted, not relative: this template is emitted verbatim into the page, with
 # none of the per-page rewriting Sphinx gives a link between two documents. A
-# relative `man/…` resolved against the page's own URL, which the `dirhtml`
-# builder ends in a directory, so a reference from `/cli-parameters/` reached
-# for `/cli-parameters/man/…` and 404ed. The site is only ever served from the
-# domain root, which is what makes the leading slash safe.
-manpages_url = "/man/{page}.{section}.html"
+# relative `man/…` resolves against the page's own URL, which the `dirhtml`
+# builder ends in a directory, so a reference from `/cli/cli-parameters/` would
+# reach for `/cli/cli-parameters/man/…`. The template therefore opens on the
+# folder of the host that serves this site.
+manpages_url = f"{docs_site_path}man/{{page}}.{{section}}.html"
 
 
 def mpm_release_role(
@@ -538,6 +548,34 @@ def open_external_sidebar_links(
         )
 
 
+def reject_urls_outside_the_site(
+    app: Sphinx,
+    pagename: str,
+    templatename: str,
+    context: dict[str, object],
+    doctree: nodes.document | None,
+) -> None:
+    """Warn on each URL of a page body that starts at the root of the host.
+
+    mpm.run serves this site under `/cli/`, so `/_images/…` lands on the site of
+    mpm.app instead of on an image of this one. Write such a link relative to the
+    page, like `../_images/…`. The build runs with warnings as errors, so the
+    warning fails it. A URL that opens on `/cli/` stays on this site, like the
+    ones of `manpages_url`.
+    """
+    body = context.get("body")
+    if not isinstance(body, str):
+        return
+    for url in sorted(set(ROOT_RELATIVE_URL.findall(body))):
+        if not url.startswith(docs_site_path):
+            logger.warning(
+                "%s starts at the root of mpm.run, which serves this site under %s.",
+                url,
+                docs_site_path,
+                location=pagename,
+            )
+
+
 def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
     """Delete what Sphinx leaves in the output tree that is not content.
 
@@ -576,10 +614,13 @@ def setup(app: Sphinx) -> None:
     """Sphinx extension entry point.
 
     Registers the `mpm-release` role, opens the external entries of the sidebar
-    in a new tab with `open_external_sidebar_links`, and removes what the build
-    leaves in the output tree that is not content, with `prune_build_artifacts`.
+    in a new tab with `open_external_sidebar_links`, warns on each URL that leaves
+    the folder of the site with `reject_urls_outside_the_site`, and removes what
+    the build leaves in the output tree that is not content, with
+    `prune_build_artifacts`.
     """
     app.add_role("mpm-release", mpm_release_role)
     # After Furo's own handler, which runs at the default priority of 500.
     app.connect("html-page-context", open_external_sidebar_links, priority=900)
+    app.connect("html-page-context", reject_urls_outside_the_site)
     app.connect("build-finished", prune_build_artifacts)

@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <!--
   The Cloudflare Worker of the site serves this page, with a `404` status, for
-  any path the site does not publish. The Worker has no default page of its own.
-  Copied verbatim into the build by `html_extra_path` in `conf.py`.
+  any path under /cli/ that the site does not publish. The Worker has no default
+  page of its own. Copied verbatim into the build by `html_extra_path` in
+  `conf.py`.
 
   Deliberately self-contained: no theme, no stylesheet, no script. A 404 is
   reached from arbitrary depth, so a relative asset path would break on half of
   them, and a page whose job is to explain a missing file should not depend on
-  another file being found.
+  another file being found. Every link starts from the root of mpm.run.
 -->
 <html lang="en">
 <head>
@@ -44,15 +45,14 @@
 <main>
   <h1>This page does not exist</h1>
   <p>
-    The documentation moved to extension-less addresses: a page that used to
-    live at <code>/managers/apk.html</code> is now at
-    <code>/managers/apk/</code>. Old links redirect on their own, so this one
-    was probably mistyped or has been retired.
+    The documentation of the mpm CLI lives under <code>/cli/</code>, like
+    <code>/cli/managers/apk/</code>. Old links redirect on their own, so this
+    one was probably mistyped or has been retired.
   </p>
   <ul>
-    <li><a href="/">Home</a></li>
-    <li><a href="/managers/">Package managers</a></li>
-    <li><a href="/search/">Search</a></li>
+    <li><a href="/cli/">Home</a></li>
+    <li><a href="/cli/managers/">Package managers</a></li>
+    <li><a href="/cli/search/">Search</a></li>
   </ul>
 </main>
 </body>

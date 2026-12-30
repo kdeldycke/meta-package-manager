@@ -393,13 +393,13 @@ optional-dependencies.sbom-online = [ "httpx>=0.27" ]
 optional-dependencies.toml = [ "click-extra[toml]" ]
 optional-dependencies.yaml = [ "click-extra[yaml]" ]
 urls.Changelog = "https://github.com/kdeldycke/meta-package-manager/blob/main/changelog.md"
-# Canonical host of the documentation site, and the single source `docs/conf.py`
+# Canonical address of the documentation, and the single source `docs/conf.py`
 # reads to set `html_baseurl`. Whatever else resolves here redirects; nothing is
 # ever published as a second live origin, or every page ends up with two
 # indexable URLs. `meta_package_manager._docs.DOCS_SITE_URL` repeats the value
 # because runtime code cannot read this file; a test in `tests/test_docs.py`
 # keeps the two in step.
-urls.Documentation = "https://mpm.run"
+urls.Documentation = "https://mpm.run/cli/"
 urls.Download = "https://github.com/kdeldycke/meta-package-manager/releases/tag/v8.5.0.dev0"
 urls.Funding = "https://github.com/sponsors/kdeldycke"
 urls.Homepage = "https://github.com/kdeldycke/meta-package-manager"
@@ -556,7 +556,7 @@ build-backend.source-exclude = [
 # of fetching a GitHub tag tarball. source-include feeds the sdist only: the
 # wheel stays module-only, since uv-build packs just the module-root. Git-ignored
 # build output (docs/_build/, __pycache__/) is left out automatically. See
-# https://mpm.run/packaging/
+# https://mpm.run/cli/packaging/
 build-backend.source-include = [
   ".github/**",
   # tests/test_docs.py asserts on the bundled skill, so a packager running a
@@ -935,11 +935,14 @@ lint-repo.declined.pytest.addopts."--numprocesses=logical" = "tests.yaml passes 
 # Cloudflare's proxy, as `mpm.run` does; `docs/infrastructure.md` records the
 # whole setup, including the token rotation this deploy path needs.
 site.deploy = "cloudflare-workers"
-# Publish every page as `<name>/index.html`, so the site serves `/managers/apk/`
-# instead of `/managers/apk.html`. Extension-less URLs are what search engines
-# and readers expect of a documentation site, and they outlive a change of
-# generator. `docs/_redirects` keeps the former paths alive, and
-# `docs/infrastructure.md` carries the edge side of the move.
+# mpm.run serves this site under `/cli/`, beside the landing page and the mpm.app
+# documentation of kdeldycke/mpm-app: the Docs workflow moves the built tree into
+# a `cli` folder, and the Worker holds the two routes of that prefix.
+site.path-prefix = "cli"
+# Publish every page as `<name>/index.html`, so the site serves
+# `/cli/managers/apk/` instead of `/cli/managers/apk.html`. Extension-less URLs
+# are what search engines and readers expect of a documentation site, and they
+# outlive a change of generator.
 sphinx.builder = "dirhtml"
 sphinx.fail-on-warning = true
 # Source paths for workflow trigger filters.

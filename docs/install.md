@@ -673,7 +673,7 @@ $ mpm --help-format man
 The full command tree is also pre-rendered as static `.1` files:
 
 - Bundled as `mpm-manpages.tar.gz` on every [GitHub release](https://github.com/kdeldycke/meta-package-manager/releases). Download, extract, and copy to `${MANPATH%%:*}/man1/` (typically `/usr/local/share/man/man1/`).
-- Rendered as browser-viewable HTML siblings under [https://mpm.run/man/](man.md), which indexes the whole set.
+- Rendered as browser-viewable HTML siblings under [https://mpm.run/cli/man/](man.md), which indexes the whole set.
 
 Downstream packagers can regenerate them from source as part of their build phase:
 

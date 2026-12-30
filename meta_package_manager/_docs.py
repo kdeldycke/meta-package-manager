@@ -432,7 +432,7 @@ def unsupported_anchors() -> dict[str, str]:
     }
 
 
-DOCS_SITE_URL = "https://mpm.run"
+DOCS_SITE_URL = "https://mpm.run/cli"
 """Base URL of the published documentation site.
 
 Used by {func}`manager_roster` to link each manager ID of `readme.md` to its
@@ -451,11 +451,11 @@ path.
 def manager_page_url(manager_id: str) -> str:
     """Absolute URL of a manager's documentation page on the published site.
 
-    Directory-shaped (`/managers/apk/`), the form the `dirhtml` builder set in
+    Directory-shaped (`/cli/managers/apk/`), the form the `dirhtml` builder set in
     `[tool.repomatic] sphinx.builder` publishes: the page is written as
     `managers/apk/index.html`, and the trailing slash is what keeps the server
-    from answering a redirect on the way there. The `.html` URLs this site used
-    to publish still resolve, through the rules of `docs/_redirects`.
+    from answering a redirect on the way there. The URLs this site published at
+    the root of the host still resolve, through the redirects of kdeldycke/mpm-app.
 
     A function rather than an f-string at the call site: the shape of a
     published URL is exactly the kind of fact that drifts when it is spelled

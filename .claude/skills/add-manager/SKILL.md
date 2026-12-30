@@ -215,7 +215,7 @@ Class-level attributes must follow `CANONICAL_ATTRS` in `tests/test_managers.py`
 
 ### The class docstring is the manager's page
 
-`manager_intro()` inlines the class docstring straight onto `docs/managers/<id>.md`, so it is not maintainer commentary: it is the prose a user reads at `https://mpm.run/managers/<id>/`. Write it for someone about to drive *this* manager.
+`manager_intro()` inlines the class docstring straight onto `docs/managers/<id>.md`, so it is not maintainer commentary: it is the prose a user reads at `https://mpm.run/cli/managers/<id>/`. Write it for someone about to drive *this* manager.
 
 The same docstring also renders through autodoc on the root-level API page. Link another page with an absolute target, like `` {doc}`conda </managers/conda>` ``: a relative `[conda](conda.md)` resolves on the manager page alone. The `click_extra.dead_link` check fails the docs build on each such link, and on each bare `#anchor` link.
 

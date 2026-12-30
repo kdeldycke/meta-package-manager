@@ -24,19 +24,19 @@ mpm search python
 
 ## Documentation
 
-Full documentation at https://mpm.run/
+Full documentation at https://mpm.run/cli/
 ]]></description>
     <projectUrl>https://github.com/kdeldycke/meta-package-manager</projectUrl>
     <packageSourceUrl>https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager</packageSourceUrl>
     <projectSourceUrl>https://github.com/kdeldycke/meta-package-manager</projectSourceUrl>
-    <docsUrl>https://mpm.run/</docsUrl>
+    <docsUrl>https://mpm.run/cli/</docsUrl>
     <bugTrackerUrl>https://github.com/kdeldycke/meta-package-manager/issues</bugTrackerUrl>
     <licenseUrl>https://github.com/kdeldycke/meta-package-manager/blob/main/license</licenseUrl>
     <!-- The community repository refuses GitHub raw as an icon host and asks for a static CDN:
          https://docs.chocolatey.org/en-us/community-repository/moderation/package-validator/rules/cpmr0033/
          The documentation site is one, and republishes the mark on every docs deploy,
          so the icon tracks the artwork with no tag or commit ref to bump here. -->
-    <iconUrl>https://mpm.run/_static/icon.png</iconUrl>
+    <iconUrl>https://mpm.run/cli/_static/icon.png</iconUrl>
     <requireLicenseAcceptance>false</requireLicenseAcceptance>
     <releaseNotes>https://github.com/kdeldycke/meta-package-manager/releases/tag/v8.3.0</releaseNotes>
     <copyright>Kevin Deldycke and contributors</copyright>

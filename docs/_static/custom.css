@@ -26,7 +26,7 @@ article p[align="center"]:has(img[alt="Meta Package Manager"]) {
  * would be needed to fully fix this for CSS-only entries.
  *
  * Each href is relative to the current page, and the `dirhtml` builder ends it
- * with a slash: `meta_package_manager/` on the landing page, and
+ * with a slash: `meta_package_manager/` on the home page, and
  * `../../meta_package_manager/` on a manager page. So each internal entry pairs
  * the exact root-level href with a suffix match for every deeper page.
  */

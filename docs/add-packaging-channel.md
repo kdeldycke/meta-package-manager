@@ -32,7 +32,7 @@ Keep the load-bearing comments that explain a non-obvious choice (why the tag ta
 
 Keep those comments tight. Their readers are the maintainers of the channel, who know their own build-sandbox conventions: the `/homeless-shelter` auto-skip, the standard `make_check` and test-phase behavior. Drop those explanations, drop pointers to documentation pages, and reduce a per-dependency breakdown to one line. Drop historical notes too, like a dated run or how a line came to be. When unsure, favor the tighter comment. The rule holds for the in-repo `packaging/*` specs and for their copies on a downstream branch.
 
-Where a spec or an upstream submission must cite the packaging guidance, it cites `https://mpm.run/packaging/`, never a file of this repository.
+Where a spec or an upstream submission must cite the packaging guidance, it cites `https://mpm.run/cli/packaging/`, never a file of this repository.
 
 ## 4. Add an advisory CI job
 

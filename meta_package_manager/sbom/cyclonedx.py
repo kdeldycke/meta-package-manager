@@ -146,7 +146,7 @@ class CycloneDX(SBOM):
         [CycloneDX document metadata specifications](https://cyclonedx.org/docs/1.7/json/#metadata).
         """
         gh_url = "https://github.com/kdeldycke/meta-package-manager"
-        doc_url = "https://mpm.run"
+        doc_url = "https://mpm.run/cli"
         self.document = Bom()
         # `(manager_id, package_id) -> Component` lookup, used by
         # {meth}`~meta_package_manager.sbom.base.SBOM.finalize` to wire
@@ -188,7 +188,7 @@ class CycloneDX(SBOM):
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.CONFIGURATION,
-                    url=XsUri(f"{doc_url}/configuration.html"),
+                    url=XsUri(f"{doc_url}/configuration/"),
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.DISTRIBUTION,
@@ -200,7 +200,7 @@ class CycloneDX(SBOM):
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.DOCUMENTATION,
-                    url=XsUri(doc_url),
+                    url=XsUri(f"{doc_url}/"),
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.ISSUE_TRACKER,
@@ -216,7 +216,7 @@ class CycloneDX(SBOM):
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.RELEASE_NOTES,
-                    url=XsUri(f"{doc_url}/changelog.html"),
+                    url=XsUri(f"{doc_url}/changelog/"),
                 ),
                 ExternalReference(
                     type=ExternalReferenceType.SOURCE_DISTRIBUTION,

@@ -211,6 +211,8 @@ $ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
 
 - One commit per package, dependencies first. The subject reads `python3Packages.<package>: <old> -> <new>`, and the body links the release notes.
 - `nixfmt` passes on each file the bump touches.
+- [The merge bot](https://github.com/NixOS/nixpkgs/blob/master/ci/README.md#merge-bot-constraints) merges a pull request that touches `meta-package-manager` alone, when a maintainer of the package comments `@NixOS/nixpkgs-merge-bot merge`. A committer must approve the pull request first, unless a committer or the `r-ryantm` bot opened it.
+- The merge bot takes only packages under `pkgs/by-name/`. `click-extra` and `extra-platforms` are under `pkgs/development/python-modules/`, so a committer must merge a pull request that touches one of them.
 
 The unstable channels ship `meta-package-manager`, and the stable `26.11` does not. It installs with:
 

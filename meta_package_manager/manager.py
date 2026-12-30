@@ -201,8 +201,8 @@ def _json_field(item: dict, selector: str) -> Any:
 def _is_older(package: Package, kept: Package) -> bool:
     """Whether `package` holds an older version than `kept`, an earlier row of its ID.
 
-    Read by `PackageManager._read_inventory`, to keep the highest version of a
-    package ID that a listing holds several times. `False` where the version
+    Read by `PackageManager.outdated_inventory`, to keep one entry of a package
+    ID that the outdated listing holds several times. `False` where the version
     ordering cannot tell: a version is unknown, or carries a hex hash, which the
     ordering compares as a string.
     """
@@ -1096,8 +1096,8 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         """
         return self.installed
 
-    def installed_inventory(self) -> dict[str, Package] | None:
-        """Installed packages keyed by ID, read fresh from the system.
+    def installed_inventory(self) -> dict[str, tuple[Package, ...]] | None:
+        """Installed packages grouped by ID, read fresh from the system.
 
         The reading the change report takes on either side of a command that
         changes the inventory, then diffs into its rows (see
@@ -1117,21 +1117,34 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         against an empty reading would report every package as removed, so a
         caller must tell "no answer" from "nothing installed". See
         `_read_inventory` for how a failed listing is detected.
+
+        An ID maps to every package the listing holds under it, in listing
+        order. A listing can hold one ID several times: `asdf` lists a tool once
+        per installed version, `pmerge` a package once per slot, and DNF each
+        build of the kernel and each architecture of a multilib package. The
+        report then compares the package version by version (see
+        {func}`~meta_package_manager.cli.package_outcomes`).
         """
         if not self._defines("installed"):
             return None
         try:
-            return self._read_inventory("installed", lambda: self.inventory_listing)
+            packages = self._read_inventory("installed", lambda: self.inventory_listing)
         finally:
             for memoized in INVENTORY_CACHES:
                 self.__dict__.pop(memoized, None)
+        if packages is None:
+            return None
+        inventory: dict[str, list[Package]] = {}
+        for package in packages:
+            inventory.setdefault(package.id, []).append(package)
+        return {package_id: tuple(group) for package_id, group in inventory.items()}
 
     def _read_inventory(
         self,
         operation: str,
         listing: Callable[[], Iterable[Package]],
-    ) -> dict[str, Package] | None:
-        """Materialize `listing()` keyed by package ID, or `None` when it failed.
+    ) -> list[Package] | None:
+        """Materialize `listing()`, or `None` when it failed.
 
         Runs under the `operation` stamp, so the listing resolves the read-only
         timeout and executes for real under `mpm --plan`. A failed listing is
@@ -1140,23 +1153,13 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         instead of raising, which {meth}`new_errors` collects. Either one makes
         the reading untrustworthy, and a partial inventory diffed against a
         complete one reads as a wave of removals, so both return `None`.
-
-        A listing can hold one package ID several times: `asdf` lists a tool once
-        per installed version, and `pmerge` a package once per slot. The reading
-        keeps the highest version, whatever order the listing comes in, so it
-        moves when an upgrade adds a newer version. Where the ordering cannot tell
-        two versions apart, the later one wins.
         """
         try:
             with self.acting_as(operation), self.new_errors() as errors:
-                inventory: dict[str, Package] = {}
-                for package in listing():
-                    kept = inventory.get(package.id)
-                    if kept is None or not _is_older(package, kept):
-                        inventory[package.id] = package
+                packages = list(listing())
         except CLIError:
             return None
-        return None if errors else inventory
+        return None if errors else packages
 
     def package_metadata_batch(
         self,
@@ -1253,10 +1256,23 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
 
         Same contract as {meth}`installed_inventory`: fresh, read under the
         `outdated` stamp, `None` for a manager with no answer.
+
+        A listing can hold one ID several times, like `pmerge` lists a package
+        once per slot that has an upgrade. The reading keeps the entry of the
+        highest installed version, whatever order the listing comes in. Where
+        the ordering cannot tell two versions apart, the later one wins.
         """
         if not self._defines("outdated"):
             return None
-        return self._read_inventory("outdated", lambda: self.refiltered_outdated)
+        packages = self._read_inventory("outdated", lambda: self.refiltered_outdated)
+        if packages is None:
+            return None
+        inventory: dict[str, Package] = {}
+        for package in packages:
+            kept = inventory.get(package.id)
+            if kept is None or not _is_older(package, kept):
+                inventory[package.id] = package
+        return inventory
 
     def release_date(self, package_id: str) -> datetime | None:
         """Publication timestamp of the latest release of a package.

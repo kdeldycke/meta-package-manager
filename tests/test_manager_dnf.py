@@ -362,23 +362,26 @@ def test_outdated_asks_for_the_newest_candidate_only(manager_class, capture_run_
 
 
 @pytest.mark.parametrize("manager_class", (DNF, DNF5, YUM))
-def test_installed_query_asks_for_the_newest_build_only(manager_class, capture_run_cli):
-    """The installed query keeps one build per name and architecture.
+def test_installed_query_keeps_every_build_for_the_report(
+    manager_class, capture_run_cli
+):
+    """`outdated` joins on the newest build, the change report reads every build.
 
-    Both `outdated` and the change report read it. DNF keeps several builds of
-    an install-only package, like the kernel, and `repoquery` lists them in text
-    order, where the newest build is not the last.
+    DNF keeps several builds of an install-only package, like the kernel, and
+    `repoquery` lists them in text order, where the newest build is not the
+    last.
     """
     manager = manager_class()
     calls = capture_run_cli(manager)
 
     list(manager.outdated)
-    list(manager.inventory_listing)
+    (joined,) = (call for call in calls if "--installed" in call)
+    assert joined[:3] == ("repoquery", "--installed", "--latest-limit=1")
 
-    installed = [call for call in calls if "--installed" in call]
-    assert len(installed) == 2
-    for call in installed:
-        assert call[:3] == ("repoquery", "--installed", "--latest-limit=1")
+    calls.clear()
+    list(manager.inventory_listing)
+    (listed,) = calls
+    assert listed[:3] == ("repoquery", "--installed", "--qf")
 
 
 def test_outdated_keeps_a_candidate_with_no_installed_match(monkeypatch):
@@ -515,12 +518,14 @@ DNF5_LAB_INSTALL_ONLY_UPGRADES = (
 """`repoquery --upgrades --latest-limit=1` before that upgrade."""
 
 
-def test_install_only_package_reads_at_its_newest_build(monkeypatch):
-    """`outdated` and the change report read an install-only package at its newest build.
+def test_install_only_package_upgrade(monkeypatch):
+    """`outdated` reads an install-only package at its newest build.
 
-    Read from the full `--installed` listing, both took the last build listed,
-    `7.3.9-1`, as the installed one. So `outdated` reported `7.3.9-1`, and the
-    report showed the upgrade to `7.3.11-1` as still outdated.
+    The change report reads each build: the upgrade adds `7.3.11-1` beside the
+    older builds and drops `7.3.8-1`, and the two builds it keeps get no row.
+    Read from the full `--installed` listing, `outdated` took the last build
+    listed, `7.3.9-1`, as the installed one, and the report showed the upgrade
+    to `7.3.11-1` as still outdated.
     """
     manager = DNF5()
     # Index of the state in the two-state fixtures: 0 before the upgrade.
@@ -546,9 +551,17 @@ def test_install_only_package_reads_at_its_newest_build(monkeypatch):
     assert str(expected["plum"].installed_version) == "7.3.10-1"
     rows = package_outcomes(before, after, expected, lambda package_id: None)
     assert [
-        (row["id"], str(row["from_version"]), str(row["to_version"]), row["status"])
+        (
+            row["id"],
+            str(row["from_version"] or ""),
+            str(row["to_version"] or ""),
+            row["status"],
+        )
         for row in rows
-    ] == [("plum", "7.3.10-1", "7.3.11-1", PackageOutcome.UPGRADED.value)]
+    ] == [
+        ("plum", "7.3.8-1", "", PackageOutcome.REMOVED.value),
+        ("plum", "", "7.3.11-1", PackageOutcome.INSTALLED.value),
+    ]
 
 
 @pytest.mark.parametrize(

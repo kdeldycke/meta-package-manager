@@ -215,7 +215,7 @@ The table follows on stdout, one row per package with its `From` and `To` versio
 | :---------------- | :--------------------------------------------------------------------------------------------------------------------------- |
 | 🆙 upgraded       | The installed version moved to a newer one.                                                                                  |
 | ⏪ downgraded     | The installed version moved back to an older one.                                                                            |
-| 🆕 installed      | A package the command installed, or a dependency it pulled in.                                                               |
+| 🆕 installed      | A package the command installed, a version it added beside an older one, or a dependency it pulled in.                       |
 | 🗑️ removed        | A package the command removed, or one it dropped along the way.                                                              |
 | ⏸️ cooldown       | Still outdated: the [cooldown](cooldown.md) holds it back.                                                                   |
 | 🔑 no password    | Still outdated: the command stopped on a [password prompt](sudo.md#managers-escalating-internally) nobody answered.          |
@@ -223,7 +223,7 @@ The table follows on stdout, one row per package with its `From` and `To` versio
 
 Only an upgrade names the packages it expects to move, so only an upgrade reports `cooldown`, `no password` and `still outdated` rows.
 
-A package installed at several versions side by side, like a tool that [`asdf`](managers/asdf.md) keeps at two versions, gets one row, at its highest version.
+A package installed at several versions side by side, like a tool that [`asdf`](managers/asdf.md) keeps at two versions or a kernel that DNF keeps in several builds, gets a row for each version that the command added or removed. A version that stays installed gets no row. So when an upgrade keeps the older version, the new version reads `installed`, never `upgraded`, in the table and on the trail of `upgrade --all`.
 
 A `cooldown` row dates the version in its `To` column. `Released` is the day that version was published, and `Eligible` is the day it clears the cooldown window, both in UTC. The table shows the two columns when a row carries a date, and `--columns` selects them in any report. A package held because its release has no readable date leaves both empty.
 

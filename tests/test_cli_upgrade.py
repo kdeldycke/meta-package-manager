@@ -36,7 +36,11 @@ from click_extra import KO_GLYPH, OK_GLYPH, strip_ansi
 
 from meta_package_manager.capabilities import Operations
 from meta_package_manager.cli import outcome_detail, package_outcomes
-from meta_package_manager.cli_maintenance import SWEEP_RESULTS, UPGRADE_RESULTS
+from meta_package_manager.cli_maintenance import (
+    SWEEP_RESULTS,
+    UPGRADE_RESULTS,
+    _upgrade_results,
+)
 from meta_package_manager.dispatch import _LOCK_FAMILY_BY_MANAGER, LockFamily
 from meta_package_manager.execution import CLIError
 from meta_package_manager.manager import CooldownHold
@@ -285,6 +289,25 @@ def test_installed_inventory_drops_the_memoized_views(fake_pool):
     assert "installed_ids" not in vars(fake_pool)
 
 
+def test_installed_inventory_keeps_every_version(fake_pool, monkeypatch):
+    """A package ID listed several times keeps each of its versions.
+
+    `asdf` lists a tool once per installed version. A reading that kept one of
+    them hid the others from the change report.
+    """
+
+    def listing(manager):
+        for version in ("7.3.10", "7.3.8", "7.3.9"):
+            yield manager.package(id="fake-pkg-alpha", installed_version=version)
+
+    monkeypatch.setattr(FakeManager, "installed", property(listing))
+    inventory = fake_pool.installed_inventory()
+    assert inventory is not None
+    assert [
+        str(package.installed_version) for package in inventory["fake-pkg-alpha"]
+    ] == ["7.3.10", "7.3.8", "7.3.9"]
+
+
 @pytest.mark.parametrize(
     ("versions", "kept"),
     (
@@ -295,23 +318,25 @@ def test_installed_inventory_drops_the_memoized_views(fake_pool):
         ),
     ),
 )
-def test_installed_inventory_keeps_the_highest_version(
+def test_outdated_inventory_keeps_the_highest_version(
     fake_pool, monkeypatch, versions, kept
 ):
-    """A package ID listed several times reads at its highest version.
+    """A package ID the outdated listing holds several times keeps one entry.
 
-    `asdf` lists a tool once per installed version. Keeping the last version
-    listed made an upgrade read as no move when the new version comes first in
-    the listing. Two versions that differ by a hex hash have no order, so the
-    later one wins.
+    `pmerge` lists a package once per slot that has an upgrade. The reading keeps
+    the entry of the highest installed version, whatever the order of the
+    listing. Two versions that differ by a hex hash have no order, so the later
+    one wins.
     """
 
     def listing(manager):
         for version in versions:
-            yield manager.package(id="fake-pkg-alpha", installed_version=version)
+            yield manager.package(
+                id="fake-pkg-alpha", installed_version=version, latest_version="8.0"
+            )
 
-    monkeypatch.setattr(FakeManager, "installed", property(listing))
-    inventory = fake_pool.installed_inventory()
+    monkeypatch.setattr(FakeManager, "outdated", property(listing))
+    inventory = fake_pool.outdated_inventory()
     assert inventory is not None
     assert str(inventory["fake-pkg-alpha"].installed_version) == kept
 
@@ -338,34 +363,37 @@ def test_upgrade_all_takes_the_listing_it_is_handed(monkeypatch):
     ]
 
 
-def _package(package_id, installed_version=None, latest_version=None):
+def _package(package_id, installed_version=None, latest_version=None, arch=None):
     return Package(
         id=package_id,
         manager_id="orchard",
         installed_version=installed_version,
         latest_version=latest_version,
+        arch=arch,
     )
 
 
+def _inventory(*packages):
+    """An inventory reading of `packages`, grouped by ID like `installed_inventory`."""
+    inventory = {}
+    for package in packages:
+        inventory.setdefault(package.id, []).append(package)
+    return {package_id: tuple(group) for package_id, group in inventory.items()}
+
+
 def test_upgrade_outcomes_classification():
-    before = {
-        p.id: p
-        for p in (
-            _package("apple", "1.0"),
-            _package("banana", "2.0"),
-            _package("cherry", "3.0"),
-            _package("fig", "5.0"),
-        )
-    }
-    after = {
-        p.id: p
-        for p in (
-            _package("apple", "1.1"),
-            _package("banana", "2.0"),
-            _package("cherry", "3.0"),
-            _package("kiwi", "0.1"),
-        )
-    }
+    before = _inventory(
+        _package("apple", "1.0"),
+        _package("banana", "2.0"),
+        _package("cherry", "3.0"),
+        _package("fig", "5.0"),
+    )
+    after = _inventory(
+        _package("apple", "1.1"),
+        _package("banana", "2.0"),
+        _package("cherry", "3.0"),
+        _package("kiwi", "0.1"),
+    )
     # `grape` is outdated for the manager but in neither reading: no row.
     expected = {
         p.id: p
@@ -408,8 +436,8 @@ def test_upgrade_outcomes_classification():
 def test_upgrade_outcomes_undated_hold():
     """A release held fail-closed has no date to report."""
     rows = package_outcomes(
-        {"plum": _package("plum", "1.0")},
-        {"plum": _package("plum", "1.0")},
+        _inventory(_package("plum", "1.0")),
+        _inventory(_package("plum", "1.0")),
         {"plum": _package("plum", "1.0", "1.1")},
         hold=lambda _: CooldownHold(),
     )
@@ -421,8 +449,8 @@ def test_upgrade_outcomes_undated_hold():
 def test_upgrade_outcomes_unlisted_package():
     """A package its registry does not list is left behind, not cooling down."""
     rows = package_outcomes(
-        {"plum": _package("plum", "1.0")},
-        {"plum": _package("plum", "1.0")},
+        _inventory(_package("plum", "1.0")),
+        _inventory(_package("plum", "1.0")),
         {"plum": _package("plum", "1.0", "1.1")},
         hold=lambda _: CooldownHold(unlisted=True),
     )
@@ -443,8 +471,8 @@ def test_upgrade_outcomes_unlisted_package():
 def test_upgrade_outcomes_unanswered_prompt(after, unanswered, held, status):
     """A package left outdated by an unanswered password prompt names it."""
     rows = package_outcomes(
-        {"plum": _package("plum", "1.0")},
-        {"plum": _package("plum", after)},
+        _inventory(_package("plum", "1.0")),
+        _inventory(_package("plum", after)),
         {"plum": _package("plum", "1.0", "1.1")},
         hold=lambda _: CooldownHold() if held else None,
         unanswered=unanswered,
@@ -473,8 +501,8 @@ def test_upgrade_outcomes_direction(before, after, announced, status):
     """A move reads as a downgrade only when its direction is certain."""
     expected = {"plum": _package("plum", before, announced)} if announced else None
     rows = package_outcomes(
-        {"plum": _package("plum", before)},
-        {"plum": _package("plum", after)},
+        _inventory(_package("plum", before)),
+        _inventory(_package("plum", after)),
         expected,
         hold=lambda _: None,
     )
@@ -489,10 +517,92 @@ def test_upgrade_outcome_glyphs_cover_every_outcome():
 
 def test_upgrade_outcomes_without_an_outdated_listing():
     """A manager that cannot list its outdated packages still reports what moved."""
-    before = {"apple": _package("apple", "1.0"), "fig": _package("fig", "5.0")}
-    after = {"apple": _package("apple", "1.1"), "fig": _package("fig", "5.0")}
+    before = _inventory(_package("apple", "1.0"), _package("fig", "5.0"))
+    after = _inventory(_package("apple", "1.1"), _package("fig", "5.0"))
     rows = package_outcomes(before, after, None, hold=lambda _: None)
     assert [(r["id"], r["status"]) for r in rows] == [("apple", "upgraded")]
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "expected", "outcomes"),
+    (
+        pytest.param(
+            ("7.3.10-1", "7.3.8-1", "7.3.9-1"),
+            ("7.3.10-1", "7.3.11-1", "7.3.9-1"),
+            ("7.3.10-1", "7.3.11-1"),
+            [("7.3.8-1", "", "removed"), ("", "7.3.11-1", "installed")],
+            id="builds-rotated",
+        ),
+        pytest.param(
+            ("20.10.0",),
+            ("20.10.0", "22.0.0"),
+            ("20.10.0", "22.0.0"),
+            [("", "22.0.0", "installed")],
+            id="version-added",
+        ),
+        pytest.param(
+            ("1.0", "2.0"),
+            ("1.0", "2.0"),
+            ("2.0", "2.1"),
+            [("2.0", "2.1", "still outdated")],
+            id="nothing-added",
+        ),
+        pytest.param(
+            ("1.0", "2.0"),
+            ("2.0",),
+            None,
+            [("1.0", "", "removed")],
+            id="version-dropped",
+        ),
+        pytest.param(
+            ("1.0", "2.0"),
+            (),
+            ("2.0", "2.1"),
+            [("1.0", "", "removed"), ("2.0", "", "removed")],
+            id="every-version-removed",
+        ),
+    ),
+)
+def test_upgrade_outcomes_of_a_package_at_several_versions(
+    before, after, expected, outcomes
+):
+    """A package listed at several versions gets a row per version that moved.
+
+    An added version is `installed`, never `upgraded`: the older version it
+    would read as replacing stays installed. A version that stays gets no row.
+    """
+    announced = {"plum": _package("plum", *expected)} if expected else None
+    rows = package_outcomes(
+        _inventory(*(_package("plum", version) for version in before)),
+        _inventory(*(_package("plum", version) for version in after)),
+        announced,
+        hold=lambda _: None,
+    )
+    assert [
+        (str(r["from_version"] or ""), str(r["to_version"] or ""), r["status"])
+        for r in rows
+    ] == outcomes
+
+
+def test_upgrade_outcomes_pair_each_architecture():
+    """Each architecture of a multilib package keeps its own pair of versions.
+
+    The outdated listing names the one architecture an upgrade moves, and the
+    other one, unchanged, gets no `still outdated` row.
+    """
+    rows = package_outcomes(
+        _inventory(
+            _package("plum", "1.0", arch="x86_64"), _package("plum", "1.0", arch="i686")
+        ),
+        _inventory(
+            _package("plum", "1.0", arch="x86_64"), _package("plum", "1.1", arch="i686")
+        ),
+        {"plum": _package("plum", "1.0", "1.1", arch="i686")},
+        hold=lambda _: None,
+    )
+    assert [
+        (str(r["from_version"]), str(r["to_version"]), r["status"]) for r in rows
+    ] == [("1.0", "1.1", "upgraded")]
 
 
 @pytest.mark.parametrize(
@@ -503,8 +613,9 @@ def test_upgrade_outcomes_without_an_outdated_listing():
         (
             UPGRADE_RESULTS,
             ("upgraded", "upgraded", "installed", "removed"),
-            "2 upgraded",
+            "2 upgraded, 1 installed",
         ),
+        (UPGRADE_RESULTS, ("installed",), "nothing upgraded, 1 installed"),
         (
             UPGRADE_RESULTS,
             ("cooldown", "still outdated", "still outdated"),
@@ -525,6 +636,28 @@ def test_upgrade_outcomes_without_an_outdated_listing():
 def test_outcome_detail(results, statuses, detail):
     rows = [{"status": status} for status in statuses]
     assert outcome_detail(rows, results) == detail
+
+
+@pytest.mark.parametrize(
+    ("expected", "counted"),
+    (
+        (("apple", "plum"), ["apple", "plum"]),
+        # No outdated listing: no installed row can be a result.
+        (None, ["apple"]),
+    ),
+)
+def test_upgrade_results_leave_out_the_dependencies(expected, counted):
+    """The trail of a full upgrade counts a version added to a package it moved.
+
+    `plum` gained a version beside its older one. `kiwi` is a dependency the
+    upgrade pulled in, which stays in the table alone.
+    """
+    rows: list[dict[str, object]] = [
+        {"id": "apple", "status": "upgraded"},
+        {"id": "kiwi", "status": "installed"},
+        {"id": "plum", "status": "installed"},
+    ]
+    assert [row["id"] for row in _upgrade_results(rows, expected)] == counted
 
 
 def test_upgrade_all_reports_what_moved(invoke, changing_fake_pool):

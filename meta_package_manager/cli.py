@@ -168,7 +168,14 @@ from .version import TokenizedString, diff_versions
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
+    from collections.abc import (
+        Callable,
+        Collection,
+        Iterable,
+        Iterator,
+        Mapping,
+        Sequence,
+    )
     from types import FrameType
     from typing import Any
 
@@ -1496,7 +1503,7 @@ def exit_on_failed_managers(
     )
 
 
-def _versioned(inventory: Mapping[str, Package]) -> bool:
+def _versioned(inventory: Mapping[str, Sequence[Package]]) -> bool:
     """Whether an inventory can tell that a package moved.
 
     A listing that reports no version for any package diffs as unchanged
@@ -1505,7 +1512,9 @@ def _versioned(inventory: Mapping[str, Package]) -> bool:
     misstating it. An empty inventory passes: it has nothing to misstate.
     """
     return not inventory or any(
-        package.installed_version is not None for package in inventory.values()
+        package.installed_version is not None
+        for packages in inventory.values()
+        for package in packages
     )
 
 
@@ -1580,9 +1589,119 @@ def _stepped_back(old: Package, new: Package, announced: Package | None) -> bool
     return after < before
 
 
+def _left_behind(
+    package: Package,
+    from_version: TokenizedString | str | None,
+    to_version: TokenizedString | str | None,
+    hold: Callable[[str], CooldownHold | None],
+    unanswered: bool,
+) -> dict[str, object]:
+    """The row of an expected package that the command did not move.
+
+    See {func}`package_outcomes` for the status it carries.
+    """
+    held = hold(package.id)
+    # The cooldown would hold the package back whatever the prompt.
+    if held and not held.unlisted:
+        status = PackageOutcome.COOLDOWN
+    elif unanswered:
+        status = PackageOutcome.NO_PASSWORD
+    else:
+        status = PackageOutcome.STILL_OUTDATED
+    return _outcome_row(package, from_version, to_version, status, held)
+
+
+def _by_arch(packages: Iterable[Package]) -> dict[str | None, list[Package]]:
+    """The packages of one ID, grouped by architecture in listing order."""
+    groups: dict[str | None, list[Package]] = {}
+    for package in packages:
+        groups.setdefault(package.arch, []).append(package)
+    return groups
+
+
+def _version_outcomes(
+    olds: Sequence[Package],
+    news: Sequence[Package],
+    announced: Package | None,
+    hold: Callable[[str], CooldownHold | None],
+    unanswered: bool,
+) -> list[dict[str, object]]:
+    """The rows of a package that a reading lists at several versions.
+
+    The two readings are compared version by version. See
+    {func}`package_outcomes`.
+    """
+    old_versions = {str(package.installed_version) for package in olds}
+    new_versions = {str(package.installed_version) for package in news}
+    rows = [
+        _outcome_row(package, package.installed_version, None, PackageOutcome.REMOVED)
+        for package in olds
+        if str(package.installed_version) not in new_versions
+    ]
+    added = [
+        package
+        for package in news
+        if str(package.installed_version) not in old_versions
+    ]
+    rows.extend(
+        _outcome_row(package, None, package.installed_version, PackageOutcome.INSTALLED)
+        for package in added
+    )
+    if announced is not None and news and not added:
+        rows.append(
+            _left_behind(
+                announced,
+                announced.installed_version,
+                announced.latest_version,
+                hold,
+                unanswered,
+            )
+        )
+    return rows
+
+
+def _build_outcomes(
+    olds: Sequence[Package],
+    news: Sequence[Package],
+    announced: Package | None,
+    hold: Callable[[str], CooldownHold | None],
+    unanswered: bool,
+) -> list[dict[str, object]]:
+    """The rows of one package, from what each reading lists of it.
+
+    `olds` and `news` hold the entries of one ID and one architecture, and
+    `announced` its entry in the outdated listing. See {func}`package_outcomes`.
+    """
+    if len(olds) > 1 or len(news) > 1:
+        return _version_outcomes(olds, news, announced, hold, unanswered)
+    if not olds:
+        (new,) = news
+        return [
+            _outcome_row(new, None, new.installed_version, PackageOutcome.INSTALLED)
+        ]
+    (old,) = olds
+    if not news:
+        return [_outcome_row(old, old.installed_version, None, PackageOutcome.REMOVED)]
+    (new,) = news
+    if old.installed_version != new.installed_version:
+        status = (
+            PackageOutcome.DOWNGRADED
+            if _stepped_back(old, new, announced)
+            else PackageOutcome.UPGRADED
+        )
+        return [_outcome_row(new, old.installed_version, new.installed_version, status)]
+    if announced is None:
+        return []
+    return [
+        _left_behind(
+            new, new.installed_version, announced.latest_version, hold, unanswered
+        )
+    ]
+
+
 def package_outcomes(
-    before: Mapping[str, Package],
-    after: Mapping[str, Package],
+    before: Mapping[str, Sequence[Package]],
+    after: Mapping[str, Sequence[Package]],
     expected: Mapping[str, Package] | None,
     hold: Callable[[str], CooldownHold | None],
     *,
@@ -1592,7 +1711,8 @@ def package_outcomes(
 
     `before` and `after` are the two
     {meth}`~meta_package_manager.manager.PackageManager.installed_inventory`
-    readings framing a manager's part of the command. `expected` is the
+    readings framing a manager's part of the command, which list the packages
+    under their ID. `expected` is the
     {meth}`~meta_package_manager.manager.PackageManager.outdated_inventory` an
     upgrade takes before it runs, and `None` for a command that expects no
     package to move in particular. `hold` is the manager's
@@ -1616,6 +1736,16 @@ def package_outcomes(
       version when the hold could: `released` is its publication, `eligible` the
       instant it clears the cooldown window.
 
+    A package that a reading lists at several versions, like a tool that `asdf`
+    keeps at two versions or the builds of the kernel that DNF keeps, is
+    compared version by version. Each version the command added is `installed`,
+    each version it dropped is `removed`, and a version it kept gets no row. An
+    `upgraded` row would say that the new version replaced the old one, which
+    stays installed. Such a package gets its `cooldown`, `no password` or
+    `still outdated` row when the command added none of its versions, from the
+    version that `expected` names. Each architecture of a multilib package is
+    compared on its own.
+
     An expected package neither reading lists cannot be told moved from
     unmoved, so it gets no row rather than a guess. Rows come sorted by package
     ID.
@@ -1631,43 +1761,24 @@ def package_outcomes(
     """
     rows = []
     for package_id in sorted(before.keys() | after.keys()):
-        old = before.get(package_id)
-        new = after.get(package_id)
-        if old is None:
-            assert new is not None
-            rows.append(
-                _outcome_row(new, None, new.installed_version, PackageOutcome.INSTALLED)
-            )
-        elif new is None:
-            rows.append(
-                _outcome_row(old, old.installed_version, None, PackageOutcome.REMOVED)
-            )
-        elif old.installed_version != new.installed_version:
-            announced = expected.get(package_id) if expected is not None else None
-            status = (
-                PackageOutcome.DOWNGRADED
-                if _stepped_back(old, new, announced)
-                else PackageOutcome.UPGRADED
-            )
-            rows.append(
-                _outcome_row(new, old.installed_version, new.installed_version, status)
-            )
-        elif expected is not None and package_id in expected:
-            held = hold(package_id)
-            # The cooldown would hold the package back whatever the prompt.
-            if held and not held.unlisted:
-                status = PackageOutcome.COOLDOWN
-            elif unanswered:
-                status = PackageOutcome.NO_PASSWORD
-            else:
-                status = PackageOutcome.STILL_OUTDATED
-            rows.append(
-                _outcome_row(
-                    new,
-                    new.installed_version,
-                    expected[package_id].latest_version,
-                    status,
-                    held,
+        announced = expected.get(package_id) if expected is not None else None
+        old_builds = _by_arch(before.get(package_id, ()))
+        new_builds = _by_arch(after.get(package_id, ()))
+        for arch in sorted(
+            old_builds.keys() | new_builds.keys(), key=lambda a: a or ""
+        ):
+            # The outdated listing keeps one architecture of a multilib package,
+            # and says nothing of the others.
+            entry = announced
+            if entry is not None and entry.arch and arch and entry.arch != arch:
+                entry = None
+            rows.extend(
+                _build_outcomes(
+                    old_builds.get(arch, ()),
+                    new_builds.get(arch, ()),
+                    entry,
+                    hold,
+                    unanswered,
                 )
             )
     return rows
@@ -1778,7 +1889,12 @@ class ChangeReport:
         self._order: list[str] = [manager.id for manager in managers]
         self._opened: dict[
             str,
-            tuple[PackageManager, dict[str, Package], dict[str, Package] | None, int],
+            tuple[
+                PackageManager,
+                dict[str, tuple[Package, ...]],
+                dict[str, Package] | None,
+                int,
+            ],
         ] = {}
         self._payloads: dict[str, dict] = {}
 

@@ -93,8 +93,8 @@ class PackageOutcome(StrEnum):
     """The installed version moved back to an older release."""
 
     INSTALLED = "installed"
-    """Absent before the command: a package it installed, or a dependency it
-    pulled in."""
+    """Absent before the command: a package it installed, a version it added
+    beside an older one, or a dependency it pulled in."""
 
     REMOVED = "removed"
     """Present before the command, gone after it."""

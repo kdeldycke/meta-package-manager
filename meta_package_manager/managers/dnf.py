@@ -64,7 +64,8 @@ class DNF(PackageManager):
     # Both queries keep the newest build of each pair, with `--latest-limit=1`.
     # They report versions as `%{evr}`, epoch and release included, since an
     # upgrade may move only the release. The change report diffs the same
-    # `--installed` query (see `inventory_listing`).
+    # `--installed` query without the limit, so it reads every build (see
+    # `inventory_listing`).
 
     maintenance_note: str | None = (
         "DNF 4 is superseded by "
@@ -245,34 +246,36 @@ class DNF(PackageManager):
 
     @property
     def inventory_listing(self) -> Iterator[Package]:
-        """Every installed package at its newest ``%{evr}``, for the change report.
+        """Every installed build at its ``%{evr}``, for the change report.
 
         `installed` above lists only the packages installed on request, at
         their ``%{version}``. Diffed before and after an upgrade, it gives no
         row to a dependency that the upgrade moved, and shows a release-only
         upgrade, like `1.0-1` to `1.0-2`, as still outdated. This reads the
-        `--installed` query that `outdated` joins on instead: every package, at
-        the version `outdated` reports, which for an install-only package like
-        the kernel is its newest build.
+        `--installed` query that `outdated` joins on instead, at the version
+        `outdated` reports, but without its `--latest-limit=1`. So it lists each
+        build of an install-only package like the kernel, which DNF keeps
+        installed side by side, and the report shows each build that an upgrade
+        adds or removes.
         """
         for package_id, evr, summary, arch in self._installed_builds():
             yield self.package(
                 id=package_id, description=summary, installed_version=evr, arch=arch
             )
 
-    def _installed_builds(self) -> Iterator[tuple[str, str, str, str]]:
-        """Read every installed package as a `(name, evr, summary, arch)` tuple.
+    def _installed_builds(self, *options: str) -> Iterator[tuple[str, str, str, str]]:
+        """Read the installed packages as `(name, evr, summary, arch)` tuples.
 
-        The `repoquery --installed --latest-limit=1` query, documented in
-        `outdated`, which joins its upgrade candidates on it. One tuple per name
-        and architecture, at its newest build. {attr}`inventory_listing` reads
-        it in full. It takes none of the extra arguments of the user: those
-        configure the listings that `mpm` shows.
+        The `repoquery --installed` query, documented in `outdated`, which joins
+        its upgrade candidates on it with the `--latest-limit=1` of `options`.
+        {attr}`inventory_listing` reads every build, with no option. It takes
+        none of the extra arguments of the user: those configure the listings
+        that `mpm` shows.
         """
         output = self.run_cli(
             "repoquery",
             "--installed",
-            "--latest-limit=1",
+            *options,
             "--qf",
             self._EVR_QUERY_FORMAT,
             auto_extra_args=False,
@@ -338,7 +341,8 @@ class DNF(PackageManager):
         ```
         """
         installed_evr = {
-            (name, arch): evr for name, evr, _summary, arch in self._installed_builds()
+            (name, arch): evr
+            for name, evr, _summary, arch in self._installed_builds("--latest-limit=1")
         }
 
         output = self.run_cli(

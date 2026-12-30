@@ -98,13 +98,19 @@ if TYPE_CHECKING:
 
 UPGRADE_RESULTS = (
     PackageOutcome.UPGRADED,
+    PackageOutcome.INSTALLED,
     PackageOutcome.DOWNGRADED,
     PackageOutcome.COOLDOWN,
     PackageOutcome.NO_PASSWORD,
     PackageOutcome.STILL_OUTDATED,
 )
 """The outcomes a full upgrade counts on each manager's trail line, the upgrades
-first."""
+first.
+
+`installed` counts the versions that the upgrade added beside the older ones of
+a package it was to move, like a new build of the kernel. The rows go through
+{func}`_upgrade_results` first, which leaves out the dependencies that the
+upgrade pulled in."""
 
 SWEEP_RESULTS = (PackageOutcome.REMOVED,)
 """The outcome an orphan sweep counts on each manager's trail line."""
@@ -183,6 +189,24 @@ def _maintenance_work(
         return manager.id, _trail_data(errors)
 
     return work
+
+
+def _upgrade_results(
+    rows: list[dict[str, object]], expected: Collection[str] | None
+) -> list[dict[str, object]]:
+    """The rows of a full upgrade that its trail line counts.
+
+    An `installed` row counts only for a package in `expected`, the IDs the
+    upgrade was to move: a version it added beside the older ones. The
+    `installed` row of a dependency the upgrade pulled in stays in the table
+    alone, as a consequence rather than a result.
+    """
+    return [
+        row
+        for row in rows
+        if row["status"] != PackageOutcome.INSTALLED
+        or (expected is not None and row["id"] in expected)
+    ]
 
 
 def _trail_data(
@@ -825,11 +849,12 @@ def upgrade(ctx, all, packages_specs):
             rows = report.close(manager)
             if rows is None:
                 return manager.id, _trail_data(errors)
+            results = _upgrade_results(rows, expected)
             # What moved, then what the upgrade died of when mpm knows it.
             return manager.id, _trail_data(
                 errors,
-                outcome_detail(rows, UPGRADE_RESULTS),
-                counted={str(row["status"]) for row in rows} & set(UPGRADE_RESULTS),
+                outcome_detail(results, UPGRADE_RESULTS),
+                counted={str(row["status"]) for row in results} & set(UPGRADE_RESULTS),
             )
 
         # Full upgrade is independent per manager, so fan out concurrently with a

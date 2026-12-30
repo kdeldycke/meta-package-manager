@@ -23,6 +23,7 @@ from pathlib import Path
 from string import ascii_lowercase, digits
 
 import pytest
+from click_extra import UsageError
 
 from meta_package_manager.package import (
     PurlRuleError,
@@ -367,6 +368,25 @@ def test_specifier_reads_a_purl_breaking_a_type_rule(caplog):
     # `cpan` is also a manager ID: the pURL is one `mpm` writes, so no warning.
     (spec,) = Specifier.from_string("pkg:cpan/Perl::Version@1.013")
     assert (spec.manager_id, spec.package_id) == ("cpan", "Perl::Version")
+    assert not caplog.text
+
+
+@pytest.mark.parametrize(
+    "purl_type",
+    (
+        # `PURL_MAP` claims this type for no manager.
+        "cocoapods",
+        # `PURL_MAP` leaves this one out, and the pURL also breaks a rule of the type.
+        "swift",
+    ),
+)
+def test_specifier_refuses_a_type_without_a_manager(purl_type, caplog):
+    """The error names the type and the pURL, and no warning comes before it."""
+    with pytest.raises(UsageError) as error:
+        Specifier.from_string(f"pkg:{purl_type}/papaya")
+    assert error.value.message == (
+        f"No manager handles the '{purl_type}' type of 'pkg:{purl_type}/papaya'."
+    )
     assert not caplog.text
 
 

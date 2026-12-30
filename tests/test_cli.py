@@ -884,6 +884,25 @@ def test_refused_package_leaves_the_others_alone(
 
 
 @pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+def test_specifier_of_a_type_without_a_manager(
+    invoke, changing_fake_pool, started_commands, command
+):
+    """The command is a usage error, and leaves the other packages alone."""
+    result = invoke(
+        command,
+        "pkg:changingfakemanager/fake-pkg-alpha",
+        "pkg:swift/papaya",
+        color=False,
+    )
+    assert started_commands == []
+    assert result.exit_code == 2
+    assert result.stderr.endswith(
+        "Error: No manager handles the 'swift' type of 'pkg:swift/papaya'.\n"
+    )
+    assert not result.stdout
+
+
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
 def test_no_manager_runs_without_its_executable(
     invoke, monkeypatch, started_commands, command
 ):

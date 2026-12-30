@@ -23,6 +23,8 @@ from functools import cached_property
 from itertools import groupby
 from operator import attrgetter
 
+from click_extra import UsageError
+
 from .package import (
     PURL_QUALIFYING_NAMESPACES,
     PurlRuleError,
@@ -198,6 +200,9 @@ class Specifier:
         warning. A type that is also a manager ID gets no warning: the pURLs `mpm`
         writes take the manager ID as the type, and some managers name a package in a
         way the registered type forbids, like a Perl module in a `pkg:cpan/` pURL.
+
+        :raises click.UsageError: when no manager handles the type of the pURL, on
+            any host. The command stops before it changes a package.
         """
         # Try to parse specifier as a pURL.
         try:
@@ -205,11 +210,6 @@ class Specifier:
         except ValueError as ex:
             logging.debug(f"{spec_str} is not a pURL: {ex}")
             return None
-        if purl.type not in pool.all_manager_ids:
-            try:
-                parse_purl(spec_str)
-            except PurlRuleError as ex:
-                logging.warning(f"{ex} Reading it anyway.")
 
         purl_type = purl.type
         # A recognized pURL type points to the managers handling it, and a manager ID
@@ -218,8 +218,14 @@ class Specifier:
         if not manager_ids and purl_type in pool.all_manager_ids:
             manager_ids = {purl_type}
         if not manager_ids:
-            msg = f"Unrecognized {purl_type} pURL type."
-            raise ValueError(msg)
+            msg = f"No manager handles the '{purl_type}' type of '{spec_str}'."
+            raise UsageError(msg)
+
+        if purl_type not in pool.all_manager_ids:
+            try:
+                parse_purl(spec_str)
+            except PurlRuleError as ex:
+                logging.warning(f"{ex} Reading it anyway.")
 
         namespace, package_id = purl.namespace, purl.name
         if purl_type == "brew":

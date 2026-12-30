@@ -27,6 +27,7 @@ from importlib import resources
 from pathlib import Path
 from typing import ClassVar
 
+from click_extra import args_cleanup
 from extra_platforms import LINUX_LIKE, MACOS, UNIX_WITHOUT_DARWIN
 
 from ..capabilities import search_capabilities, version_not_implemented
@@ -369,8 +370,8 @@ class Pacman(PackageManager):
         Each AUR helper reads the AUR too, so it runs its own binary and never
         `checkupdates`, which would drop every AUR update. With an outdated AUR
         package, paru `2.2.1`, pikaur `1.34` and yay `13.1.1` list it beside the
-        repository packages with this same command. `Aura`, `Pacaur` and `Trizen`
-        need another one.
+        repository packages with this same command. pacaur `4.8.6` does too, with
+        the short form of the options. `Aura` and `Trizen` need another command.
         ```
         """
         checkupdates = self._checkupdates
@@ -541,7 +542,7 @@ class Pacman(PackageManager):
         An AUR helper with a {attr}`Pacman.repository_scope` gets one more command,
         for the AUR files it keeps itself. That one stays under `--noconfirm`, so
         the helper decides: its folders can hold work of the user, like an edited
-        `PKGBUILD`. Yay deletes them, while paru and trizen keep them.
+        `PKGBUILD`. Yay deletes them, while pacaur, paru and trizen keep them.
 
         ```{note}
         An empty `download-*` directory can stay in the cache: `pacman` cannot
@@ -749,10 +750,10 @@ class Pacaur(Pacman):
     """AUR helper wrapping `pacman`, driven through the `pacaur` binary.
 
     Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe and the listing of the updates are what differ.
-    Its search keeps the `^query$` pattern of {meth}`Pacman.search`: pacaur
-    searches the AUR through auracle, which reads each term as a regular
-    expression.
+    binary, the version probe and the form of the options are what differ. See
+    {meth}`Pacaur.build_cli` for that form. Its search keeps the `^query$`
+    pattern of {meth}`Pacman.search`: pacaur searches the AUR through auracle,
+    which reads each term as a regular expression.
 
     Unlike `pacman`, the helper must run as the regular user: it aborts under
     root (`you cannot perform this operation as root`) because `makepkg`
@@ -798,24 +799,59 @@ class Pacaur(Pacman):
     repository_scope = ("--repo",)
     """pacaur leaves the AUR out with `--repo`, and the repositories with `--aur`."""
 
+    _SHORT_OPTIONS: ClassVar = {
+        "--clean": "-c",
+        "--database": "-D",
+        "--query": "-Q",
+        "--refresh": "-y",
+        "--remove": "-R",
+        "--sync": "-S",
+        "--sysupgrade": "-u",
+        "--upgrades": "-u",
+    }
+    """The options that pacaur reads like `pacman` in their short form alone."""
+
+    def build_cli(self, *args, **kwargs) -> tuple[str, ...]:
+        """Build the command with the operation of `pacman` as a short option.
+
+        pacaur gives the long form of an operation a meaning of its own. With
+        pacaur `4.8.6`, `--sync` reads the AUR alone, and needs the name of a
+        package:
+
+        ```{code-block} console
+
+        $ pacaur --noconfirm --color never --sync cowsay
+        :: no results found for cowsay
+        $ pacaur --noconfirm --color never --sync --refresh --sysupgrade
+        :: no targets specified (use -h for help)
+        ```
+
+        The later code of its repository, which no release holds, refuses each long
+        operation with `error: only one operation may be used at a time`. Both
+        versions read the short form like `pacman`, and take the other options,
+        like `--search`, in their long form.
+        """
+        return super().build_cli(
+            *(self._SHORT_OPTIONS.get(arg, arg) for arg in args_cleanup(*args)),
+            **kwargs,
+        )
+
     @property
     def outdated(self) -> Iterator[Package]:
         """Fetch outdated packages, from the repositories and the AUR alike.
 
-        pacaur `4.8.6` reads the AUR for the short options alone. It hands
-        `--query --upgrades` to `pacman`, which knows the repositories only.
+        pacaur `4.8.6` lists both in one table:
 
         ```{code-block} shell-session
 
-        $ pacaur --noconfirm --color never -Qu
+        $ pacaur --noconfirm --color never -Q -u
         :: core  which             2.25-1    ->  2.26-1
         :: aur   gnome-cowsay      1.8.0-1   ->  1.9.1-1
         :: aur   python-deepmerge  3.0.1-1   ->  4.0.1-3
         :: aur   python-vt-py      0.22.0-1  ->  0.23.0-1
         ```
         """
-        output = self.run_cli("-Qu")
-        yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)
+        yield from super().outdated
 
 
 class Paru(Pacman):

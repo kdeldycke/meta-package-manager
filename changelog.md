@@ -43,6 +43,7 @@
 - [aura,dkp-pacman,pacman,paru,yay] Fix `cleanup`, which left every package in the cache of `pacman` and reported a success. It now deletes them all, the installed versions included.
 - [trizen] Fix `installed`, `outdated`, `install`, `remove` and `cleanup`, which all failed: trizen read the `never` of `--color never` as a package name, and `install` and `cleanup` also requested it from the AUR.
 - [pacaur,pikaur,trizen] Fix `outdated`, which listed no update of the AUR, and no update at all with `pikaur`.
+- [pacaur] Fix `install`, `upgrade` and `search`, which read the AUR alone, `upgrade --all` and `cleanup`, which failed, and `doctor`, which checked nothing.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [pip] Fix `doctor`, which counted an error for `pip` on each run and never showed the folder that `pip` installs into. Closes [#2272](https://github.com/kdeldycke/meta-package-manager/issues/2272).
 - [pip] Fix `outdated` and `upgrade --all`, which listed the packages of the system and copied them to the user directory where `pip` installs there by default, like on Fedora. Closes [#2273](https://github.com/kdeldycke/meta-package-manager/issues/2273).

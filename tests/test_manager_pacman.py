@@ -250,7 +250,7 @@ def test_extra_args_keep_the_pacman_query(system_pacman, monkeypatch):
 LISTINGS = {
     Aura: [("--query", "--upgrades"), ("--aursync", "--sysupgrade", "--dryrun")],
     DkpPacman: [("--query", "--upgrades")],
-    Pacaur: [("-Qu",)],
+    Pacaur: [("--query", "--upgrades")],
     Paru: [("--query", "--upgrades")],
     Pikaur: [("--query", "--upgrades")],
     Trizen: [("--query", "--upgrades"), ("--query", "--upgrades", "--aur")],
@@ -323,6 +323,55 @@ def test_outdated_row_of_an_aur_helper(manager_class, row, monkeypatch):
         (package.id, str(package.installed_version), str(package.latest_version))
         for package in manager.outdated
     ] == [("gnome-cowsay", "1.8.0-1", "1.9.1-1")]
+
+
+@pytest.mark.parametrize(
+    ("operation", "expected"),
+    (
+        pytest.param(lambda m: list(m.installed), ("-Q",), id="installed"),
+        pytest.param(lambda m: list(m.outdated), ("-Q", "-u"), id="outdated"),
+        pytest.param(
+            lambda m: list(m.orphans), ("-Q", "--deps", "--unrequired"), id="orphans"
+        ),
+        pytest.param(
+            lambda m: list(m.search("cowsay", extended=False, exact=True)),
+            ("-S", "--search", "^cowsay$"),
+            id="search",
+        ),
+        pytest.param(lambda m: m.install("cowsay"), ("-S", "cowsay"), id="install"),
+        pytest.param(
+            lambda m: m.mark_explicit("cowsay"),
+            ("-D", "--asexplicit", "cowsay"),
+            id="mark_explicit",
+        ),
+        pytest.param(
+            lambda m: m.run(*m.upgrade_all_cli()), ("-S", "-y", "-u"), id="upgrade_all"
+        ),
+        pytest.param(
+            lambda m: m.run(*m.upgrade_one_cli("cowsay")),
+            ("-S", "cowsay"),
+            id="upgrade",
+        ),
+        pytest.param(lambda m: m.remove("cowsay"), ("-R", "cowsay"), id="remove"),
+        pytest.param(
+            lambda m: m.remove_orphan("cowsay"),
+            ("-R", "--recursive", "cowsay"),
+            id="remove_orphan",
+        ),
+        pytest.param(lambda m: m.run(*m.doctor_cli()), ("-D", "--check"), id="doctor"),
+    ),
+)
+def test_pacaur_operation_is_a_short_option(operation, expected, monkeypatch):
+    """pacaur gives `--sync` and the other long operations another meaning."""
+    manager = Pacaur()
+    binary = BIN_DIR / "pacaur"
+    monkeypatch.setattr(manager, "cli_path", binary, raising=False)
+    commands = []
+    monkeypatch.setattr(manager, "run", lambda *args, **_: commands.append(args) or "")
+
+    operation(manager)
+
+    assert commands == [(str(binary), "--noconfirm", "--color", "never", *expected)]
 
 
 TRIZEN_NOTES = (
@@ -412,8 +461,8 @@ CLEANUPS = {
     Aura: ["yes | aura --sync --clean --clean"],
     DkpPacman: ["yes | dkp-pacman --color never --sync --clean --clean"],
     Pacaur: [
-        "yes | pacaur --color never --repo --sync --clean --clean",
-        "pacaur --noconfirm --color never --aur --sync --clean --clean",
+        "yes | pacaur --color never --repo -S -c -c",
+        "pacaur --noconfirm --color never --aur -S -c -c",
     ],
     Pacman: ["yes | pacman --color never --sync --clean --clean"],
     Paru: [

@@ -101,13 +101,13 @@ The channels packaged downstream:
 
 The channels built from this repository:
 
-| Channel      | Spec                                                                                                                   | Upstream status                                                                        | CI check            | Release bump |
-| :----------- | :--------------------------------------------------------------------------------------------------------------------- | :------------------------------------------------------------------------------------- | :------------------ | :----------- |
-| Alpine Linux | [`packaging/alpine/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/alpine)                    | [pending review](https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/105566) | `apk-source`        | manual       |
-| Chocolatey   | [`packaging/choco/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager) | [community repository rejected the submission](binaries.md#impact-on-chocolatey)       | `choco-source`      | manual       |
-| Nix          | [`packaging/nix/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix)                          | [landed on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), ships `8.3.1`    | `nix-source`        | automated    |
-| openSUSE     | [`packaging/opensuse/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/opensuse)                | [pending review](https://build.opensuse.org/request/show/1399593)                      | `opensuse-source`   | manual       |
-| Ubuntu (PPA) | [`packaging/ppa/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/ppa)                          | [published](https://launchpad.net/~kdeldycke/+archive/ubuntu/mpm)                      | `ppa-source`, `ppa` | manual       |
+| Channel      | Spec                                                                                                                   | Upstream status                                                                                | CI check                               | Release bump |
+| :----------- | :--------------------------------------------------------------------------------------------------------------------- | :--------------------------------------------------------------------------------------------- | :------------------------------------- | :----------- |
+| Alpine Linux | [`packaging/alpine/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/alpine)                    | [pending review](https://gitlab.alpinelinux.org/alpine/aports/-/merge_requests/105566)         | `apk-source`                           | manual       |
+| Chocolatey   | [`packaging/choco/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/choco/meta-package-manager) | [community repository rejected the submission](binaries.md#impact-on-chocolatey)               | `choco-source`                         | manual       |
+| Nix          | [`packaging/nix/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix)                          | [landed on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), on the unstable channels | `nix-source`, [`nix`](managers/nix.md) | automated    |
+| openSUSE     | [`packaging/opensuse/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/opensuse)                | [pending review](https://build.opensuse.org/request/show/1399593)                              | `opensuse-source`                      | manual       |
+| Ubuntu (PPA) | [`packaging/ppa/`](https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/ppa)                          | [published](https://launchpad.net/~kdeldycke/+archive/ubuntu/mpm)                              | `ppa-source`, `ppa`                    | manual       |
 
 The jobs of [`tests-install.yaml`](https://github.com/kdeldycke/meta-package-manager/blob/main/.github/workflows/tests-install.yaml) run on a weekly schedule. The `*-source` jobs build and install each in-repo spec, also on every change to it. The other jobs install each published package. Each one that installs from a distribution's own repository adds a line to its step summary when the version it installed trails the newest release. Automated bumps are performed by `release.yaml` jobs right after each release (see [releasing](releasing.md)). The channels marked manual are refreshed by hand at each release. An in-repo spec of that kind pins the released version, and the PPA is uploaded once per series.
 
@@ -212,7 +212,7 @@ $ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
 - One commit per package, dependencies first. The subject reads `python3Packages.<package>: <old> -> <new>`, and the body links the release notes.
 - `nixfmt` passes on each file the bump touches.
 
-Once the unstable channels ship it, it installs with:
+The unstable channels ship `meta-package-manager`, and the stable `26.11` does not. It installs with:
 
 ```{code-block} shell-session
 $ nix-env --install --attr nixpkgs.meta-package-manager
@@ -228,10 +228,6 @@ On flake-enabled systems:
 
 ```{code-block} shell-session
 $ nix run nixpkgs#meta-package-manager -- --version
-```
-
-```{todo}
-Once the unstable channels of nixpkgs ship `meta-package-manager`, lead the Nix tab of `install.md` with `nix-env --install --attr nixpkgs.meta-package-manager`, and make the `⁉️ nix` job of `tests-install.yaml` gate.
 ```
 
 ### openSUSE

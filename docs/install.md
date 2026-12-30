@@ -195,26 +195,23 @@ You can help move it forward by [reporting the detection to your antivirus vendo
 `````
 
 `````{tab-item} Nix
-Build and install from [the definition maintained in the repository](packaging.md#nix):
-
-```{code-block} shell-session
-$ git clone https://github.com/kdeldycke/meta-package-manager.git
-$ nix-env -f ./meta-package-manager/packaging/nix -i
-```
-
-On flake-enabled systems, you can run it without installing:
-
-```{code-block} shell-session
-$ nix run github:kdeldycke/meta-package-manager?dir=packaging/nix -- --version
-```
-
-````{tip}
-The package [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), after the `26.11` branch-off. Once the unstable channels ship it, it installs with:
+Meta Package Manager is [available in nixpkgs](https://search.nixos.org/packages?channel=unstable&query=meta-package-manager), so on an unstable channel you just need to:
 
 ```{code-block} shell-session
 $ nix-env --install --attr nixpkgs.meta-package-manager
 ```
-````
+
+NixOS names its channel `nixos`, so the attribute is `nixos.meta-package-manager` there.
+
+On flake-enabled systems, you can run it without installing:
+
+```{code-block} shell-session
+$ nix run nixpkgs#meta-package-manager -- --version
+```
+
+```{tip}
+The package [landed in nixpkgs on 2026-12-21](https://github.com/NixOS/nixpkgs/pull/506145), after the `26.11` branch-off, so that stable release does not ship it. To get a version that your channel does not ship yet, build [the definition maintained in the repository](packaging.md#nix).
+```
 `````
 
 `````{tab-item} Guix

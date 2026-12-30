@@ -41,7 +41,7 @@
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Move the documentation under `https://mpm.run/cli/`, and redirect each former address to its new page.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.
-- [mpm] Note in the Nix install instructions that `mpm` landed in nixpkgs, and give the command that installs it once the unstable channels ship it.
+- [mpm] Lead the Nix install instructions with the nixpkgs package, which the unstable channels ship.
 - [cpan,gem,mpm,npm,pip,uv] Fix the report of the commands that change packages, which listed under `cpan`, `gem`, `npm`, `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
 - [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `cpan`, `gem`, `npm`, `pip` or `uv` on the runtime of the system, whose packages it installs.

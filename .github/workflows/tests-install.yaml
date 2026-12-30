@@ -408,25 +408,30 @@ jobs:
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
-  # https://search.nixos.org/packages?query=meta-package-manager
+  # https://search.nixos.org/packages?channel=unstable&query=meta-package-manager
   # https://github.com/NixOS/nixpkgs/blob/master/pkgs/by-name/me/meta-package-manager/package.nix
   # No macos-15-intel entry: nixpkgs 26.11 dropped x86_64-darwin support.
+  #
+  # The macos-26 cell does not gate: right after the install of Nix, `nix-env` can
+  # stop on `opening lock file "/nix/var/nix/db/big-lock": Permission denied`. That
+  # is an error of the Nix setup on the runner, not of the package.
   nix:
-    name: "⁉️ nix (${{ matrix.os }})"
-    # The one external-feed job that does not gate, and for a reason the others
-    # do not share: mpm landed in nixpkgs master (NixOS/nixpkgs#506145), but no
-    # channel ships it yet, so there is nothing published for a user to consume
-    # and nothing upstream a red run would prompt anyone to fix. Every other feed
-    # job gates because its channel ships mpm today and a failure there is
-    # actionable. Promote this one the day nixos-unstable ships it.
-    continue-on-error: true
+    name: "${{ matrix.mark }} nix (${{ matrix.os }})"
+    needs: newest-release
+    continue-on-error: ${{ matrix.unstable }}
     strategy:
       fail-fast: false
       matrix:
-        os:
-          - ubuntu-26.04-arm
-          - ubuntu-26.04
-          - macos-26
+        include:
+          - os: ubuntu-26.04-arm
+            mark: "✅"
+            unstable: false
+          - os: ubuntu-26.04
+            mark: "✅"
+            unstable: false
+          - os: macos-26
+            mark: "⁉️"
+            unstable: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 20
     steps:
@@ -438,6 +443,16 @@ jobs:
       # whether nixpkgs ships the package or not.
       - run: nix-env --file '<nixpkgs>' --install --attr meta-package-manager
       - run: mpm --version
+      - name: Report version lag
+        if: needs.newest-release.outputs.version
+        continue-on-error: true
+        shell: bash
+        env:
+          NEWEST: ${{ needs.newest-release.outputs.version }}
+        run: >
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
+          || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
+          >> "$GITHUB_STEP_SUMMARY"
 
   # https://github.com/kdeldycke/meta-package-manager/tree/main/packaging/nix
   # Install from the in-repo Nix definition, mirroring the documented build

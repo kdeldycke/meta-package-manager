@@ -109,7 +109,7 @@ first.
 
 `installed` counts the versions that the upgrade added beside the older ones of
 a package it was to move, like a new build of the kernel. The rows go through
-{func}`_upgrade_results` first, which leaves out the dependencies that the
+`_upgrade_results()` first, which leaves out the dependencies that the
 upgrade pulled in."""
 
 SWEEP_RESULTS = (PackageOutcome.REMOVED,)

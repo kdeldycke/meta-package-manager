@@ -28,6 +28,7 @@ from types import SimpleNamespace
 
 import pytest
 from click_extra import Duration, strip_ansi
+from extra_platforms import ALL_PLATFORMS
 
 from meta_package_manager.capabilities import cooldown_is_synthesized
 from meta_package_manager.cli import package_task
@@ -892,6 +893,8 @@ def test_hold_best_effort_hands_unlisted_to_manager(monkeypatch):
 
 class CannedMAS(MAS):
     """`mas` found on any host."""
+
+    platforms = ALL_PLATFORMS
 
     @cached_property
     def cli_path(self) -> Path:  # ty: ignore[incompatible-mutable-override]

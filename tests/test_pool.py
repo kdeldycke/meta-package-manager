@@ -392,12 +392,62 @@ selection_cases = {
     ),
 )
 def test_select_managers(kwargs, expected):
-    """Tuples everywhere check that `select_managers()` keeps the order."""
+    """Tuples everywhere check that `select_managers()` keeps the order.
+
+    The expected tuples hold each available manager, so the selection keeps the
+    aliases, like `yum` on a Fedora host.
+    """
     if callable(expected):
         # Availability-dependent case: see the comment atop selection_cases.
         expected = expected()
+    selection = pool._select_managers(**kwargs, drop_aliases=False)
+    assert tuple(m.id for m in selection) == expected
+
+
+FEDORA = {"dnf": "dnf5", "dnf5": "dnf5", "yum": "dnf5"}
+"""The binary behind each RPM command of Fedora 41 and later."""
+
+RHEL = {"dnf": "dnf-3", "yum": "dnf-3"}
+"""The binary behind each RPM command of RHEL 8 to 10."""
+
+
+@pytest.mark.parametrize(
+    ("binaries", "kwargs", "expected"),
+    (
+        pytest.param(FEDORA, {}, ("dnf5",), id="fedora"),
+        pytest.param(RHEL, {}, ("dnf",), id="rhel"),
+        pytest.param({**RHEL, "yum": "yum"}, {}, ("dnf", "yum"), id="own-binary"),
+        pytest.param(FEDORA, {"drop": {"dnf5"}}, ("yum",), id="other-dropped"),
+        pytest.param(FEDORA, {"keep": ("yum",)}, ("yum",), id="kept-alone"),
+        pytest.param(
+            FEDORA, {"keep": ("dnf5", "yum")}, ("dnf5", "yum"), id="both-kept"
+        ),
+        pytest.param(
+            FEDORA, {"drop_aliases": False}, ("dnf5", "yum"), id="aliases-kept"
+        ),
+        # A command that the host lacks has no file to compare.
+        pytest.param(
+            {"dnf5": "dnf5"},
+            {"drop_not_found": False},
+            ("dnf", "dnf5", "yum"),
+            id="not-found",
+        ),
+    ),
+)
+def test_select_managers_drops_aliases(rpm_host, binaries, kwargs, expected):
+    """The default selection has one manager for the commands that run one file."""
+    rpm_host(**binaries)
     selection = pool._select_managers(**kwargs)
     assert tuple(m.id for m in selection) == expected
+
+
+def test_select_managers_sets_the_options_of_a_dropped_alias(fedora_host):
+    """A specifier like `pkg:yum/papaya` runs `yum` outside the selection.
+
+    A `yum` without the options of the run would ignore `--dry-run`.
+    """
+    assert [m.id for m in pool._select_managers(dry_run=True)] == ["dnf5"]
+    assert pool["yum"].dry_run
 
 
 def test_select_managers_allow_empty_lets_an_empty_selection_through():

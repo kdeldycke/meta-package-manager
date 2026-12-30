@@ -23,11 +23,13 @@ from operator import attrgetter
 from pathlib import Path
 
 import pytest
+from extra_platforms import is_any_windows
 from extra_platforms.pytest import skip_hermetic_build
 from pytest import fixture
 
 from meta_package_manager.cli import mpm
 from meta_package_manager.dispatch import merge_into_probe_lanes
+from meta_package_manager.managers.dnf import DNF, DNF5, YUM
 from meta_package_manager.pool import ManagerPool, manager_classes, pool
 from meta_package_manager.sudo import _running_as_root
 
@@ -516,6 +518,52 @@ def queries_through_a_cli(monkeypatch):
 
     monkeypatch.setattr(ChangingFakeManager, "installed", property(installed))
     monkeypatch.setattr(ChangingFakeManager, "search", search)
+
+
+@fixture
+def rpm_host(monkeypatch, tmp_path):
+    """Return a function that makes `dnf`, `dnf5` and `yum` the whole pool.
+
+    The function takes the binary that each of these commands links to. The host
+    lacks the commands it does not receive. `mpm` can use each manager whose
+    command exists, except `dnf` on the binary of dnf5, whose version is too high.
+
+    No version probe runs. The managers are new instances, so no value that a test
+    caches on them reaches the next test.
+    """
+    if is_any_windows():
+        pytest.skip("A symlink needs privileges on Windows.")
+
+    def install(**binaries):
+        folder = tmp_path / "bin"
+        folder.mkdir()
+        managers = (DNF(), DNF5(), YUM())
+        for manager in managers:
+            command = None
+            binary = binaries.get(manager.id)
+            if binary:
+                command = folder / manager.id
+                (tmp_path / binary).touch()
+                command.symlink_to(tmp_path / binary)
+            vars(manager).update(
+                cli_path=command,
+                available=bool(command) and (manager.id, binary) != ("dnf", "dnf5"),
+            )
+            monkeypatch.setitem(pool.register, manager.id, manager)
+        for id_list in (
+            "all_manager_ids",
+            "default_manager_ids",
+            "maintained_manager_ids",
+        ):
+            monkeypatch.setitem(vars(pool), id_list, tuple(m.id for m in managers))
+
+    return install
+
+
+@fixture
+def fedora_host(rpm_host):
+    """Give the pool the RPM commands of Fedora 41 and later: links to dnf5."""
+    rpm_host(dnf="dnf5", dnf5="dnf5", yum="dnf5")
 
 
 @fixture

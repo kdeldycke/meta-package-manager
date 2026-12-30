@@ -627,8 +627,10 @@ class DNF5(DNF):
 class YUM(DNF):
     """YUM, the package manager DNF superseded.
 
-    On current Fedora and RHEL the `yum` binary is a wrapper around `dnf`.
-    `mpm` drives it exactly as `DNF`, only the binary name differs.
+    On current Fedora and RHEL, `yum` is a link to the binary of
+    {doc}`dnf5 </managers/dnf5>` or {doc}`dnf </managers/dnf>`. Where both names run
+    the same file, `mpm` skips `yum` by default, as it lists the same packages.
+    `mpm --yum` still selects it.
     """
 
     maintenance_note = (
@@ -637,6 +639,8 @@ class YUM(DNF):
         "the `yum` command is a maintained compatibility alias for "
         "[dnf](https://github.com/rpm-software-management/dnf)."
     )
+
+    alias_of = ("dnf", "dnf5")
 
     name = "Fedora YUM"
 

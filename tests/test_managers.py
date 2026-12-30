@@ -117,6 +117,17 @@ def test_maintenance_note(manager):
 
 
 @all_managers
+def test_alias_of(manager):
+    """An alias names known managers that are no alias themselves.
+
+    Two managers that name each other would both leave the default selection.
+    """
+    for manager_id in manager.alias_of:
+        assert manager_id in pool.all_manager_ids
+        assert not pool[manager_id].alias_of
+
+
+@all_managers
 def test_operation_notes(manager):
     """Every declared operation note keys a real operation and stays one full sentence.
 
@@ -875,6 +886,7 @@ CANONICAL_ATTRS = (
     "unmaintained",
     "unmaintained_message",
     "maintenance_note",
+    "alias_of",
     "operation_notes",
     "id",
     "name",

@@ -85,7 +85,7 @@ from .dispatch import collect_from_managers
 from .execution import SPINNER_DELAY, CLIError, highlight_cli_name
 from .package import Package, packages_asdict
 from .platforms import MAIN_PLATFORMS
-from .pool import pool
+from .pool import aliased_manager, pool
 from .summary import package_counts, print_summary
 from .tables import (
     INSTALLED_COLUMNS,
@@ -184,6 +184,7 @@ def managers(ctx, view):
         drop=None,
         keep_unmaintained=view == "all",
         drop_not_found=view == "detected",
+        drop_aliases=False,
         # Pass the global --timeout so the pool binds it to the version probes feeding
         # the table, or a wedged binary would hold the run at the read-only default cap.
         timeout=ctx.obj.timeout,
@@ -249,6 +250,10 @@ def managers(ctx, view):
                 + " not found"
             ),
         )
+        # The other subcommands skip this manager by default.
+        original = aliased_manager(manager, selection)
+        if original:
+            cli_infos += f" {theme().warning(f'(same as {original.id})')}"
 
         # Build up the version column content.
         version_infos = ""

@@ -203,6 +203,16 @@ def test_empty_manager(invoke, create_config):
     assert ":uv.install: " not in result.stderr
 
 
+def test_restore_reads_the_section_of_an_alias(invoke, create_config, fedora_host):
+    """The name of a section selects its manager, like `--yum` does."""
+    toml_path = create_config("yum.toml", '[yum]\npapaya = "1.0.0"\n')
+
+    result = invoke("--dry-run", "restore", str(toml_path), color=False)
+
+    assert result.exit_code == 0
+    assert "yum.install: papaya@1.0.0" in result.stderr
+
+
 def test_restore_warns_once_per_skipped_manager(
     invoke, create_config, changing_fake_pool
 ):

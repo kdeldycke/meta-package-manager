@@ -485,9 +485,12 @@ def restore(ctx, toml_files):
     # (use-case: dotfiles). When it lands it must become parallel-within-dependency-
     # levels rather than this flat fan-out.
 
-    # Cast generator to tuple because of reuse across TOML files and the trail.
+    # Cast generator to tuple because of reuse across TOML files and the trail. The
+    # name of a section selects its manager, even one that is an alias of another.
     selected_managers = tuple(
-        ctx.obj.selected_managers(implements_operation=Operations.install),
+        ctx.obj.selected_managers(
+            implements_operation=Operations.install, drop_aliases=False
+        ),
     )
     # The run also reads the inventory, for its report and to mark a dependency as
     # explicit.

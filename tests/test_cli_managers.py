@@ -17,6 +17,7 @@
 
 from __future__ import annotations
 
+import csv
 import json
 from functools import partial
 
@@ -170,6 +171,19 @@ class TestManagers(CLITableTests):
                 assert isinstance(info["version"], str)
 
             assert info["id"] == manager_id
+
+
+def test_managers_marks_an_alias(invoke, fedora_host):
+    """The table says why the other subcommands skip a manager by default."""
+    result = invoke("--table-format", "csv", "managers", color=False)
+    assert result.exit_code == 0
+    commands = {
+        row["Manager ID"]: row["CLI"]
+        for row in csv.DictReader(result.stdout.splitlines())
+    }
+    assert set(commands) == {"dnf5", "yum"}
+    assert commands["yum"].endswith("/yum (same as dnf5)")
+    assert commands["dnf5"].endswith("/dnf5")
 
 
 def test_managers_stamps_global_timeout(invoke):

@@ -952,11 +952,19 @@ jobs:
       - name: Install project
         run: uv --no-progress sync --frozen --all-extras
       # `dnf` and `yum` are symlinks to dnf5 on this image, so all three of
-      # mpm's RPM front-ends resolve one binary. Only `dnf5` is asserted on:
-      # `DNF` is expected to decline that binary by its `< 5` ceiling, which is
-      # what keeps one database from being reported twice.
+      # mpm's RPM front-ends resolve one binary. `DNF` is expected to decline
+      # it by its `< 5` ceiling, where `YUM` accepts it.
       - name: Report the RPM front-ends
         run: uv --no-progress run --frozen -- mpm --dnf --dnf5 --yum managers
+      # The default selection must leave `yum` out, or it reports one database
+      # twice. The third CSV column holds the manager ID.
+      - name: Check that mpm skips yum by default
+        run: |
+          uv --no-progress run --frozen -- mpm --verbosity INFO --table-format csv installed > default.csv
+          cut --delimiter=, --fields=3 default.csv | sort --unique > default-ids.txt
+          cat default-ids.txt
+          grep --quiet --line-regexp dnf5 default-ids.txt
+          if grep --quiet --line-regexp yum default-ids.txt; then exit 1; fi
       - name: Drive mpm against dnf5
         # Asserts on the two operations that were broken. A non-empty inventory
         # is the whole point of the first: a manager failing its own version

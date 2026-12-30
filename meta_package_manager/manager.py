@@ -464,6 +464,21 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
     instead. Enforced by `test_maintenance_note`.
     """
 
+    alias_of: ClassVar[tuple[str, ...]] = ()
+    """IDs of the managers whose binary the command of this one can link to.
+
+    A distribution can keep the command of a superseded tool as a link to its
+    successor. Both managers then report the same packages and run the same
+    upgrades. So where both commands run the same file, `mpm` leaves this manager
+    out of the default selection: see
+    {func}`~meta_package_manager.pool.aliased_manager`. You can still use it by
+    explicitly calling for it on the command line.
+
+    Do not declare managers that share a binary but not their packages, like
+    `brew` and `cask`, nor distinct tools that share a package database, like
+    `pacman` and `yay`.
+    """
+
     operation_notes: ClassVar[dict[str, str]] = {}
     """Per-operation hints rendered in the *Notes* column of the manager page's
     *Operations* table.

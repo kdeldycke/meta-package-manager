@@ -26,6 +26,7 @@
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
 - [pacman] Read `outdated` from `checkupdates` when `pacman-contrib` is installed, so the list holds the upgrades published since the last refresh.
 - [dnf5] Raise the `dnf5` floor to `5.1.9`, the first release with the `check` command of `doctor` and the `repoquery --upgrades` option of `outdated`.
+- [yum] Skip `yum` by default where it runs the same binary as `dnf5` or `dnf`, so each package is listed and upgraded once. Use `--yum` to select it. Closes [#2274](https://github.com/kdeldycke/meta-package-manager/issues/2274).
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.

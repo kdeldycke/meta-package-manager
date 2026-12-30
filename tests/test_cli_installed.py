@@ -106,3 +106,30 @@ def test_duplicates_sort_the_table_by_package(invoke, overlapping_pool):
     assert result.stdout.count("fake-pkg-alpha") == 2
     assert "fake-pkg-beta" not in result.stdout
     assert "fake-pkg-gamma" not in result.stdout
+
+
+@pytest.mark.parametrize(
+    ("selector", "expected"),
+    (
+        pytest.param((), {"dnf5"}, id="default"),
+        pytest.param(("--no-dnf5",), {"yum"}, id="other-excluded"),
+        pytest.param(("--yum",), {"yum"}, id="selected"),
+        pytest.param(("--all-managers",), {"dnf5", "yum"}, id="all-managers"),
+    ),
+)
+def test_alias_is_skipped_by_default(invoke, fedora_host, selector, expected):
+    """`yum` runs dnf5 on Fedora, so listing both repeats each package."""
+    result = invoke(
+        *selector,
+        "--dry-run",
+        "--verbosity",
+        "INFO",
+        "--table-format",
+        "json",
+        "installed",
+        color=False,
+    )
+    assert result.exit_code == 0
+    assert set(json.loads(result.stdout)) == expected
+    skipped = "yum: Skipped: same executable as dnf5." in result.stderr
+    assert skipped is (expected == {"dnf5"})

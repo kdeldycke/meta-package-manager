@@ -86,6 +86,8 @@ You used to work on macOS. Now you'd like to move to Linux. To reduce friction d
    $ mpm restore packages.toml
    ```
 
+Fedora runs [`dnf5`](managers/dnf5.md) and RHEL 8 to 10 run [`dnf`](managers/dnf.md), so a snapshot of one does not restore its system packages on the other. Both also have [`yum`](managers/yum.md), and a `[yum]` section restores on both. To write one, exclude the main manager from the snapshot: use `mpm --no-dnf5 dump packages.toml` on Fedora, or `mpm --no-dnf dump packages.toml` on RHEL.
+
 ```{important}
 `restore` applies the [release-age cooldown](cooldown.md) like `install` does. With an active window and the default `enforce` policy, it skips the packages of each manager that cannot enforce the window, and still exits `0`. To install them anyway, pass `--cooldown best-effort`.
 ```

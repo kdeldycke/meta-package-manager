@@ -250,6 +250,33 @@ These properties are checked and enforced in unittests.
 """
 
 
+def aliased_manager(
+    manager: PackageManager, peers: Iterable[PackageManager]
+) -> PackageManager | None:
+    """Return the manager of `peers` that `manager` is another name of on this host.
+
+    `manager` declares the possible ones in
+    {attr}`~meta_package_manager.manager.PackageManager.alias_of`. The two commands
+    must also run the same file here. `yum` links to the binary of `dnf5` on
+    Fedora 41 and later
+    ([`dnf5.spec`](https://github.com/rpm-software-management/dnf5/blob/cfdbb345396b2cfed7afe69cf70b3aba95ce7ee4/dnf5.spec#L1125)),
+    and to the one of `dnf` on RHEL 8 to 10
+    ([`dnf.spec`](https://github.com/rpm-software-management/dnf/blob/e47634fbe3565d0580e89ec21adb7c1b308642ce/dnf.spec#L232)).
+    """
+    if not manager.alias_of or not manager.available:
+        return None
+    for peer in peers:
+        if (
+            peer.id in manager.alias_of
+            and peer.available
+            and manager.cli_path
+            and peer.cli_path
+            and manager.cli_path.samefile(peer.cli_path)
+        ):
+            return peer
+    return None
+
+
 class ManagerPool:
     """A dict-like register, instantiating all supported package managers."""
 
@@ -454,6 +481,7 @@ class ManagerPool:
         keep_unmaintained: bool = False,
         keep_unsupported: bool = False,
         drop_not_found: bool = True,
+        drop_aliases: bool = True,
         implements_operation: Operations | None = None,
         **extra_options: bool | int | timedelta | CooldownPolicy | None,
     ) -> Iterator[PackageManager]:
@@ -470,6 +498,10 @@ class ManagerPool:
         is `True`.
 
         `drop_not_found` filters out managers whose CLI was not found on the system.
+
+        `drop_aliases` filters out of the default managers the ones that are another
+        name of a selected manager (see {func}`aliased_manager`). It never applies to
+        the managers of a `keep` list.
 
         `implements_operation` filters out managers which do not implements the
         provided operation.
@@ -581,6 +613,17 @@ class ManagerPool:
             manager._active_operation = (
                 implements_operation.name if implements_operation else None
             )
+
+            # Skipped last, once it has its options: a specifier like `pkg:yum/pip`
+            # still runs this manager, and must honor `--dry-run`.
+            if drop_aliases and not explicit_selection:
+                original = aliased_manager(manager, candidates)
+                if original:
+                    logging.info(
+                        f"Skipped: same executable as {original.id}.",
+                        extra={"label": manager_id},
+                    )
+                    continue
 
             yield manager
 

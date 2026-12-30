@@ -2035,6 +2035,8 @@ def _native_invocation(manager, member: str) -> tuple[list[str], str | None] | N
 
     if not tokens:
         return None
+    if tokens[:2] == ["yes", "|"]:  # The reader answers the questions.
+        tokens = tokens[2:]
     if "|" in tokens:  # Drop a `... | jq` illustration, keep the real command.
         tokens = tokens[: tokens.index("|")]
     core = [t for t in tokens if t not in forced]

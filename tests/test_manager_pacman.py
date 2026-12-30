@@ -36,6 +36,8 @@ from meta_package_manager.managers.pacman import (
     Yay,
 )
 
+from .fake_manager import FakeManager
+
 GUARDED_MANAGERS = (Aura, Pacaur, Pacman, Paru, Pikaur, Trizen, Yay)
 """The system `pacman` and the AUR helpers that hand their upgrades to it."""
 
@@ -297,6 +299,111 @@ def test_no_refresh_without_an_upgrade(manager_class):
     assert not implements(manager_class, Operations.sync)
     assert "sync" not in manager_class.privileged_operations
     assert "sync" in manager_class.operation_notes
+
+
+CLEANUPS = {
+    Aura: ["yes | aura --sync --clean --clean"],
+    DkpPacman: ["yes | dkp-pacman --color never --sync --clean --clean"],
+    Pacaur: [
+        "yes | pacaur --color never --repo --sync --clean --clean",
+        "pacaur --noconfirm --color never --aur --sync --clean --clean",
+    ],
+    Pacman: ["yes | pacman --color never --sync --clean --clean"],
+    Paru: [
+        "yes | paru --color never --repo --sync --clean --clean",
+        "paru --noconfirm --color never --aur --sync --clean --clean",
+    ],
+    Pikaur: ["pikaur --noconfirm --color never --sync --clean --clean"],
+    Trizen: [
+        "yes | trizen --color=never --regular --ask_for_retry=0 --sync --clean --clean",
+        "trizen --noconfirm --color=never --aur --sync --clean --clean",
+    ],
+    Yay: [
+        "yes | yay --color never --repo --sync --clean --clean",
+        "yay --noconfirm --color never --aur --sync --clean --clean",
+    ],
+}
+"""The commands of `mpm cleanup`, with `yes |` where `mpm` answers the questions."""
+
+
+@pytest.mark.parametrize("manager_class", (Pacman, *PACMAN_SUBCLASSES))
+def test_cleanup_answers_the_questions_of_pacman_alone(manager_class, monkeypatch):
+    """Without an answer, `pacman` keeps its whole cache and exits `0`.
+
+    The folders of an AUR helper can hold work of the user, so `mpm` never answers
+    yes for them. `Pikaur` answers the questions of `pacman` itself.
+    """
+    manager = manager_class()
+    binary = BIN_DIR / manager.cli_names[0]
+    monkeypatch.setattr(manager, "cli_path", binary, raising=False)
+    commands = []
+
+    def fake_run(*args, answer_yes=False, **kwargs):
+        # The escalation in front of the binary depends on the host.
+        arguments = args[args.index(str(binary)) + 1 :]
+        answers = "yes | " if answer_yes else ""
+        commands.append(answers + " ".join((binary.name, *arguments)))
+        return ""
+
+    monkeypatch.setattr(manager, "run", fake_run)
+    manager.cleanup()
+
+    assert commands == CLEANUPS[manager_class]
+
+
+LEFTOVER_DIRECTORY = (
+    "error: could not remove /var/cache/pacman/pkg/download-31KwcK: Is a directory"
+)
+"""`pacman` cannot remove an empty directory that an installation left there."""
+
+LOCKED_FILE = (
+    "error: could not remove /var/cache/pacman/pkg/nyancat-1.5.2-3-x86_64.pkg.tar.zst: "
+    "Operation not permitted"
+)
+"""`pacman` cannot remove a package file, here under `chattr +i`."""
+
+
+@pytest.mark.parametrize(
+    ("errors", "diagnosis"),
+    (
+        pytest.param((LEFTOVER_DIRECTORY,), [], id="directory"),
+        pytest.param((LOCKED_FILE, LEFTOVER_DIRECTORY), [LOCKED_FILE], id="file"),
+    ),
+)
+@pytest.mark.parametrize("manager_class", (Aura, Pacman, Paru, Trizen, Yay))
+def test_cleanup_fails_on_a_kept_file_alone(
+    manager_class, errors, diagnosis, monkeypatch
+):
+    """A directory left in the cache is no failure, but a file is one.
+
+    The lines are captures of pacman `7.1.0` and yay `13.1.1`, sent through the
+    failure gate of the executor by a stand-in command. `pacman` exits `255` for one
+    error and `254` for two.
+    """
+    code = 256 - len(errors)
+    lines = [
+        ":: Do you want to remove ALL files from cache? [y/N] y",
+        *errors,
+        ":: Do you want to remove unused repositories? [Y/n] y",
+    ]
+    if manager_class is Yay:
+        lines.append(f" -> exit status {code}")
+    stderr = "\n".join(lines) + "\n"
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "stderr_noise", manager_class.stderr_noise)
+
+    manager.run_cli("-c", f"import sys; sys.stderr.write({stderr!r}); sys.exit({code})")
+
+    assert [failure.error for failure in manager.cli_errors] == diagnosis
+
+
+def test_trizen_receives_no_stray_package_name():
+    """trizen reads each argument without a dash as a package to install.
+
+    With `--color never`, trizen `1.68` looks up `never` in the AUR after a
+    `--sync --clean`, and answers `:: never not found.`
+    """
+    assert all(arg.startswith("--") for arg in Trizen().pre_args)
 
 
 PLAIN_TEXT_AUR_SEARCHES = (Paru, Pikaur, Trizen, Yay)

@@ -448,6 +448,10 @@ command. `sudo` is deliberately not forwarded: escalation depends on platform
 and policy, so documented `sudo` prefixes are stripped on the other side."""
 
 
+YES_PIPE = ["yes", "|"]
+"""How a docstring shows that `mpm` runs a command with `answer_yes`."""
+
+
 def _strip_sudo(tokens: list[str]) -> list[str]:
     """Drop a leading `sudo` (and its `-n`) from a command."""
     if tokens and tokens[0] == "sudo":
@@ -462,7 +466,8 @@ def _documented_commands(
 ) -> list[list[str]]:
     """Every literal command documented for a mutation member, normalized.
 
-    A command piped into another program is an illustration. A leading `sudo`
+    A command piped into another program is an illustration. The `yes |` of a
+    command run with `answer_yes` is part of it, and is kept. A leading `sudo`
     (and its `-n`) is dropped on both the documented and constructed sides:
     escalation depends on platform and per-manager policy, not on the command's
     shape. Tokens restating the manager's `extra_env` (`BATCH=yes` for Ports)
@@ -480,6 +485,8 @@ def _documented_commands(
                 tokens = shlex.split(" ".join(raw_tokens))
             except ValueError:
                 continue
+            answers = tokens[:2] if tokens[:2] == YES_PIPE else []
+            tokens = tokens[len(answers) :]
             if not tokens or "|" in tokens or "&&" in tokens:
                 continue
             tokens = [token for token in tokens if token not in env_tokens]
@@ -487,14 +494,15 @@ def _documented_commands(
             # (`IGNORE_OSVERSION=yes pkg update`).
             while tokens and re.match(r"[A-Za-z_][A-Za-z0-9_]*=", tokens[0]):
                 tokens.pop(0)
-            commands.append(_strip_sudo(tokens))
+            commands.append(answers + _strip_sudo(tokens))
     return commands
 
 
 def _normalize_constructed(command: tuple, cli_names: tuple[str, ...]) -> list[str]:
     """Shape a constructed command like its documented counterpart.
 
-    Drops the `sudo --non-interactive` escalation prefix, unwraps the ``bash -c
+    Keeps a leading {data}`YES_PIPE`. Drops the `sudo --non-interactive`
+    escalation prefix, unwraps the ``bash -c
     "source ...
     && <command>"`` indirection used for shell-function managers (sdkman in
     Bash, zinit in Zsh, oh-my-fish in Fish), and reduces the absolute binary
@@ -508,7 +516,9 @@ def _normalize_constructed(command: tuple, cli_names: tuple[str, ...]) -> list[s
     autoloads) carries neither and is left alone, matching a docstring that
     documents the `fish -c` form verbatim.
     """
-    tokens = _strip_sudo([str(token) for token in command])
+    tokens = [str(token) for token in command]
+    answers = tokens[:2] if tokens[:2] == YES_PIPE else []
+    tokens = _strip_sudo(tokens[len(answers) :])
     if (
         tokens[:2] in (["bash", "-c"], ["zsh", "-c"], ["fish", "-c"])
         and len(tokens) == 3
@@ -519,7 +529,7 @@ def _normalize_constructed(command: tuple, cli_names: tuple[str, ...]) -> list[s
                 break
     if tokens:
         tokens[0] = Path(tokens[0]).name
-    return tokens
+    return answers + tokens
 
 
 def _stands_for_package_id(token: str) -> bool:
@@ -626,9 +636,13 @@ def test_documented_command_matches_construction(
 
     constructed = []
 
+    def record(command, kwargs) -> None:
+        answers = YES_PIPE if kwargs.get("answer_yes") else ()
+        constructed.append((*answers, *command))
+
     def record_run_cli(*args, **kwargs) -> str:
         build_kwargs = {k: v for k, v in kwargs.items() if k in BUILD_CLI_KWARGS}
-        constructed.append(manager.build_cli(*args, **build_kwargs))
+        record(manager.build_cli(*args, **build_kwargs), kwargs)
         return ""
 
     def record_run(*args, **kwargs) -> str:
@@ -644,7 +658,7 @@ def test_documented_command_matches_construction(
 
         command = tuple(flatten(args))
         if command:
-            constructed.append(command)
+            record(command, kwargs)
         return ""
 
     monkeypatch.setattr(manager, "run_cli", record_run_cli)

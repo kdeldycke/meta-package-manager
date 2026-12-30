@@ -333,10 +333,10 @@ classifiers = [
 # - aligns minimal Python requirements to ours,
 # - adds new explicit support Python version.
 dependencies = [
-  # click-extra 10.4 added the skipped outcome of OperationTrail, which
-  # dispatch.py marks a cooldown or host skip with. Below it, every batch fails
-  # on the missing skip_count.
-  "click-extra>=10.4",
+  # click-extra 10.5 added the input parameter of run_cli, which execution.py
+  # passes on every call. Below it, each command of a manager fails on an
+  # unexpected keyword argument.
+  "click-extra>=10.5",
   # extra-platforms 15.2 adds the BSD_WITHOUT_DARWIN and UNIX_WITHOUT_DARWIN
   # groups, which platforms.py and eleven managers use. Below it, the import
   # fails and no mpm command runs.

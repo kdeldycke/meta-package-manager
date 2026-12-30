@@ -90,6 +90,7 @@ from click_extra import (
 from click_extra import (
     get_current_theme as theme,
 )
+from click_extra.execution import PROMPT
 from extra_platforms import UNIX, current_platform, is_any_windows
 
 from .cooldown import CooldownPolicy
@@ -282,6 +283,14 @@ subcommand routes it), but it participates in the same per-operation machinery:
 per-candidate probes cannot drown the `INFO` narration.
 """
 
+YES_ANSWERS: Final = "y\n" * 32
+"""What a command run with `answer_yes` reads on its `stdin`: one answer per line.
+
+A command reads one line per question and leaves the rest unread, so the count
+only has to exceed the questions of one command. `pacman` asks one per cache
+directory, plus one.
+"""
+
 _DIAGNOSIS_EXEMPT_OPERATIONS: Final[frozenset[str]] = frozenset(
     {"doctor", VERSION_PROBE},
 )
@@ -299,6 +308,7 @@ relay would print the same findings twice.
 def format_plan_command(
     cmd_args: Iterable[str],
     extra_env: TEnvVars | None = None,
+    answer_yes: bool = False,
 ) -> str:
     """Render a captured `mpm --plan` command as a copy-pasteable shell line.
 
@@ -306,6 +316,8 @@ def format_plan_command(
     with a `$` prompt sigil for logs and dry-runs), this returns a plain, unstyled,
     shell-quoted line: the forced environment assignments followed by the resolved
     binary and its arguments, ready to paste into a terminal or pipe into a shell.
+    A command run with `answer_yes` reads its answers from `yes`: in a plan piped
+    into a shell, it would otherwise read the commands that follow as its answers.
     See the plan-mode branch of {meth}`CLIExecutor.run`.
     """
     env_prefix = "".join(
@@ -313,7 +325,8 @@ def format_plan_command(
         for name, value in (extra_env or {}).items()
     )
     command = " ".join(shlex.quote(str(arg)) for arg in cmd_args)
-    return f"{env_prefix}{command}"
+    answers = "yes | " if answer_yes else ""
+    return f"{answers}{env_prefix}{command}"
 
 
 @cache
@@ -1733,6 +1746,7 @@ class CLIExecutor:
         *args: TArg | TNestedArgs,
         extra_env: TEnvVars | None = None,
         must_succeed: bool = False,
+        answer_yes: bool = False,
     ) -> str:
         """Run a shell command, return the output and accumulate error messages.
 
@@ -1789,6 +1803,10 @@ class CLIExecutor:
             per-package state changers, which run
             under a patched {attr}`stop_on_error`, treat every non-zero exit
             as a failure. See the failure gate below for details.
+        :param answer_yes: if `True`, answer yes to each question that the
+            command reads from its `stdin`, instead of leaving that `stdin`
+            empty. Use for a tool whose non-interactive option takes the default
+            answer of a question, where that default is "no".
         """
         # Reset the last-run snapshot so an early return (timeout, interrupt,
         # missing binary) cannot leave a stale result for the consumers below.
@@ -1824,7 +1842,9 @@ class CLIExecutor:
             clean_args = escalator.forward_env(
                 clean_args, {**FORCED_LOCALE_ENV, **(extra_env or {})}
             )
-        cli_msg = format_cli_prompt(clean_args, extra_env)
+        cli_msg = format_cli_prompt(
+            clean_args, extra_env, prompt=f"{PROMPT}yes |" if answer_yes else None
+        )
 
         code = 0
         output = ""
@@ -1850,6 +1870,7 @@ class CLIExecutor:
         cache_key = (
             tuple(clean_args),
             tuple(sorted((extra_env or {}).items())),
+            answer_yes,
             mutating,
         )
         cached = cache.get(cache_key) if cache is not None else None
@@ -1873,7 +1894,7 @@ class CLIExecutor:
             # A read issued from inside a mutating method does not: the stamp is
             # what is tested here. See _MUTATING_OPERATIONS and PLAN_RECORDER.
             # `id` is declared on the `PackageManager` subclass, not this mixin.
-            plan_command = format_plan_command(clean_args, extra_env)
+            plan_command = format_plan_command(clean_args, extra_env, answer_yes)
             PLAN_RECORDER.record(self.id, plan_command)  # ty: ignore[missing-attribute]
         elif self.dry_run and not self.plan:
             logging.warning(f"Dry-run: {cli_msg}", extra={"label": self.subject})
@@ -1902,6 +1923,7 @@ class CLIExecutor:
                 command_level=command_level,
                 is_escalation=is_escalation,
                 must_succeed=must_succeed,
+                answer_yes=answer_yes,
             )
             if spawned is None:
                 return ""
@@ -1980,6 +2002,7 @@ class CLIExecutor:
         command_level: int,
         is_escalation: bool,
         must_succeed: bool,
+        answer_yes: bool,
     ) -> tuple[int, str, str] | None:
         """Run `clean_args` in a subprocess and return its `(code, stdout, stderr)`.
 
@@ -2036,10 +2059,18 @@ class CLIExecutor:
             # command line and the plan keep the manager's own variables, so
             # the locale is disclosed once per process instead.
             _disclose_forced_locale()
+            if answer_yes:
+                # run_cli() discloses the command alone.
+                logging.log(
+                    command_level,
+                    "Answer yes to each question of the next command.",
+                    extra={"label": subject},
+                )
             try:
                 with spinner:
                     result = run_cli(
                         clean_args,
+                        input=YES_ANSWERS if answer_yes else None,
                         extra_env={**FORCED_LOCALE_ENV, **(extra_env or {})},
                         timeout=effective_timeout,
                         label=subject,
@@ -2375,6 +2406,7 @@ class CLIExecutor:
         override_post_args: TNestedArgs | None = None,
         force_exec: bool = False,
         must_succeed: bool = False,
+        answer_yes: bool = False,
         sudo: bool = False,
     ) -> str:
         """Build and run the package manager CLI.
@@ -2401,6 +2433,8 @@ class CLIExecutor:
           user asked to simulate or to only plan mutations.
         * `must_succeed` raises on non-zero exit regardless of `mpm --stop-on-error`.
           See {meth}`~meta_package_manager.execution.CLIExecutor.run` for details.
+        * `answer_yes` answers yes to each question of the command. See
+          {meth}`~meta_package_manager.execution.CLIExecutor.run` for details.
         """
         cli = self.build_cli(
             *args,
@@ -2429,8 +2463,18 @@ class CLIExecutor:
             previous = (self.dry_run, self.stop_on_error, self.plan)
             self.dry_run = self.stop_on_error = self.plan = False
             try:
-                return self.run(*cli, extra_env=extra_env, must_succeed=must_succeed)
+                return self.run(
+                    *cli,
+                    extra_env=extra_env,
+                    must_succeed=must_succeed,
+                    answer_yes=answer_yes,
+                )
             finally:
                 self.dry_run, self.stop_on_error, self.plan = previous
 
-        return self.run(*cli, extra_env=extra_env, must_succeed=must_succeed)
+        return self.run(
+            *cli,
+            extra_env=extra_env,
+            must_succeed=must_succeed,
+            answer_yes=answer_yes,
+        )

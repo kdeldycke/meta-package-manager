@@ -33,12 +33,13 @@ from unittest.mock import patch
 import pytest
 from click_extra import (
     COLOR_ENVVARS,
+    strip_ansi,
     terminate_live_processes,
 )
 from click_extra import (
     get_current_theme as theme,
 )
-from click_extra.execution import _LIVE_PROCESSES
+from click_extra.execution import _LIVE_PROCESSES, PROMPT
 from extra_platforms import ALL_PLATFORMS, UNIX, is_any_windows
 from extra_platforms.pytest import write_fake_executable
 
@@ -825,6 +826,54 @@ def test_run_cache_never_serves_a_read_from_a_state_change(tmp_path):
     assert marker.read_text(encoding="UTF-8") == "xx"
 
 
+READ_THREE_ANSWERS = "import sys; print([sys.stdin.readline() for _ in range(3)])"
+"""A command that asks three questions, and prints what it reads for each."""
+
+
+def test_answer_yes_answers_each_question():
+    """Without `answer_yes`, a question reads the end of an empty input."""
+    manager = FakeManager()
+
+    assert manager.run_cli("-c", READ_THREE_ANSWERS) == "['', '', '']"
+    assert (
+        manager.run_cli("-c", READ_THREE_ANSWERS, answer_yes=True)
+        == r"['y\n', 'y\n', 'y\n']"
+    )
+
+
+def test_run_cache_keeps_an_answered_command_apart():
+    """The answers change the result of a command, so they are part of its key."""
+    manager = FakeManager()
+    manager.run_cache = {}
+
+    unanswered = manager.run_cli("-c", READ_THREE_ANSWERS)
+    answered = manager.run_cli("-c", READ_THREE_ANSWERS, answer_yes=True)
+
+    assert unanswered != answered
+
+
+@pytest.mark.parametrize(
+    ("dry_run", "expected"),
+    (
+        pytest.param(
+            False, "Answer yes to each question of the next command.", id="run"
+        ),
+        pytest.param(True, "Dry-run: {prompt}yes | ", id="dry-run"),
+    ),
+)
+def test_answers_are_disclosed(caplog, dry_run, expected):
+    """The narration says that `mpm` answers, as the `$` line of a run cannot."""
+    manager = FakeManager()
+    manager.dry_run = dry_run
+
+    with caplog.at_level(logging.INFO):
+        manager.run_cli("-c", "pass", answer_yes=True)
+
+    messages = [strip_ansi(record.getMessage()) for record in caplog.records]
+    expected = expected.format(prompt=PROMPT)
+    assert any(message.startswith(expected) for message in messages), messages
+
+
 def test_format_plan_command_shell_quotes_env_and_args():
     """A captured plan command renders as a plain, shell-quoted, runnable line."""
     line = format_plan_command(
@@ -854,6 +903,21 @@ def test_plan_captures_mutating_command_without_running_it(tmp_path):
     assert len(captured) == 1
     assert str(manager.cli_path) in captured[0]
     assert "-c" in captured[0]
+
+
+def test_plan_pipes_the_answers():
+    """In a plan piped into a shell, a command must not read the next one."""
+    PLAN_RECORDER.reset()
+    manager = FakeManager()
+    manager.plan = True
+
+    with manager.acting_as("cleanup"):
+        manager.run_cli(
+            "-c", "pass", override_extra_env={"FRUIT": "fig"}, answer_yes=True
+        )
+
+    (line,) = PLAN_RECORDER.render()
+    assert line.startswith("yes | FRUIT=fig ")
 
 
 def test_plan_runs_read_only_operations(tmp_path):

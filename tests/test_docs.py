@@ -1643,6 +1643,13 @@ def test_manager_page_sections_render(manager):
     assert f"[mpm.overrides.{manager.id}]" in configuration
 
 
+def test_rosetta_leaves_the_answers_out():
+    """The table shows the command itself, whose questions the reader answers."""
+    row = "| Clear caches | `sudo pacman --sync --clean --clean` |"
+    table = re.sub(r" {2,}", " ", _docs.manager_rosetta("pacman"))
+    assert row in table
+
+
 @all_managers
 def test_operation_notes_reach_the_operations_table(manager):
     """Check every declared operation note lands verbatim in the table.

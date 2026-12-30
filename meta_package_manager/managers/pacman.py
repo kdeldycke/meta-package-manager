@@ -88,9 +88,14 @@ class Pacman(PackageManager):
     """Arch Linux's native package manager, covering the official repositories.
 
     `mpm` forces `--noconfirm` and `--color never` on every call so pacman
-    runs unattended and prints uncolored text the regexes can parse. Installed
+    runs unattended and prints uncolored text the regexes can parse. The cache
+    cleanup is the exception: `mpm` answers its questions instead. Installed
     packages come from `--query`, and searches hit the sync databases via
     `--sync --search`.
+
+    `cleanup` empties the package cache, the installed versions included. To
+    downgrade a package afterwards, get its older version from the
+    [Arch Linux Archive](https://archive.archlinux.org).
 
     Upgradable packages come from the `checkupdates` script of
     [pacman-contrib](https://gitlab.archlinux.org/pacman/pacman-contrib) when it
@@ -184,6 +189,13 @@ class Pacman(PackageManager):
     `Aura` rejects `--color` outright and forces `--noconfirm` alone.
     """
 
+    repository_scope: ClassVar[tuple[str, ...]] = ()
+    """The option that restricts an AUR helper to the packages of the repositories.
+
+    Empty for a tool whose `--sync --clean` reaches the cache of `pacman` alone.
+    See {meth}`Pacman.cleanup_cache`.
+    """
+
     _INSTALLED_REGEXP = re.compile(r"(?P<package_id>\S+) (?P<installed_version>\S+)")
     _OUTDATED_REGEXP = re.compile(
         r"(?P<package_id>\S+) (?P<installed_version>\S+) -> (?P<latest_version>\S+)"
@@ -207,6 +219,35 @@ class Pacman(PackageManager):
                         This program may be freely redistributed under
                         the terms of the GNU General Public License.
     ```
+    """
+
+    stderr_noise = re.compile(
+        r"^(?:"
+        r":: .+ \[(?:y/N|Y/n)\]"
+        r"|error: could not remove .+/download-\w{6}: Is a directory$"
+        r"| -> exit status \d+$"
+        r")"
+    )
+    """The questions of a cache cleanup, and the one error of it that is harmless.
+
+    `pacman` leaves an empty `download-*` directory in its cache each time it
+    installs a package that needs no download
+    ([pacman#234](https://gitlab.archlinux.org/pacman/pacman/-/issues/234)). It
+    cannot remove a directory, so a cleanup deletes every package, prints this error
+    for each of these directories, then exits with a failure code. yay repeats that
+    code on a last line. With pacman `7.1.0` and yay `13.1.1`:
+
+    ```{code-block} console
+
+    $ yes | yay --color never --repo --sync --clean --clean
+    :: Do you want to remove ALL files from cache? [y/N] y
+    error: could not remove /var/cache/pacman/pkg/download-31KwcK: Is a directory
+    :: Do you want to remove unused repositories? [Y/n] y
+     -> exit status 255
+    ```
+
+    `pacman` prints another error for a file that it cannot remove, and that one
+    is a failure. See {meth}`Pacman.cleanup_cache`.
     """
 
     @property
@@ -487,14 +528,40 @@ class Pacman(PackageManager):
         return self.run_cli("--remove", "--recursive", package_id, sudo=True)
 
     def cleanup_cache(self) -> None:
-        """Removes things we don't need anymore.
+        """Empty the package cache.
+
+        `pacman` asks before it empties a cache directory, and `--noconfirm` makes
+        it take its default answer. That default is "no", so `pacman` then keeps
+        every file and still exits `0`. `mpm` leaves `--noconfirm` out and answers
+        yes.
 
         ```{code-block} shell-session
 
-        $ sudo pacman --noconfirm --color never --sync --clean --clean
+        $ yes | sudo pacman --color never --sync --clean --clean
+        ```
+
+        An AUR helper with a {attr}`Pacman.repository_scope` gets one more command,
+        for the AUR files it keeps itself. That one stays under `--noconfirm`, so
+        the helper decides: its folders can hold work of the user, like an edited
+        `PKGBUILD`. Yay deletes them, while paru and trizen keep them.
+
+        ```{note}
+        An empty `download-*` directory can stay in the cache: `pacman` cannot
+        remove one. See {attr}`Pacman.stderr_noise`.
         ```
         """
-        self.run_cli("--sync", "--clean", "--clean", sudo=True)
+        self.run_cli(
+            self.repository_scope,
+            "--sync",
+            "--clean",
+            "--clean",
+            override_pre_args=[arg for arg in self.pre_args if arg != "--noconfirm"],
+            answer_yes=True,
+            sudo=True,
+            auto_extra_args=True,
+        )
+        if self.repository_scope:
+            self.run_cli("--aur", "--sync", "--clean", "--clean", auto_extra_args=True)
 
     def doctor_cli(self) -> tuple[str, ...]:
         """Generates the CLI running the native self-diagnosis.
@@ -731,6 +798,9 @@ class Pacaur(Pacman):
     ```
     """
 
+    repository_scope = ("--repo",)
+    """pacaur leaves the AUR out with `--repo`, and the repositories with `--aur`."""
+
 
 class Paru(Pacman):
     """AUR helper wrapping `pacman`, driven through the `paru` binary.
@@ -775,6 +845,9 @@ class Paru(Pacman):
     paru v1.10.0 - libalpm v13.0.1
     ```
     """
+
+    repository_scope = ("--repo",)
+    """paru restricts `--sync` to the repositories, or to the AUR with `--aur`."""
 
     _AUR_INFO_ENV: ClassVar = {"LC_ALL": "C.UTF-8", "TZ": "UTC"}
     """Locale and timezone forced on the release-date probe below.
@@ -991,14 +1064,27 @@ class Pikaur(Pacman):
         """
         yield from super().search(query, extended, exact=False)
 
+    def cleanup_cache(self) -> None:
+        """Empty the package caches of `pacman` and of pikaur.
+
+        Under `--noconfirm`, pikaur runs `pacman` without that option and answers
+        yes to its questions itself.
+
+        ```{code-block} shell-session
+
+        $ pikaur --noconfirm --color never --sync --clean --clean
+        ```
+        """
+        self.run_cli("--sync", "--clean", "--clean", sudo=True)
+
 
 class Trizen(Pacman):
     """AUR helper wrapping `pacman`, driven through the `trizen` binary.
 
-    Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe, the release floor and the search query are what
-    differ. Its own `--query --upgrades` reports AUR updates on top of the
-    official repositories.
+    Inherits every operation and parser from `Pacman`; the binary, the version
+    probe, the release floor, the spelling of the forced arguments and the search
+    query are what differ. Its own `--query --upgrades` reports AUR updates on top
+    of the official repositories.
 
     Like the other helpers, trizen must run as the regular user: `makepkg`
     refuses to build as root, and trizen calls `sudo pacman` itself for the
@@ -1035,6 +1121,14 @@ class Trizen(Pacman):
     newer than the `1.x` series: the parsers are pacman's own.
     """
 
+    pre_args = ("--noconfirm", "--color=never")
+    """`Pacman`'s `--color never`, in one argument.
+
+    trizen reads an argument without a dash as the name of a package. It passes a
+    bare `--color` to `pacman`, which refuses it, and `--sync` then installs the AUR
+    package named `never`, if there is one.
+    """
+
     version_regexes = (r"trizen\s+(?P<version>\S+)",)
     r"""Search version right after the `trizen` string.
 
@@ -1043,6 +1137,13 @@ class Trizen(Pacman):
     $ trizen --version
     trizen 1.68
     ```
+    """
+
+    repository_scope = ("--regular", "--ask_for_retry=0")
+    """trizen restricts `--sync` to the repositories, or to the AUR with `--aur`.
+
+    Without `--noconfirm`, it runs a failed `pacman` command again until the answer
+    is no: `--ask_for_retry=0` stops it at the first failure.
     """
 
     @search_capabilities(extended_support=False, exact_support=False)
@@ -1058,7 +1159,7 @@ class Trizen(Pacman):
 
         ```{code-block} shell-session
 
-        $ trizen --noconfirm --color never --sync --search nyancat-git
+        $ trizen --noconfirm --color=never --sync --search nyancat-git
         ```
         """
         yield from super().search(query, extended, exact=False)
@@ -1137,6 +1238,9 @@ class Yay(Pacman):
     yay v11.1.2 - libalpm v13.0.1
     ```
     """
+
+    repository_scope = ("--repo",)
+    """yay restricts `--sync` to the repositories, or to the AUR with `--aur`."""
 
     cooldown_requirement = ">=13.0.0"
     """Minimum yay version whose Lua hooks the cooldown overlay relies on.

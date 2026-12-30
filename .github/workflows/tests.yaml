@@ -1146,3 +1146,13 @@ jobs:
           pacman --query nyancat
           uv --no-progress run --frozen -- mpm --pacman remove nyancat
           if pacman --query nyancat; then exit 1; fi
+      # The cache holds each package that the steps above downloaded.
+      - name: Empty the package cache
+        run: |
+          find /var/cache/pacman/pkg -type f > cached.txt
+          cat cached.txt
+          test -s cached.txt
+          uv --no-progress run --frozen -- mpm --pacman cleanup
+          find /var/cache/pacman/pkg -type f > left.txt
+          cat left.txt
+          if test -s left.txt; then exit 1; fi

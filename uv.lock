@@ -1129,7 +1129,7 @@ docs = ">=3.14"
 
 [package.metadata]
 requires-dist = [
-    { name = "click-extra", specifier = ">=10.4" },
+    { name = "click-extra", specifier = ">=10.5" },
     { name = "click-extra", extras = ["hjson"], marker = "extra == 'hjson'" },
     { name = "click-extra", extras = ["json5"], marker = "extra == 'json5'" },
     { name = "click-extra", extras = ["toml"], marker = "extra == 'toml'" },

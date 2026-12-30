@@ -18,6 +18,7 @@
 - [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.
 - [mpm] Print the report of `doctor` as one document, grouped by manager, with a serialization `--table-format` like `json`. Closes [#2275](https://github.com/kdeldycke/meta-package-manager/issues/2275).
 - [mpm] Suggest mpm.app at the end of each run on a Mac without it, in a terminal or to an AI agent, unless `--no-suggest-app` is set.
+- [mpm] Raise the `click-extra` floor to `10.5.0`, whose `run_cli()` can answer the questions of a command.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.
 - [mpm] Leave Emscripten and iOS out of the platforms of every manager and of the Unix column, because no subprocess can start on them.
 - [mpm] Stop reading the inventory of a manager that the cooldown skips in `install` and `restore`, and leave it out of their serialized report.
@@ -36,6 +37,8 @@
 - [dnf,dnf5,yum] Fix the change report, which skipped every dependency and showed a release-only upgrade, like `1.0-1` to `1.0-2`, as still outdated. Closes [#2270](https://github.com/kdeldycke/meta-package-manager/issues/2270).
 - [dnf,dnf5,yum] Fix `outdated`, which read the kernel and other install-only packages at an older build, and the change report, which showed their upgrade as still outdated. Closes [#2296](https://github.com/kdeldycke/meta-package-manager/issues/2296).
 - [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds, removes or keeps.
+- [aura,dkp-pacman,pacman,paru,yay] Fix `cleanup`, which left every package in the cache of `pacman` and reported a success. It now deletes them all, the installed versions included.
+- [trizen] Fix `installed`, `outdated`, `install`, `remove` and `cleanup`, which all failed: trizen read the `never` of `--color never` as a package name, and `install` and `cleanup` also requested it from the AUR.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [pip] Fix `doctor`, which counted an error for `pip` on each run and never showed the folder that `pip` installs into. Closes [#2272](https://github.com/kdeldycke/meta-package-manager/issues/2272).
 - [pip] Fix `outdated` and `upgrade --all`, which listed the packages of the system and copied them to the user directory where `pip` installs there by default, like on Fedora. Closes [#2273](https://github.com/kdeldycke/meta-package-manager/issues/2273).

@@ -60,9 +60,11 @@ class DNF(PackageManager):
     # `--upgrades` answers for *available* packages, so it describes the
     # upgrade candidate and never the package installed, and `repoquery`
     # offers no tag for the latter. The installed set is therefore read
-    # separately and joined on name and architecture. It is also the one
-    # place versions are reported as `%{evr}`, epoch and release included,
-    # since an upgrade may move only the release.
+    # separately, with `--installed`, and joined on name and architecture.
+    # That query and `--upgrades` report versions as `%{evr}`, epoch and
+    # release included, since an upgrade may move only the release. The
+    # change report diffs the same `--installed` query (see
+    # `inventory_listing`).
 
     maintenance_note: str | None = (
         "DNF 4 is superseded by "
@@ -173,6 +175,15 @@ class DNF(PackageManager):
 
     DELIMITER = "___MPM___"
 
+    _EVR_QUERY_FORMAT = DELIMITER.join((
+        # An RPM tag, which ruff mistakes for a field of the `name` attribute.
+        "%{name}",  # noqa: RUF027
+        "%{evr}",
+        "%{summary}",
+        "%{arch}\n",
+    ))
+    """The `--qf` of the `repoquery` calls that read `--installed` and `--upgrades`."""
+
     @property
     def unavailable_reason(self) -> str | None:
         """Add a refusal of hosts booted from ostree to the base conditions.
@@ -233,6 +244,43 @@ class DNF(PackageManager):
             )
 
     @property
+    def inventory_listing(self) -> Iterator[Package]:
+        """Every installed package at its ``%{evr}``, for the change report.
+
+        `installed` above lists only the packages installed on request, at
+        their ``%{version}``. Diffed before and after an upgrade, it gives no
+        row to a dependency that the upgrade moved, and shows a release-only
+        upgrade, like `1.0-1` to `1.0-2`, as still outdated. This reads the
+        `--installed` query that `outdated` joins on instead: every package, at
+        the version `outdated` reports.
+        """
+        for package_id, evr, summary, arch in self._installed_builds():
+            yield self.package(
+                id=package_id, description=summary, installed_version=evr, arch=arch
+            )
+
+    def _installed_builds(self) -> Iterator[tuple[str, str, str, str]]:
+        """Read every installed package as a `(name, evr, summary, arch)` tuple.
+
+        The `repoquery --installed` query, documented in `outdated`, which joins
+        its upgrade candidates on it. {attr}`inventory_listing` reads it in
+        full. It takes none of the extra arguments of the user: those configure
+        the listings that `mpm` shows.
+        """
+        output = self.run_cli(
+            "repoquery",
+            "--installed",
+            "--qf",
+            self._EVR_QUERY_FORMAT,
+            auto_extra_args=False,
+        )
+        for line_package in output.splitlines():
+            if not line_package:
+                continue
+            name, evr, summary, arch = line_package.split(self.DELIMITER)
+            yield name, evr, summary, arch
+
+    @property
     def outdated(self) -> Iterator[Package]:
         """Fetch outdated packages.
 
@@ -255,14 +303,14 @@ class DNF(PackageManager):
         RPM actually orders packages by. A bare ``%{version}`` would hide the
         release, and a release-only rebuild (`1.21.0-1.fc44` to
         `1.21.0-2.fc44`) is a real upgrade that would then read as an identical
-        version on both sides. This is the one operation where that matters,
-        which is why `installed` above still reports ``%{version}``: changing it
-        would rewrite the version string every snapshot carries.
+        version on both sides. `installed` above still reports ``%{version}``:
+        changing it would rewrite the version string every snapshot carries.
+        The change report reads the installed side through
+        {attr}`inventory_listing` instead.
 
-        One format serves both, the summary going unread on the installed pass.
-        That keeps the two outputs the same shape, which is what lets either
-        block stand in for the other when a documented `FORMAT` placeholder
-        leaves the two calls indistinguishable.
+        One format serves both. That keeps the two outputs the same shape, which
+        is what lets either block stand in for the other when a documented
+        `FORMAT` placeholder leaves the two calls indistinguishable.
 
         ```{code-block} shell-session
 
@@ -280,24 +328,16 @@ class DNF(PackageManager):
         wireless-regdb___MPM___2026.09.03-1.fc44___MPM___Regulatory database for 802.11 wireless networking___MPM___noarch
         ```
         """
-        qf = ["%{name}", "%{evr}", "%{summary}", "%{arch}\n"]
-        query_format = self.DELIMITER.join(qf)
-
-        installed_evr: dict[tuple[str, str], str] = {}
-        for line_package in self.run_cli(
-            "repoquery", "--installed", "--qf", query_format, auto_extra_args=False
-        ).splitlines():
-            if not line_package:
-                continue
-            name, evr, _summary, arch = line_package.split(self.DELIMITER)
-            installed_evr[(name, arch)] = evr
+        installed_evr = {
+            (name, arch): evr for name, evr, _summary, arch in self._installed_builds()
+        }
 
         output = self.run_cli(
             "repoquery",
             "--upgrades",
             "--latest-limit=1",
             "--qf",
-            query_format,
+            self._EVR_QUERY_FORMAT,
             auto_extra_args=True,
         )
 

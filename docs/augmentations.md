@@ -225,7 +225,7 @@ Only an upgrade names the packages it expects to move, so only an upgrade report
 
 A `cooldown` row dates the version in its `To` column. `Released` is the day that version was published, and `Eligible` is the day it clears the cooldown window, both in UTC. The table shows the two columns when a row carries a date, and `--columns` selects them in any report. A package held because its release has no readable date leaves both empty.
 
-The table takes the format `--table-format` selects and the columns `--columns` keeps. A serialized format like JSON carries the bare status words, for a script to match, and the two dates as ISO 8601 timestamps. The report costs one `installed` listing on each side of the command, plus one `outdated` listing before an upgrade. A manager whose listing carries no versions gets no report, and neither does a `--dry-run` or `--plan` run, which moves nothing.
+The table takes the format `--table-format` selects and the columns `--columns` keeps. A serialized format like JSON carries the bare status words, for a script to match, and the two dates as ISO 8601 timestamps. The report costs one listing of the installed packages on each side of the command, plus one `outdated` listing before an upgrade. A manager whose listing carries no versions gets no report, and neither does a `--dry-run` or `--plan` run, which moves nothing.
 
 ### Comparable versions across schemes
 

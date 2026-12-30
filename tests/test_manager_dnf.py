@@ -28,9 +28,11 @@ import shlex
 
 import pytest
 
+from meta_package_manager.cli import package_outcomes
 from meta_package_manager.manager import PackageManager
 from meta_package_manager.managers import dnf
 from meta_package_manager.managers.dnf import DNF, DNF5, YUM
+from meta_package_manager.tables import PackageOutcome
 from meta_package_manager.version import VersionRange, parse_version
 
 from .test_manager_definition import skip_windows
@@ -375,6 +377,90 @@ def test_outdated_keeps_a_candidate_with_no_installed_match(monkeypatch):
     packages = list(manager.outdated)
     assert len(packages) == 3
     assert all(package.installed_version is None for package in packages)
+
+
+DNF5_LAB_INSTALLED = (
+    (
+        "jam___MPM___1.0-1___MPM___Fruit preserve___MPM___noarch\n"
+        "lemon___MPM___1.0-1___MPM___Sour citrus fruit___MPM___noarch\n"
+        "melon___MPM___1.0-1___MPM___Sweet summer fruit___MPM___noarch\n"
+        "sugar___MPM___1.0-1___MPM___Sweetener of the jam___MPM___noarch\n"
+    ),
+    (
+        "jam___MPM___1.0-1___MPM___Fruit preserve___MPM___noarch\n"
+        "lemon___MPM___1.0-2___MPM___Sour citrus fruit___MPM___noarch\n"
+        "melon___MPM___1.2-1___MPM___Sweet summer fruit___MPM___noarch\n"
+        "sugar___MPM___2.0-1___MPM___Sweetener of the jam___MPM___noarch\n"
+    ),
+)
+"""`repoquery --installed` before and after a `dnf5 upgrade`.
+
+Four packages of a local repository, filtered out of the full listing. `jam`
+requires `sugar`, which came in as its dependency. The upgrade moves `lemon` by
+its release alone, `melon` past an intermediate `1.1-1` build, and `sugar`.
+"""
+
+DNF5_LAB_USERINSTALLED = (
+    (
+        "jam___MPM___1.0___MPM___Fruit preserve___MPM___noarch\n"
+        "lemon___MPM___1.0___MPM___Sour citrus fruit___MPM___noarch\n"
+        "melon___MPM___1.0___MPM___Sweet summer fruit___MPM___noarch\n"
+    ),
+    (
+        "jam___MPM___1.0___MPM___Fruit preserve___MPM___noarch\n"
+        "lemon___MPM___1.0___MPM___Sour citrus fruit___MPM___noarch\n"
+        "melon___MPM___1.2___MPM___Sweet summer fruit___MPM___noarch\n"
+    ),
+)
+"""`repoquery --userinstalled`, the query of `installed`, on the same two states.
+
+It leaves out `sugar`, and its `%{version}` shows `lemon` unchanged.
+"""
+
+DNF5_LAB_UPGRADES = (
+    "lemon___MPM___1.0-2___MPM___Sour citrus fruit___MPM___noarch\n"
+    "melon___MPM___1.2-1___MPM___Sweet summer fruit___MPM___noarch\n"
+    "sugar___MPM___2.0-1___MPM___Sweetener of the jam___MPM___noarch\n"
+)
+"""`repoquery --upgrades --latest-limit=1` before that upgrade."""
+
+
+def test_change_report_has_a_row_per_upgraded_build(monkeypatch):
+    """The upgrade report gives each package the upgrade moved an `upgraded` row.
+
+    The report diffs two readings of the inventory. Read from `installed`, they
+    have no row for the dependency `sugar`, and report the release-only upgrade
+    of `lemon` as still outdated, from `1.0` to `1.0-2`.
+    """
+    manager = DNF5()
+    # Index of the state in the two-state fixtures: 0 before the upgrade.
+    state = {"index": 0}
+
+    def fake_run_cli(*args, **kwargs) -> str:
+        if "--upgrades" in args:
+            return DNF5_LAB_UPGRADES
+        if "--userinstalled" in args:
+            return DNF5_LAB_USERINSTALLED[state["index"]]
+        return DNF5_LAB_INSTALLED[state["index"]]
+
+    monkeypatch.setattr(manager, "run_cli", fake_run_cli)
+
+    before = manager.installed_inventory()
+    expected = manager.outdated_inventory()
+    state["index"] = 1
+    after = manager.installed_inventory()
+    assert before is not None
+    assert after is not None
+
+    rows = package_outcomes(before, after, expected, lambda package_id: None)
+    assert [
+        (row["id"], str(row["from_version"]), str(row["to_version"]), row["status"])
+        for row in rows
+    ] == [
+        ("lemon", "1.0-1", "1.0-2", PackageOutcome.UPGRADED.value),
+        ("melon", "1.0-1", "1.2-1", PackageOutcome.UPGRADED.value),
+        ("sugar", "1.0-1", "2.0-1", PackageOutcome.UPGRADED.value),
+    ]
 
 
 @pytest.mark.parametrize(

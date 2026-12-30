@@ -1063,14 +1063,34 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         """
         return {pkg.id: pkg.installed_version for pkg in self.installed}
 
+    @property
+    def inventory_listing(self) -> Iterator[Package]:
+        """The listing that the change report diffs.
+
+        Read by
+        {meth}`~meta_package_manager.manager.PackageManager.installed_inventory`.
+        The base lists
+        {attr}`~meta_package_manager.manager.PackageManager.installed`. A
+        manager overrides it when its `installed` leaves out packages that a
+        command can move, like the dependencies of a package, or reports a
+        shorter version than `outdated` does. The change report would otherwise
+        give no row to such a package, or show an upgraded package as still
+        outdated. See
+        {attr}`DNF.inventory_listing
+        <meta_package_manager.managers.dnf.DNF.inventory_listing>`.
+        """
+        return self.installed
+
     def installed_inventory(self) -> dict[str, Package] | None:
         """Installed packages keyed by ID, read fresh from the system.
 
         The reading the change report takes on either side of a command that
         changes the inventory, then diffs into its rows (see
         {class}`meta_package_manager.cli.ChangeReport`). Both readings come
-        from this one listing, so the diff stays self-consistent even where a
-        manager's `outdated` and `installed` disagree on a package's ID.
+        from one listing,
+        {attr}`~meta_package_manager.manager.PackageManager.inventory_listing`,
+        so the diff stays self-consistent even where a manager's `outdated` and
+        `installed` disagree on a package's ID.
 
         Never served from a memoized view, since the point is to observe a
         change. The views the instance memoizes, listed in
@@ -1086,7 +1106,7 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         if not self._defines("installed"):
             return None
         try:
-            return self._read_inventory("installed", lambda: self.installed)
+            return self._read_inventory("installed", lambda: self.inventory_listing)
         finally:
             for memoized in INVENTORY_CACHES:
                 self.__dict__.pop(memoized, None)

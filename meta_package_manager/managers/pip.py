@@ -205,6 +205,18 @@ A `Requires-Dist` entry whose marker compares `extra`, like
 """
 
 
+_USER_INSTALL_REGEX = re.compile(
+    r"^(?:Defaulting to user installation|User install by explicit request)",
+    re.MULTILINE,
+)
+"""Matches the line where `pip install` says that it writes to the user directory.
+
+pip prints the first sentence when the user cannot write to `site-packages`, and
+the second one for a `user` setting. Its four other answers all open on
+`Non-user install`.
+"""
+
+
 class Pip(PackageManager):
     """The pip package installer for Python, driven as `python -m pip`.
 
@@ -224,6 +236,21 @@ class Pip(PackageManager):
     active virtualenv). Per-scope targeting (system vs user vs venv) and
     multi-binary discovery (multiple pythons via pyenv) are tracked in
     [#1725](https://github.com/kdeldycke/meta-package-manager/issues/1725).
+
+    Where pip installs to the user directory by default, `mpm outdated` and
+    `mpm upgrade --all` skip the packages outside that directory: pip would
+    install a newer copy of each of them there, ahead of the copy of the
+    system. pip takes the user directory when the user cannot write to the
+    `site-packages` of its Python. Root owns the one of Fedora, so this applies
+    there to every other user. A `user = true` setting of pip does the same.
+    `mpm upgrade` still upgrades a package it names, and `mpm --sudo`, which runs
+    pip as root, turns the rule off.
+    ```
+
+    ```{todo}
+    Replace the user directory rule with per-scope targeting of system and user
+    packages once
+    [#1725](https://github.com/kdeldycke/meta-package-manager/issues/1725) ships.
     ```
 
     ```{note}
@@ -256,6 +283,14 @@ class Pip(PackageManager):
             "([pypa/pip#5216]"
             "(https://github.com/pypa/pip/issues/5216#issuecomment-744605466)), "
             "so `pip search` no longer works."
+        ),
+        "outdated": (
+            "Lists only the packages of the user directory when pip installs "
+            "there by default."
+        ),
+        "upgrade_all": (
+            "Upgrades only the packages of the user directory when pip installs "
+            "there by default."
         ),
     }
 
@@ -565,6 +600,77 @@ class Pip(PackageManager):
         if not self.cli_path:
             return ()
         return _package_folders(self.cli_path, self.timeout)
+
+    def _probe_user_install_dir(self) -> Path | None:
+        """The user directory, if `pip install` writes there by default, else `None`.
+
+        The hook behind
+        {attr}`~meta_package_manager.manager.PackageManager.user_install_dir`.
+        pip decides in this order:
+
+        1. A `user` setting wins, from a `pip.conf` file or from `PIP_USER`.
+        2. Without it, pip installs to the user directory when the user cannot
+           write to `site-packages`. A virtual environment never does, as it
+           turns the user directory off.
+
+        A dry run makes pip print its choice, which it takes before it looks for
+        the package. That package is `pip` itself, which is always installed, so
+        the run needs no index. A `user` setting shows at the second `--verbose`
+        only. On Fedora 44, with pip `26.3.1`:
+
+        ```{code-block} console
+
+        $ python3 -m pip --no-color install --dry-run --verbose --verbose --no-index pip
+        Using pip 26.3.1 from /usr/local/lib/python3.14/site-packages/pip (python 3.14)
+        Defaulting to user installation because normal site-packages is not writeable
+        (...)
+        $ python3 -m site --user-site
+        /home/user/.local/lib/python3.14/site-packages
+        ```
+        """
+        output = self.run_cli(
+            "install",
+            "--dry-run",
+            "--verbose",
+            "--verbose",
+            "--no-index",
+            "pip",
+            force_exec=True,
+            auto_extra_args=False,
+        )
+        if not _USER_INSTALL_REGEX.search(output):
+            return None
+        user_site = self.run_cli(
+            "-m",
+            "site",
+            "--user-site",
+            override_pre_args=(),
+            force_exec=True,
+            auto_extra_args=False,
+        ).strip()
+        return Path(user_site) if user_site else None
+
+    def _packages_in(self, directory: Path) -> frozenset[str]:
+        """Names of the packages in the user directory, which pip finds by itself.
+
+        `--path` would take `directory`, but pip refuses it next to a `user`
+        setting that applies to all its commands, like `PIP_USER`.
+
+        ```{code-block} console
+
+        $ python3 -m pip --no-color list --user --format=json
+        [{"name": "pip", "version": "26.3"}]
+        ```
+        """
+        output = self.run_cli(
+            "list",
+            "--user",
+            "--format=json",
+            force_exec=True,
+            must_succeed=True,
+            auto_extra_args=False,
+        )
+        return frozenset(package["name"] for package in self.parse_json(output) or ())
 
     @property
     def installed(self) -> Iterator[Package]:

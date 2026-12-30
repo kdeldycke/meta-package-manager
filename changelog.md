@@ -37,6 +37,7 @@
 - [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds, removes or keeps.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [pip] Fix `doctor`, which counted an error for `pip` on each run and never showed the folder that `pip` installs into. Closes [#2272](https://github.com/kdeldycke/meta-package-manager/issues/2272).
+- [pip] Fix `outdated` and `upgrade --all`, which listed the packages of the system and copied them to the user directory where `pip` installs there by default, like on Fedora. Closes [#2273](https://github.com/kdeldycke/meta-package-manager/issues/2273).
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Move the documentation under `https://mpm.run/cli/`, and redirect each former address to its new page.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.

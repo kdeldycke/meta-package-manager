@@ -173,8 +173,8 @@ def _fixtures():
 def _neutralize_binaries(manager, monkeypatch) -> None:
     """Pin the host dependencies a parse path might touch.
 
-    These are the binary resolution, and the user directory rule of `gem` and
-    `cpan`. The rule reads the host, which keeps only the packages of the user
+    These are the binary resolution, and the user directory rule of `cpan`, `gem`
+    and `pip`. The rule reads the host, which keeps only the packages of the user
     directory, so a replay pins it off and keeps every documented package.
     """
     monkeypatch.setattr(manager, "which", lambda cli_name: Path("/usr/bin") / cli_name)

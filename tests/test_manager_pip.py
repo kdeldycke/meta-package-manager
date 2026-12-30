@@ -23,6 +23,7 @@ import os
 import subprocess
 import sys
 import sysconfig
+import venv
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -49,6 +50,26 @@ PATCH_DIST = "meta_package_manager.managers.pip.importlib.metadata.distribution"
 PATCH_PREFIX = "meta_package_manager.managers.pip.sys.prefix"
 PATCH_EXEC = "meta_package_manager.managers.pip.sys.executable"
 PATCH_RUN = "meta_package_manager.managers.pip.subprocess.run"
+
+PYTHON = Path("/usr/bin/python3")
+USER_SITE = Path("/home/user/.local/lib/python3.14/site-packages")
+
+READ_ONLY = (
+    "Defaulting to user installation because normal site-packages is not writeable"
+)
+"""What pip prints when the user cannot write to the `site-packages` of its Python."""
+
+WRITABLE = "Non-user install because site-packages writeable"
+"""What pip prints when the user can."""
+
+USER_LIST = '[{"name": "papaya", "version": "1.0"}]'
+"""A `pip list --user`, whose user directory holds `papaya` alone."""
+
+OUTDATED = (
+    '[{"name": "mango", "version": "2.0", "latest_version": "2.1"},'
+    ' {"name": "papaya", "version": "1.0", "latest_version": "1.1"}]'
+)
+"""A `pip list --outdated` with a package of the system and one of the user."""
 
 
 def _installer_dist(installer):
@@ -420,6 +441,176 @@ def test_search_skips_running_interpreter_without_pip():
         found = list(Pip().search_all_cli(("python3", "python")))
     assert Path(fake_exec) not in found
     assert found == [Path("/usr/bin/python3"), Path("/usr/local/bin/python3")]
+
+
+# --- User directory: the only packages that a full upgrade changes. -----------
+
+
+@pytest.fixture
+def new_pip(monkeypatch):
+    """Build a new `pip` manager whose commands answer from a table.
+
+    The table maps an option (`--dry-run`, `--user-site`, `--user`, `--outdated`)
+    to the output of the command that carries it. The builder returns the manager
+    and the list of the options answered.
+    """
+
+    def build(answers):
+        manager = Pip()
+        # A new instance takes a stand-in for its interpreter, so the tests never
+        # run the Python of the host.
+        vars(manager)["cli_path"] = PYTHON
+        answered = []
+
+        def run_cli(*args, **kwargs):
+            option = next(option for option in answers if option in args)
+            answered.append(option)
+            return answers[option]
+
+        monkeypatch.setattr(manager, "run_cli", run_cli)
+        return manager, answered
+
+    return build
+
+
+def test_outdated_keeps_the_packages_of_the_user_directory(new_pip):
+    """A package of the system leaves the listing, one of the user directory stays."""
+    manager, answered = new_pip({
+        "--dry-run": READ_ONLY,
+        "--user-site": f"{USER_SITE}\n",
+        "--user": USER_LIST,
+        "--outdated": OUTDATED,
+    })
+    packages = list(manager.refiltered_outdated)
+    assert [
+        (p.id, str(p.installed_version), str(p.latest_version)) for p in packages
+    ] == [("papaya", "1.0", "1.1")]
+    assert answered == ["--dry-run", "--user-site", "--user", "--outdated"]
+    assert manager.user_install_dir == USER_SITE
+
+
+def test_outdated_queries_no_index_without_a_package_in_the_user_directory(new_pip):
+    """With an empty user directory, pip asks PyPI about no package of the system."""
+    manager, answered = new_pip({
+        "--dry-run": READ_ONLY,
+        "--user-site": f"{USER_SITE}\n",
+        "--user": "[]",
+        "--outdated": OUTDATED,
+    })
+    assert list(manager.refiltered_outdated) == []
+    assert "--outdated" not in answered
+
+
+def test_outdated_lists_every_package_of_a_writable_python(new_pip):
+    """A Python that the user can write to, like a virtual environment, keeps all."""
+    manager, answered = new_pip({"--dry-run": WRITABLE, "--outdated": OUTDATED})
+    assert [p.id for p in manager.refiltered_outdated] == ["mango", "papaya"]
+    assert answered == ["--dry-run", "--outdated"]
+
+
+@pytest.mark.parametrize(
+    ("decision", "user_install"),
+    (
+        pytest.param(READ_ONLY, True, id="read-only-site-packages"),
+        pytest.param("User install by explicit request", True, id="user-setting"),
+        pytest.param(WRITABLE, False, id="writable-site-packages"),
+        pytest.param("Non-user install by explicit request", False, id="no-user"),
+        pytest.param(
+            "Non-user install due to --prefix or --target option", False, id="target"
+        ),
+        pytest.param(
+            "Non-user install because user site-packages disabled",
+            False,
+            id="virtual-environment",
+        ),
+        pytest.param("", False, id="failed-dry-run"),
+    ),
+)
+def test_the_dry_run_of_pip_decides(new_pip, decision, user_install):
+    """Each answer of pip `26.3.1`, between the lines that surround it."""
+    manager, _ = new_pip({
+        "--dry-run": (
+            "Using pip 26.3.1 from /usr/lib/python3.14/site-packages/pip (python 3.14)\n"
+            f"{decision}\n"
+            "Ignoring indexes: https://pypi.org/simple\n"
+        ),
+        "--user-site": f"{USER_SITE}\n",
+    })
+    assert (manager.user_install_dir == USER_SITE) is user_install
+
+
+@pytest.mark.parametrize(
+    ("decision", "upgraded"),
+    (
+        pytest.param(READ_ONLY, ("papaya",), id="user-directory"),
+        pytest.param(WRITABLE, ("mango", "papaya"), id="writable-python"),
+    ),
+)
+def test_upgrade_all_upgrades_what_outdated_keeps(
+    new_pip, monkeypatch, decision, upgraded
+):
+    """A full upgrade copies no package of the system into the user directory."""
+    manager, _ = new_pip({
+        "--dry-run": decision,
+        "--user-site": f"{USER_SITE}\n",
+        "--user": USER_LIST,
+        "--outdated": OUTDATED,
+    })
+    commands = []
+
+    def run(*args, **kwargs):
+        commands.append(args[0])
+        return ""
+
+    monkeypatch.setattr(manager, "run", run)
+    manager.upgrade()
+    assert commands == [
+        (str(PYTHON), "-m", "pip", "--no-color", "install", "--upgrade", package_id)
+        for package_id in upgraded
+    ]
+
+
+def test_a_real_pip_names_its_user_directory(monkeypatch, tmp_path):
+    """The bundled pip of the running Python, as pip documents none of its answers.
+
+    A virtual environment that reads the packages of its base Python leaves the
+    user directory on, where a plain one turns it off.
+    """
+    pytest.importorskip("ensurepip")
+    environment = tmp_path / "venv"
+    windows = os.name == "nt"
+    venv.create(
+        environment, system_site_packages=True, symlinks=not windows, with_pip=True
+    )
+    monkeypatch.setenv("PIP_CONFIG_FILE", os.devnull)
+    monkeypatch.setenv("PYTHONUSERBASE", str(tmp_path / "user"))
+
+    def pip():
+        manager = Pip()
+        vars(manager)["cli_path"] = (
+            environment / "Scripts" / "python.exe"
+            if windows
+            else environment / "bin" / "python"
+        )
+        return manager
+
+    monkeypatch.setenv("PIP_USER", "0")
+    assert pip().user_install_dir is None
+
+    monkeypatch.setenv("PIP_USER", "1")
+    manager = pip()
+    user_dir = manager.user_install_dir
+    assert user_dir is not None
+    assert user_dir.is_relative_to(tmp_path / "user")
+    assert manager._packages_in(user_dir) == frozenset()
+
+    metadata = user_dir / "papaya-1.0.dist-info" / "METADATA"
+    metadata.parent.mkdir(parents=True)
+    metadata.write_text(
+        "Metadata-Version: 2.1\nName: papaya\nVersion: 1.0\n", encoding="UTF-8"
+    )
+    assert manager._packages_in(user_dir) == {"papaya"}
+    assert manager.cli_errors == []
 
 
 # --- Metadata: the core metadata of each installed distribution. --------------

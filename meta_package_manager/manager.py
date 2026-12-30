@@ -996,8 +996,9 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         upgrade of the packages that `mpm upgrade` names still goes ahead.
 
         A manager takes part with an override of `_probe_user_install_dir` and
-        of `_packages_in`, like {class}`~meta_package_manager.managers.gem.Gem`
-        and {class}`~meta_package_manager.managers.cpan.CPAN`.
+        of `_packages_in`, like {class}`~meta_package_manager.managers.cpan.CPAN`,
+        {class}`~meta_package_manager.managers.gem.Gem` and
+        {class}`~meta_package_manager.managers.pip.Pip`.
 
         Under `mpm --sudo`, the manager runs as root, so the property is `None`
         and no probe runs. Run as root, `mpm --sudo` escalates nothing, so the

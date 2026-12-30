@@ -666,6 +666,10 @@ default.extend-ignore-re = [
   # standalone `ratatui` checked.
   "\\brust-ratatui[\\w.+-]*",
   "using Ratatui\\b",
+  # `writeable` is the spelling of pip in the two sentences on `site-packages`
+  # that meta_package_manager/managers/pip.py and tests/test_manager_pip.py quote
+  # verbatim. Anchored on the words before it, which keeps the rest checked.
+  "site-packages (?:is not )?writeable\\b",
 ]
 default.extend-ignore-identifiers-re = [
   # error: `ba` should be `by`, `be`

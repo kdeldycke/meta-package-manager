@@ -1123,7 +1123,9 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
         per installed version, `pmerge` a package once per slot, and DNF each
         build of the kernel and each architecture of a multilib package. The
         report then compares the package version by version (see
-        {func}`~meta_package_manager.cli.package_outcomes`).
+        {func}`~meta_package_manager.cli.package_outcomes`). Keep each version:
+        an older version that stays installed can carry a vulnerability that the
+        newer one fixed, and the report must name it.
         """
         if not self._defines("installed"):
             return None

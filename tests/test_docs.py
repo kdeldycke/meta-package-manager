@@ -147,7 +147,7 @@ def test_docs_deploy_where_infrastructure_says():
     """Check the docs workflow deploys where the infrastructure record says.
 
     `docs/infrastructure.md` names `[tool.repomatic] site.deploy` as the
-    switch selecting the Cloudflare Pages jobs of the shared docs workflow.
+    switch selecting the Cloudflare job of the shared docs workflow.
     A key unset or repointed keeps publishing to the GitHub Pages site the
     domain no longer serves from, silently: both hosts answer, only one is
     read. The record and the key were split for two days once; this holds
@@ -156,7 +156,7 @@ def test_docs_deploy_where_infrastructure_says():
     config = tomllib.loads(
         (PROJECT_ROOT / "pyproject.toml").read_text(encoding="UTF-8")
     )
-    assert config["tool"]["repomatic"]["site"]["deploy"] == "cloudflare-pages"
+    assert config["tool"]["repomatic"]["site"]["deploy"] == "cloudflare-workers"
 
 
 def test_docs_site_url_matches_pyproject():
@@ -180,7 +180,7 @@ def test_docs_site_url_matches_pyproject():
 def test_redirects_file_is_well_formed():
     """`docs/_redirects` sends every retired URL to a page that still exists.
 
-    Two of these invariants are the Cloudflare Pages engine's own. A rule only
+    Two of these invariants are the Cloudflare engine's own. A rule only
     counts as static while it appears before the first rule holding a `*` or a
     `:placeholder`; from there on every line spends the 100-rule dynamic budget,
     and the parser discards the rest of the file at the 101st rather than

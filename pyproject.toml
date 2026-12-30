@@ -929,13 +929,12 @@ lint-repo.declined.pytest.addopts."--cov-report=term" = "tests.yaml passes it, s
 lint-repo.declined.pytest.addopts."--durations=10" = "--durations=25 replaces it, to show the tail of slow tests."
 lint-repo.declined.pytest.addopts."--dist=loadgroup" = "tests.yaml passes it, so packagers need no pytest-xdist."
 lint-repo.declined.pytest.addopts."--numprocesses=logical" = "tests.yaml passes it, so packagers need no pytest-xdist."
-# Publish the built site to the Cloudflare Pages project named after the
-# repository, selecting the `deploy-docs-cloudflare` and
-# `cloudflare-config-drift` jobs of the shared docs workflow over the
-# GitHub Pages default. The site moved off GitHub Pages so the `mpm.run`
-# apex could sit behind the proxy; `docs/infrastructure.md` records the
+# Publish the built site to the Cloudflare Worker named after the repository,
+# selecting the `deploy-docs-cloudflare` job of the shared docs workflow over
+# the GitHub Pages default. GitHub Pages cannot serve an apex that sits behind
+# Cloudflare's proxy, as `mpm.run` does; `docs/infrastructure.md` records the
 # whole setup, including the token rotation this deploy path needs.
-site.deploy = "cloudflare-pages"
+site.deploy = "cloudflare-workers"
 # Publish every page as `<name>/index.html`, so the site serves `/managers/apk/`
 # instead of `/managers/apk.html`. Extension-less URLs are what search engines
 # and readers expect of a documentation site, and they outlive a change of
@@ -1003,10 +1002,9 @@ test-matrix.remove.os = [ "macos-26-intel" ]
 # widening the matrix.
 #
 # Every runner literal stays within repomatic's curated axes (`KNOWN_RUNNERS`),
-# which `lint-repo` enforces. This file declares no `[tool.actionlint]` section
-# on purpose: one would replace repomatic's bundled `actionlint.yaml` instead
-# of extending it, so a local label means restating every label repomatic
-# ships.
+# which `lint-repo` enforces. This file declares no `[tool.arbitre]` section
+# on purpose: one would replace repomatic's bundled `arbitre.yaml` instead of
+# extending it, so a local label means restating the `profile` it sets.
 # See repomatic's test-matrix guide.
 test-matrix.exclude = [
   { os = "ubuntu-26.04", python-version = "3.11" },

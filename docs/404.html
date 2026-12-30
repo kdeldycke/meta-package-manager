@@ -1,10 +1,8 @@
 <!DOCTYPE html>
 <!--
-  Served for any path the site does not publish. Copied verbatim into the build
-  by `html_extra_path` in `conf.py`, and picked up by both hosts this site has
-  run on: GitHub Pages and Cloudflare Pages each answer an unmatched route with
-  `/404.html`. Without it, Cloudflare falls back to the home page and answers
-  `200`, which tells a crawler that every misspelled URL is a real one.
+  The Cloudflare Worker of the site serves this page, with a `404` status, for
+  any path the site does not publish. The Worker has no default page of its own.
+  Copied verbatim into the build by `html_extra_path` in `conf.py`.
 
   Deliberately self-contained: no theme, no stylesheet, no script. A 404 is
   reached from arbitrary depth, so a relative asset path would break on half of

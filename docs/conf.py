@@ -424,8 +424,9 @@ html_static_path = [
 # Copied verbatim to the site root, which is the only place each of these means
 # anything: `html_static_path` would bury them under `_static/`, where a crawler
 # never looks for `robots.txt`, neither host looks for `404.html`, Cloudflare
-# never reads `_redirects`, and `index.html` would not answer for `/`.
-html_extra_path = ["404.html", "_redirects", "index.html", "robots.txt"]
+# never reads `_headers` or `_redirects`, and `index.html` would not answer for
+# `/`.
+html_extra_path = ["404.html", "_headers", "_redirects", "index.html", "robots.txt"]
 # sphinx-sitemap defaults to a `{lang}{version}{link}` layout meant for sites
 # publishing several translations or versions side by side. This one publishes a
 # single tree, so anything but the bare link yields sitemap entries that 404.
@@ -545,8 +546,8 @@ def prune_build_artifacts(app: Sphinx, exception: Exception | None) -> None:
     fails. Neither is content, and no setting suppresses them: the HTML builder
     writes `.buildinfo` from a finish task unconditionally, so the only way to
     keep them out of a published tree is to remove them once it has. The
-    Cloudflare deploy of this site would carry them: `wrangler pages deploy`
-    uploads dot files, and skips only `.DS_Store`, `.git` and `.wrangler`.
+    Cloudflare deploy of this site would carry them: `wrangler deploy` uploads
+    dot files like any other asset.
 
     `_sources/` is created unconditionally too, before `html_copy_source` is
     ever consulted, so switching that off empties the directory without

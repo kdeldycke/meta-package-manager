@@ -214,7 +214,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -354,7 +354,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -404,7 +404,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -547,7 +547,7 @@ jobs:
             echo "${report}"
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
-          if echo "${report}" | grep --quiet " E: "; then
+          if grep --quiet " E: " <<< "${report}"; then
             echo "rpmlint reported errors, see above." >&2
             exit 1
           fi
@@ -622,8 +622,7 @@ jobs:
             echo '```'
           } >> "${GITHUB_STEP_SUMMARY}"
           if echo "${report}" | grep " E: " \
-              | grep --invert-match --extended-regexp "${outside_obs}" \
-              | grep --quiet .; then
+              | grep --invert-match --extended-regexp "${outside_obs}"; then
             echo "rpmlint reported errors, see above." >&2
             exit 1
           fi
@@ -716,7 +715,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
       # meta-package-manager-bin conflicts with meta-package-manager, and
@@ -731,7 +730,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -862,7 +861,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -951,9 +950,9 @@ jobs:
         run: |
           version=$(dpkg-deb --field meta-package-manager_*.deb Version | sed 's/ppa[0-9]*~.*//')
           mpm --version
-          mpm --version | grep --quiet "mpm, version ${version}"
-          meta-package-manager --version | grep --quiet "mpm, version ${version}"
-          dpkg --listfiles meta-package-manager | grep --quiet 'man1/mpm.1'
+          mpm --version | grep "mpm, version ${version}"
+          meta-package-manager --version | grep "mpm, version ${version}"
+          dpkg --listfiles meta-package-manager | grep 'man1/mpm.1'
       # The only job with apt on the machine: no runner image here is Debian
       # based and the test matrix carries no apt host, so this is the one place
       # mpm's apt manager is driven against the real tool.
@@ -999,7 +998,7 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"
 
@@ -1133,6 +1132,6 @@ jobs:
         env:
           NEWEST: ${{ needs.newest-release.outputs.version }}
         run: >
-          mpm --version | grep --quiet --fixed-strings "mpm, version ${NEWEST}"
+          mpm --version | grep --fixed-strings "mpm, version ${NEWEST}"
           || echo "⚠️ Installed \`$(mpm --version | head -1)\`, behind the newest release \`${NEWEST}\`."
           >> "$GITHUB_STEP_SUMMARY"

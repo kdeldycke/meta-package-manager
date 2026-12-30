@@ -1,4 +1,4 @@
-# Cloudflare Pages redirect rules, copied verbatim into the built site by
+# Cloudflare redirect rules, copied verbatim into the built site by
 # `html_extra_path` in `conf.py`. Inert on any other host: GitHub Pages serves
 # this file as a text asset and never reads it.
 #
@@ -8,26 +8,25 @@
 #
 #   2016-12-25 → 2021-10-08   Read the Docs, `meta-package-manager.readthedocs.io`
 #   2021-10-08 → 2026-08-15   GitHub Pages, `kdeldycke.github.io/meta-package-manager`
-#   2026-08-15 → today        Cloudflare Pages, `mpm.run`
+#   2026-08-15 → today        Cloudflare, `mpm.run`
 #
 # Only the last two reach these rules. GitHub Pages still carries `mpm.run` as
 # its custom domain, so it answers a `kdeldycke.github.io/meta-package-manager/…`
 # link with a 301 to the same path here, where the rules below pick it up: that
-# is what keeps the whole Pages era alive, and why `docs/infrastructure.md` says
+# is what keeps the whole GitHub era alive, and why `docs/infrastructure.md` says
 # never to delete that site. The Read the Docs project was deleted and its host
 # answers 404 to everything, so no link into that era can arrive at all.
 #
 # The site published each page as `<name>.html` until 2026-08-15, when
-# `[tool.repomatic] sphinx.builder` switched to `dirhtml`. Pages does normalize
-# `/page.html` to `/page` on its own, but only when an asset sits at the
-# stripped path: against a directory it finds nothing, and an unmatched route
-# falls through to the site's own 404. Measured on a preview deployment.
+# `[tool.repomatic] sphinx.builder` switched to `dirhtml`. The Worker sends
+# `/page.html` to `/page/` on its own, but with a `307`, which no browser and no
+# crawler keeps. The rules below answer first, with a permanent `301`.
 #
 # Each renamed page therefore gets two rules. The `.html` one is the URL that
 # was published; the directory one is the URL this file's own catch-all
 # manufactures out of it, and which a crawler following that 301 now holds.
 #
-# ORDER IS LOAD-BEARING. The Pages engine only counts a rule as static while it
+# ORDER IS LOAD-BEARING. The engine only counts a rule as static while it
 # appears BEFORE the first rule containing a `*` or a `:placeholder`. From that
 # rule on, every line burns the 100-rule dynamic budget, and at 101 the parser
 # discards the REST OF THE FILE. Hence the contract, enforced by
@@ -40,6 +39,10 @@
 # `*` may match empty. So `/a` and `/a/` are different sources, and a rule
 # ending in `/*` also answers the bare trailing-slash URL through an empty splat.
 # See https://kevin.deldycke.com/2022/cloudflare-commands#pages-redirects
+
+# The landing page under its file name. Without this rule, the generic one at
+# the foot of this file sends it to `/index/`, two more redirects away from `/`.
+/index.html                             /                       301
 
 # Pages that were renamed.
 # `usage` → `cli-help` (2021-10-09) → `cli-parameters` (2022-11-26).

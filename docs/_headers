@@ -1,0 +1,4 @@
+# Cloudflare header rules, copied to the build root by `html_extra_path` in
+# conf.py. Workers static assets send no `X-Content-Type-Options` of their own.
+/*
+  X-Content-Type-Options: nosniff

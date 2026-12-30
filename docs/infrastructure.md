@@ -1,9 +1,9 @@
 # {octicon}`globe` Infrastructure
 
-Everything needed to rebuild the documentation site's hosting from nothing, and the reasoning behind each deviation from a stock setup. No account, zone or project identifier is recorded here: this repository is public, and every one of them is resolved at runtime from the credential instead. Find them with `wrangler whoami` or in any dashboard URL.
+Everything needed to rebuild the documentation site's hosting from nothing, and the reasoning behind each deviation from a stock setup. No account or zone identifier is recorded here: this repository is public, and every one of them is resolved at runtime from the credential instead. Find them with `wrangler whoami` or in any dashboard URL.
 
 ```{todo}
-Move this site under `/cli/`, and hand the root of `mpm.run` to [mpm-app](https://github.com/kdeldycke/mpm-app), in the pull request that upgrades repomatic to `9.0.0`. That release moves the site lane from Pages to Workers ([kdeldycke/repomatic@15d352a](https://github.com/kdeldycke/repomatic/commit/15d352a52dd4003e261fb550b8607dd24a38c589)). It also adds `site.path-prefix`, which serves a site under a folder of its host through the routes of its own Worker ([kdeldycke/repomatic@f684f69](https://github.com/kdeldycke/repomatic/commit/f684f696fc2e40e8ac5245d0459ebe042249c725)). [The todo-list of mpm-app](https://mpm.run/app/todolist/) holds the other half of the move. In this repository:
+Move this site under `/cli/`, and hand the root of `mpm.run` to [mpm-app](https://github.com/kdeldycke/mpm-app), once `mpm.run` and `mpm.run/app/` both serve from their own Worker. [`site.path-prefix`](https://repomatic.net/cloudflare#serving-the-site-under-a-path-prefix) then serves this site under a folder of its host. [The todo-list of mpm-app](https://mpm.run/app/todolist/) holds the other half of the move. In this repository:
 
 - Set `site.path-prefix = "cli"`, and rename `cli.md` to `index.md`, so the home of the CLI documentation stays at `/cli/`.
 - Point `[project.urls] Documentation`, `DOCS_SITE_URL` and the absolute links of the readme at `https://mpm.run/cli/`.
@@ -15,59 +15,57 @@ Move this site under `/cli/`, and hand the root of `mpm.run` to [mpm-app](https:
 
 ## What the site runs on
 
-| Piece          | Where                                             | Notes                                                      |
-| -------------- | ------------------------------------------------- | ---------------------------------------------------------- |
-| Canonical host | `mpm.run`                                         | Everything the site publishes lives here                   |
-| Hosting        | Cloudflare Pages project `meta-package-manager`   | Direct Upload, no Git connection                           |
-| Build          | GitHub Actions, `.github/workflows/docs.yaml`     | Sphinx `dirhtml`, then `wrangler pages deploy`             |
-| Deploy target  | `[tool.repomatic] site.deploy`                    | `cloudflare-pages`, selecting the job that publishes       |
-| DNS            | Cloudflare                                        | Apex and the wildcard are **proxied**; nothing is DNS-only |
-| Redirects      | `docs/_redirects` for paths, zone rules for hosts | Pages matches on path only, never on host                  |
-| URL shape      | `/managers/apk/`, no extension                    | `sphinx.builder` is `dirhtml`                              |
-| Landing page   | `docs/index.html`, at `/`                         | Written by hand; the CLI docs open at `/cli/`              |
-| `/app/`        | Worker `mpm-app-router`                           | Serves the mpm.app docs, see below                         |
-| Certificates   | Cloudflare, for everything                        | Issued and renewed internally, no ACME, no token           |
+| Piece          | Where                                             | Notes                                                          |
+| -------------- | ------------------------------------------------- | -------------------------------------------------------------- |
+| Canonical host | `mpm.run`                                         | Everything the site publishes lives here                       |
+| Hosting        | Cloudflare Worker `meta-package-manager`          | Static assets alone: the Worker runs no code                   |
+| Build          | GitHub Actions, `.github/workflows/docs.yaml`     | Sphinx `dirhtml`, then `repomatic cloudflare-workers --deploy` |
+| Deploy target  | `[tool.repomatic] site.deploy`                    | `cloudflare-workers`, selecting the job that publishes         |
+| DNS            | Cloudflare                                        | Apex and the wildcard are **proxied**; nothing is DNS-only     |
+| Redirects      | `docs/_redirects` for paths, zone rules for hosts | The file matches on path only, never on host                   |
+| URL shape      | `/managers/apk/`, no extension                    | `sphinx.builder` is `dirhtml`                                  |
+| Landing page   | `docs/index.html`, at `/`                         | Written by hand; the CLI docs open at `/cli/`                  |
+| `/app/`        | Worker `mpm-app`, on two routes                   | Serves the mpm.app docs, see below                             |
+| Certificates   | Cloudflare, for everything                        | Issued and renewed internally, no ACME, no token               |
 
-The whole edge configuration is two DNS records, two redirect rules, one Worker, which serves `/app/`, and one zone setting. There are no KV namespaces and no D1 databases.
+The whole edge configuration is one custom domain, one DNS record, two redirect rules, the two routes of `/app/`, and two zone settings. There are no KV namespaces and no D1 databases.
 
 ## Cloudflare never builds this site
 
-GitHub Actions renders it and uploads the finished tree, which is what a Direct Upload flow means: Cloudflare has no access to this repository and no build configuration capable of producing a usable site. The `deploy-docs-cloudflare` job of repomatic's shared `docs.yaml` runs `sphinx-build`, then `wrangler pages deploy ./docs/_build`.
+GitHub Actions renders it and uploads the finished tree: Cloudflare has no access to this repository and no build configuration capable of producing a usable site. The `deploy-docs-cloudflare` job of repomatic's shared `docs.yaml` runs `sphinx-build`, then `repomatic cloudflare-workers --deploy ./docs/_build`. That command writes the whole Wrangler config on each run, so this repository holds none.
 
-One repository secret feeds it. `CLOUDFLARE_API_TOKEN` needs exactly one permission, `Account → Cloudflare Pages → Edit`. An account-owned token resolves its own account.
+One repository secret feeds it. `CLOUDFLARE_API_TOKEN` needs exactly one role, **Individual Workers → Editor**, scoped to the `meta-package-manager` Worker. An account-owned token resolves its own account. [The manual of repomatic](https://repomatic.net/cloudflare#the-token) says how to create and rotate it.
 
-The token does need rotating, and nothing warns when it lapses: Cloudflare sends no expiry notice for account API tokens. Give it a TTL, and remember that a docs deploy only runs when the docs change, so an expired token surfaces whenever the next documentation push happens to land.
+The token does need rotating: Cloudflare sends no expiry notice for account API tokens. Give it a TTL. Each deploy reads the expiry and warns a month ahead, and the monthly run of the Docs workflow fails on a lapsed token even when no page changed.
 
 ### Why this moved off GitHub Pages
 
 GitHub Pages validates its Let's Encrypt renewal over HTTP against the domain, so putting Cloudflare's proxy in front of the apex broke that renewal months later, silently. The apex therefore had to stay DNS-only, and an unproxied apex is one no edge rule can touch: no redirects, no caching, no analytics, on the one hostname that matters.
 
-Cloudflare Pages issues the certificate for its own custom domains, so that constraint is gone. The apex is proxied now, and the redirects below exist because of it.
+Cloudflare issues the certificate for the custom domain of a Worker itself, so that constraint is gone. The apex is proxied now, and the redirects below exist because of it.
 
-GitHub Pages is still enabled on the repository, and should stay that way: with `mpm.run` still configured there as the custom domain, `kdeldycke.github.io/meta-package-manager/…` answers `301` to `https://mpm.run/…` with the path preserved. That is a decade of old links kept alive by a site nothing deploys to any more. Deleting the Pages site would turn every one of them into a `404`.
+GitHub Pages is still enabled on the repository, and should stay that way: with `mpm.run` still configured there as the custom domain, `kdeldycke.github.io/meta-package-manager/…` answers `301` to `https://mpm.run/…` with the path preserved. That is a decade of old links kept alive by a site nothing deploys to any more. Deleting that GitHub Pages site would turn every one of them into a `404`.
 
 ## What the edge serves, exactly
-
-Measured against a preview deployment before the cutover, because the behaviour is not what the documentation suggests:
 
 | Request              | Answer                     | Why                                                    |
 | -------------------- | -------------------------- | ------------------------------------------------------ |
 | `/managers/apk/`     | `200`                      | The page                                               |
-| `/managers/apk`      | `308` → `/managers/apk/`   | Pages normalizes a directory to its trailing slash     |
-| `/managers/apk.html` | `301` → `/managers/apk/`   | `docs/_redirects`, not Pages                           |
+| `/managers/apk`      | `307` → `/managers/apk/`   | The Worker sends a directory to its trailing slash     |
+| `/managers/apk.html` | `301` → `/managers/apk/`   | `docs/_redirects`, ahead of the Worker                 |
 | `/usage.html`        | `301` → `/cli-parameters/` | `docs/_redirects`, for a page renamed twice since 2021 |
-| `/index.html`        | `308` → `/`                | Pages normalization again                              |
+| `/index.html`        | `301` → `/`                | `docs/_redirects` again                                |
 | `/nope`              | `404`                      | `docs/404.html`                                        |
 
-Three findings sit behind that table, and each cost a preview deployment to learn:
+Three findings sit behind that table:
 
-- **Pages strips `.html` only when an asset sits at the stripped path.** `/contact.html` normalizes to `/contact` because `contact.html` is a file. Against a *directory* it finds nothing, so every pre-`dirhtml` URL fell straight through. `docs/_redirects` is what answers them, and it has to.
-- **Without `404.html`, an unmatched path returns the home page under a `200`.** Not a 404, not an error: a soft-404 across the entire URL space, telling crawlers every misspelling is a real page. `docs/404.html` is deliberately self-contained, with no stylesheet and no script, because it is reached from arbitrary depth and a relative asset path would break on half of them.
+- **The Worker resolves `.html` on its own, with a temporary redirect.** `/page.html` gets a `307` to `/page/` when the tree holds `page/index.html`, and no cache keeps a `307`. `docs/_redirects` therefore answers every pre-`dirhtml` URL first, with a permanent `301`.
+- **Without `404.html`, an unmatched path gets an empty `404`.** `docs/404.html` is deliberately self-contained, with no stylesheet and no script, because it is reached from arbitrary depth and a relative asset path would break on half of them.
 - **An extension-less URL resolves to a sibling `.html` file before the directory.** The redirect stubs that made GitHub Pages work therefore *shadowed* the pages they pointed at: `/managers/apk` served a 354-byte "Page moved" placeholder. They were deleted with the move, and must not come back.
 
 ## Hosts are canonicalized at the edge
 
-Every hostname but `mpm.run` answers `301`, never `200`. Two rules in the zone's `http_request_dynamic_redirect` phase do it, and neither could live in `_redirects`: Pages redirects match on path, never on host.
+Every hostname but `mpm.run` answers `301`, never `200`. Two rules in the zone's `http_request_dynamic_redirect` phase do it, and neither could live in `_redirects`: that file matches on path, never on host.
 
 ```
 description: 301 <manager>.mpm.run to that manager's documentation page
@@ -93,12 +91,11 @@ Three consequences worth keeping:
 
 ## DNS
 
-Two records, and each earns its place:
+Cloudflare writes the record of `mpm.run` itself, because the host is a custom domain of the Worker. One record is added by hand:
 
-| Type  | Name        | Content                          | Proxied |
-| ----- | ----------- | -------------------------------- | ------- |
-| CNAME | `mpm.run`   | `meta-package-manager.pages.dev` | yes     |
-| AAAA  | `*.mpm.run` | `100::`                          | yes     |
+| Type | Name        | Content | Proxied |
+| ---- | ----------- | ------- | ------- |
+| AAAA | `*.mpm.run` | `100::` | yes     |
 
 `www.mpm.run` has no record of its own: the wildcard covers it, and the rule above redirects it. `100::` is the IPv6 discard prefix, the documented placeholder for a hostname that exists only to be intercepted at the edge — a proxied hostname needs at least one record for Cloudflare to answer for it at all, and the wildcard's traffic never reaches an origin.
 
@@ -110,16 +107,20 @@ The encoded value changes on each request, so with the feature on, the HTML of `
 
 The switch is on the zone's Security **Settings** page, under the **Client side abuse** filter. The feature is off when the HTML of `/` holds no `/cdn-cgi/l/email-protection` link.
 
+## Always Use HTTPS is on
+
+The custom domain of a Worker answers plain HTTP with the page itself. The **Always Use HTTPS** switch, on the **Edge Certificates** page of **SSL/TLS**, sends each `http://` request of the zone to HTTPS with a `301` first.
+
 ## `/app/` is the mpm.app site
 
-The documentation of [mpm.app](https://github.com/kdeldycke/mpm-app) lives under `/app/`, but this repository does not build it. The mpm-app repository publishes it to a Pages project of its own, `mpm-app`, with the same `docs.yaml` job. A Worker, `mpm-app-router`, serves it on this host:
+The documentation of [mpm.app](https://github.com/kdeldycke/mpm-app) lives under `/app/`, but this repository does not build it. The mpm-app repository deploys it to a Worker of its own, `mpm-app`, with the same `docs.yaml` job. Two routes of the zone point at that Worker:
 
-| Route           | Answer                                                         |
-| --------------- | -------------------------------------------------------------- |
-| `mpm.run/app`   | `301` → `/app/`                                                |
-| `mpm.run/app/*` | The same path without `/app`, fetched from `mpm-app.pages.dev` |
+| Route           | Answer                                             |
+| --------------- | -------------------------------------------------- |
+| `mpm.run/app`   | `307` → `/app/`                                    |
+| `mpm.run/app/*` | The same path, in the tree of the `mpm-app` Worker |
 
-A Worker route runs before Pages, so no request under `/app/` reaches this project: `docs/_redirects` and `docs/404.html` never apply there. The Worker puts the prefix back on each redirect the `mpm-app` project answers, like `/install` to `/install/`. Its source is [`cloudflare/app-router.js`](https://github.com/kdeldycke/mpm-app/blob/main/cloudflare/app-router.js), which also gives the command that deploys it. No workflow deploys it: a change to it is deployed by hand, with a token that can edit Workers scripts and routes.
+A route runs before the Worker that a custom domain points at, so no request under `/app/` reaches this site: `docs/_redirects` and `docs/404.html` never apply there. A route forwards each path unchanged, so `[tool.repomatic] site.path-prefix` of mpm-app moves its built tree into an `app` folder. The deploy token cannot edit a route. `repomatic cloudflare-workers --attach-domain mpm.run` adds both, run from the mpm-app checkout in a `wrangler login` session.
 
 The landing page at `/` shows three pictures from `/app/_static/`: the mpm.app panel, the menu of the GNOME Shell extension and the menu of the bar plugin. Each picture has a light and a dark file. mpm-app lists all six in its `html_static_path`, which keeps their URLs stable.
 
@@ -131,7 +132,7 @@ Three things Sphinx writes into its output directory are not content, and none o
 - **`_sources/`**, a copy of every document, is off via `html_copy_source`: no page this theme renders carries a source link, and the sources are the repository.
 - **`.buildinfo`**, the incremental-build marker, has no setting to suppress it, so `docs/conf.py` deletes it once a CI build is over. A local build keeps it, because the next incremental build reads it to detect a configuration change.
 
-That matters more here than it did on GitHub Pages, which simply refused to serve dot-prefixed paths: Pages Direct Upload rejects any file over 25 MiB, and the parse cache held a 20 MB pickle.
+That matters more here than it did on GitHub Pages, which simply refused to serve dot-prefixed paths: a Worker takes no asset over 25 MiB, and the parse cache held a 20 MB pickle.
 
 Two files go the other way, published for consumers that never read a page: `_static/banner-social-dark.png`, the `og:image` a social crawler fetches when a link to any page here is pasted somewhere, and `_static/icon.png`, which the Chocolatey nuspec names as its `<iconUrl>`. That repository refuses GitHub raw as an icon host and asks for a static CDN, and this site is the only static CDN the project controls. Both paths are public contracts rather than build artifacts, which `docs/conf.py` records beside the `html_static_path` entries that ship them.
 
@@ -153,20 +154,20 @@ The origin is declared once, as `[project.urls] Documentation` in `pyproject.tom
 
 The landing page at `/` is no Sphinx page. It declares its own canonical URL, and `sitemap.xml` does not list it: crawlers reach it as the root of the host.
 
-Both matter more than usual now, because `meta-package-manager.pages.dev` serves the same bytes and cannot be deleted — Cloudflare assigns one `<project>.pages.dev` per project and keeps it for the project's life. The duplicate is inert rather than absent: every page names `mpm.run` as its canonical, the sitemap lists canonical URLs only, and the readme's own links are absolute.
+The site answers on `mpm.run` alone: the deploy turns off the `*.workers.dev` host of the Worker, so no second copy competes with the canonical one.
 
 ## Rebuilding from nothing
 
 1. Register the domain and point its nameservers at Cloudflare.
-2. Create a Pages project named after the repository. Choose **Direct Upload**, never a Git connection.
-3. Create the API token and set `CLOUDFLARE_API_TOKEN` as a repository secret. The project is named after the repository, which is what `site.cloudflare-project` overrides when it is not.
-4. Attach `mpm.run` to the project as a custom domain, then add the proxied apex `CNAME` and the proxied `*` `AAAA` at `100::`.
-5. Add the two redirect rules.
-6. Turn off Email Address Obfuscation.
-7. Push, or run the Docs workflow by hand, to produce the first deployment.
-8. Deploy the `/app/` Worker from mpm-app, as its `cloudflare/app-router.js` describes. Its routes need the `mpm-app` Pages project behind them.
+2. Create the Worker from a `wrangler login` session, with `repomatic cloudflare-workers --create`. It is named after the repository, unless `site.cloudflare-worker` says otherwise.
+3. Create the API token and set `CLOUDFLARE_API_TOKEN` as a repository secret.
+4. Push, or run the Docs workflow by hand, to produce the first deployment.
+5. Attach the domain from the same session, with `repomatic cloudflare-workers --attach-domain mpm.run`, then add the proxied `*` `AAAA` at `100::`.
+6. Add the two redirect rules.
+7. Turn off Email Address Obfuscation, and turn on Always Use HTTPS.
+8. Attach the two `/app/` routes from the mpm-app checkout, with the same command. They need the `mpm-app` Worker behind them.
 
-A token for steps 4 to 6 needs `Zone → Read`, `DNS → Edit`, `Dynamic URL Redirects → Edit` and `Zone Settings → Edit`, scoped to **this zone only**. The account carries other zones whose mail records cannot be reconstructed if damaged, so an all-zones token is the wrong instrument.
+A token for the record, the rules and the settings of steps 5 to 7 needs `Zone → Read`, `DNS → Edit`, `Dynamic URL Redirects → Edit` and `Zone Settings → Edit`, scoped to **this zone only**. The account carries other zones whose mail records cannot be reconstructed if damaged, so an all-zones token is the wrong instrument.
 
 ## Working with the API
 
@@ -179,7 +180,7 @@ Single Redirects live in the `rulesets` API, which accepts account-owned tokens:
 
 ## Known gaps
 
-- **Nothing reconciles the edge configuration.** The rules, the records, the zone setting and the `/app/` Worker above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
+- **Nothing reconciles the edge configuration.** The rules, the record, the zone settings and the `/app/` routes above are recorded here by hand; no script diffs them against the live zone, so this file can drift from reality without anything noticing.
 - **The wildcard covers hostnames nobody registered.** `*.mpm.run` answers for every label, so a typo becomes a redirect into the site's 404 rather than a DNS failure. That is the friendlier failure, and it is deliberate, but it does mean the zone answers for names the project never chose.
 - **The Read the Docs era cannot be redirected from here.** The site published to `meta-package-manager.readthedocs.io` between 2016-12-25 and 2021-10-08, and that project was deleted: its host answers `404` to every path, including the root, so nothing can be handed back to this one. The rules `docs/_redirects` carries for those paths are inert until somebody reclaims the project and points it here, which is also the reason to reclaim it: the subdomain is unclaimed, and a name that once served this documentation is a name worth not leaving to someone else. The GitHub Pages site still holds `mpm.run` as its custom domain and `301`s each request onto it.
 

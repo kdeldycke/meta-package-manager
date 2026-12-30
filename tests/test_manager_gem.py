@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-"""`gem`-specific behaviors: the user directory rule.
+"""`gem`-specific behaviors: the user directory rule, and the folders of `GEM_PATH`.
 
 Where RubyGems installs to the user directory by default, `gem update` installs
 a newer copy of each outdated gem of the system there. `outdated` and
@@ -25,6 +25,7 @@ probes cannot leak into the shared pool instance.
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from unittest.mock import patch
 
@@ -32,6 +33,8 @@ import pytest
 
 from meta_package_manager.managers.gem import Gem
 from meta_package_manager.version import parse_version
+
+from .test_dispatch import StubManager, _lane_ids
 
 PATCH_ACCESS = "meta_package_manager.managers.gem.os.access"
 PATCH_ROOT = "meta_package_manager.manager._running_as_root"
@@ -286,3 +289,36 @@ def test_root_keeps_the_rule(new_gem, monkeypatch):
     monkeypatch.setattr(manager, "sudo", True)
     with patch(PATCH_ROOT, return_value=True):
         assert manager.user_install_dir == USER_DIR
+
+
+@pytest.mark.parametrize(
+    ("gem_path", "lanes"),
+    (
+        pytest.param(
+            (
+                "/root/.local/share/gem/ruby",
+                "/usr/share/gems",
+                "/usr/local/share/gems",
+            ),
+            [("dnf5", "gem")],
+            id="fedora",
+        ),
+        pytest.param(
+            ("/home/user/.rbenv/versions/3.4.1/lib/ruby/gems/3.4.0",),
+            [("dnf5",), ("gem",)],
+            id="version-manager",
+        ),
+    ),
+)
+def test_package_folders_reads_the_gem_path(new_gem, gem_path, lanes):
+    """`gem` waits for `dnf5` when a folder of its `GEM_PATH` holds RPM packages.
+
+    The RPM packages of Fedora install their gems into `/usr/share/gems`. The probe
+    runs under `--dry-run` and `--plan` too.
+    """
+    manager, calls = new_gem({"environment": os.pathsep.join(gem_path) + "\n"})
+
+    assert manager.package_folders == tuple(map(Path, gem_path))
+    assert [args for args, _ in calls] == [("environment", "gempath")]
+    assert calls[0][1]["force_exec"] is True
+    assert _lane_ids((StubManager("dnf5"), manager)) == lanes

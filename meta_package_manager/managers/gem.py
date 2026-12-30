@@ -189,6 +189,34 @@ class Gem(PackageManager):
         ).strip()
         return Path(output) if output else None
 
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """The gem folders of `GEM_PATH`, all of which `gem list` reads.
+
+        On Fedora 44, with RubyGems `4.0.22`:
+
+        ```{code-block} console
+
+        $ gem environment gempath
+        /root/.local/share/gem/ruby:/usr/share/gems:/usr/local/share/gems
+        ```
+
+        RPM packages like `rubygem-bigdecimal` install into `/usr/share/gems`,
+        inside {data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`, so
+        `gem` there shares the lane of `dnf5`. A Ruby of Homebrew or of a version
+        manager lists folders of its own, and keeps a lane of its own.
+        """
+        if not self.cli_path:
+            return ()
+        output = self.run_cli(
+            "environment",
+            "gempath",
+            auto_post_args=False,
+            force_exec=True,
+            auto_extra_args=False,
+        ).strip()
+        return tuple(Path(folder) for folder in output.split(os.pathsep) if folder)
+
     def _probe_user_install_dir(self) -> Path | None:
         """The user directory, if `gem update` installs there by default, else `None`.
 

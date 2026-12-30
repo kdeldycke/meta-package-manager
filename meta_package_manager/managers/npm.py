@@ -178,6 +178,29 @@ class NPM(PackageManager):
         output = self.run_cli("prefix", force_exec=True, auto_extra_args=False).strip()
         return Path(output) if output else None
 
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        """The global `node_modules` folder, whose packages `installed` lists.
+
+        ```{code-block} console
+
+        $ npm --global root
+        /opt/homebrew/lib/node_modules
+        ```
+
+        On Arch Linux, the global prefix of npm is `/usr`, so this folder is
+        `/usr/lib/node_modules`, inside
+        {data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`: `pacman`
+        installs `npm`, `node-gyp`, `nopt` and `semver` there, as
+        [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278#issuecomment-7968378793)
+        found. `npm` then shares the lane of `pacman`. A prefix under
+        `/usr/local` or in a home folder keeps a lane of its own.
+        """
+        if not self.cli_path:
+            return ()
+        output = self.run_cli("root", force_exec=True, auto_extra_args=False).strip()
+        return (Path(output),) if output else ()
+
     @property
     def installed(self) -> Iterator[Package]:
         """Fetch installed packages.

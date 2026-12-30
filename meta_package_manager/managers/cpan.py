@@ -314,6 +314,30 @@ class CPAN(PackageManager):
         site_lib, version, archname = lines
         return site_lib, version, archname
 
+    @cached_property
+    def package_folders(self) -> tuple[Path, ...]:
+        r"""The `@INC` entries of the Perl of `cpan`, which `cpan -l` walks.
+
+        Read by `_inc_entries()`. On Fedora 44, with Perl `5.42.3`:
+
+        ```{code-block} console
+
+        $ perl -e 'print "$_\n" for @INC'
+        /usr/local/lib64/perl5/5.42
+        /usr/local/share/perl5/5.42
+        /usr/lib64/perl5/vendor_perl
+        /usr/share/perl5/vendor_perl
+        /usr/lib64/perl5
+        /usr/share/perl5
+        ```
+
+        RPM packages like `perl-Getopt-Long` install into `/usr/share/perl5`,
+        inside {data}`~meta_package_manager.platforms.DISTRIBUTION_FOLDERS`, so
+        `cpan` there shares the lane of `dnf5`. A Perl of Homebrew or of perlbrew
+        lists folders of its own, and keeps a lane of its own.
+        """
+        return self._inc_entries(force_exec=True)
+
     def _probe_user_install_dir(self) -> Path | None:
         """The local::lib directory, if cpan installs there by default, else `None`.
 
@@ -609,12 +633,11 @@ class CPAN(PackageManager):
                 return candidate
         return None
 
-    def _symlinked_inc_targets(self) -> tuple[str, ...]:
-        r"""Resolved paths of the `@INC` directories `cpan -l` cannot walk.
+    def _inc_entries(self, force_exec: bool = False) -> tuple[Path, ...]:
+        r"""The absolute `@INC` entries of the Perl that runs `cpan`.
 
-        An `@INC` entry that is a symlink to a directory is resolved, unless another
-        entry already reaches its target. The result is empty when `_perl()` finds
-        no `perl` to ask.
+        `cpan -l` walks each of them. Empty when `_perl()` finds no `perl` to ask.
+        `force_exec` runs the probe under `--dry-run` and `--plan` too.
 
         ```{code-block} console
 
@@ -639,13 +662,21 @@ class CPAN(PackageManager):
             override_cli_path=perl,
             auto_extra_env=False,
             auto_extra_args=False,
+            force_exec=force_exec,
         )
+        return tuple(
+            entry for entry in map(Path, output.splitlines()) if entry.is_absolute()
+        )
+
+    def _symlinked_inc_targets(self) -> tuple[str, ...]:
+        """Resolved paths of the `@INC` directories `cpan -l` cannot walk.
+
+        An `@INC` entry that is a symlink to a directory is resolved, unless another
+        entry already reaches its target. The entries come from `_inc_entries()`.
+        """
         walked: set[Path] = set()
         linked: list[Path] = []
-        for line in output.splitlines():
-            entry = Path(line)
-            if not entry.is_absolute():
-                continue
+        for entry in self._inc_entries():
             if entry.is_symlink():
                 linked.append(entry)
             elif entry.is_dir():

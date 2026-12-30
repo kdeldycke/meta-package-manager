@@ -33,9 +33,9 @@
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.
 - [mpm] Note in the Nix install instructions that `mpm` landed in nixpkgs, and give the command that installs it once the unstable channels ship it.
-- [mpm,pip,uv] Fix the report of the commands that change packages, which listed under `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
+- [cpan,gem,mpm,npm,pip,uv] Fix the report of the commands that change packages, which listed under `cpan`, `gem`, `npm`, `pip` or `uv` what a system manager changed at the same time. Closes [#2278](https://github.com/kdeldycke/meta-package-manager/issues/2278).
 - [pkcon] Fix the commands that change packages, which ran `pkcon` at the same time as the native manager of its backend, like `zypper` on openSUSE.
-- [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `pip` or `uv` on the system Python, whose packages it installs.
+- [apk,cave,chromebrew,eopkg,ips,lure,pkg-tools,prt-get,slapt-get,tazpkg,xbps] Fix the commands that change packages, which ran the manager at the same time as `cpan`, `gem`, `npm`, `pip` or `uv` on the runtime of the system, whose packages it installs.
 - [mpm] Draw the managers that share package folders on the concurrency page.
 - [mpm] Add a Linux distributions page for Omarchy, Asahi Linux, Aurora Silicon and Gravity Linux, which leave the unsupported managers page.
 

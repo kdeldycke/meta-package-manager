@@ -893,11 +893,11 @@ def package_folders_flowchart() -> str:
     family, whose backends share one node per box, and the
     {attr}`~meta_package_manager.manager.PackageManager.fixed_package_folders` of
     each manager outside a family, whose IDs share another node, on lines that
-    `_lines_of_ids` fills. A manager that reads its folders from the host
-    sits in the two places its Python can live: the system Python, inside the
-    folders of the distribution, and a virtual environment, outside them. Those two
-    boxes name Python, the one language whose managers read their folders today:
-    `test_package_folders_flowchart` fails when another one starts to.
+    `_lines_of_ids` fills. A manager that reads its folders from the host sits in
+    the two places its runtime can put them: the runtime of the distribution,
+    inside the folders of the distribution, and another runtime or prefix, like a
+    virtual environment or Homebrew, outside them. Each of these two boxes holds
+    one node of their IDs.
 
     ```{note}
     The boxes carry no edge and sit side by side, because the documentation draws
@@ -925,6 +925,7 @@ def package_folders_flowchart() -> str:
             _backends, managers = boxes.setdefault(folders, ([], []))
             managers.append(mid)
     probing = [mid for mid in sorted(pool) if _probes_package_folders(pool[mid])]
+    probing_label = "<br/>".join(_lines_of_ids(probing))
 
     lines = [
         "---",
@@ -933,9 +934,11 @@ def package_folders_flowchart() -> str:
         "flowchart TB",
     ]
     if probing:
-        lines.append('    subgraph virtual_environment["Virtual environment"]')
-        lines.extend(f'        venv_{mid}["{_mermaid_code(mid)}"]' for mid in probing)
-        lines.append("    end")
+        lines.extend((
+            '    subgraph other_runtime["Other runtime or prefix"]',
+            f'        other_managers["{probing_label}"]',
+            "    end",
+        ))
     for index, (folders, (backends, managers)) in reversed(
         list(enumerate(boxes.items()))
     ):
@@ -945,11 +948,11 @@ def package_folders_flowchart() -> str:
             label = "<br/>".join(_mermaid_code(folder) for folder in folders)
         lines.append(f'    subgraph folders{index}["{label}"]')
         if folders == DISTRIBUTION_FOLDERS and probing:
-            lines.append('        subgraph system_python["System Python"]')
-            lines.extend(
-                f'            system_{mid}["{_mermaid_code(mid)}"]' for mid in probing
-            )
-            lines.append("        end")
+            lines.extend((
+                '        subgraph system_runtime["System runtime"]',
+                f'            system_managers["{probing_label}"]',
+                "        end",
+            ))
         if backends:
             lines.append(f'        backends{index}["{"<br/>".join(backends)}"]')
         if managers:

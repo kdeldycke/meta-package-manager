@@ -1145,23 +1145,30 @@ def test_package_folders_flowchart():
     """Check the folder flowchart draws every declaration of package folders.
 
     Each family with folders, each manager with fixed folders outside a family,
-    and each manager that reads its folders from the host, which both boxes name
-    as a Python. A manager of another language reading its folders would make
-    those boxes wrong: this test then names it.
+    and each manager that reads its folders from the host, in the box of the
+    system runtime and in the box of the other runtimes. The managers of that
+    last kind are pinned: `docs/concurrency.md` names each of them in its prose.
     """
     chart = _docs.package_folders_flowchart()
     for family in SHARED_LOCK_FAMILIES:
         assert (family.backend in chart) is bool(family.package_folders)
     grouped = {mid for f in SHARED_LOCK_FAMILIES for mid in f.members}
+    nodes = {
+        line.strip().split("[", 1)[0]: line
+        for line in chart.splitlines()
+        if line.strip().startswith(("system_managers[", "other_managers["))
+    }
     for manager_id, manager in pool.items():
         fixed = bool(manager.fixed_package_folders) and manager_id not in grouped
         probed = _docs._probes_package_folders(manager)
-        drawn = f"<code class='literal'>{manager_id}</code>" in chart
-        assert drawn is (fixed or probed), manager_id
-        if probed:
-            assert f'system_{manager_id}["' in chart
-            assert f'venv_{manager_id}["' in chart
+        code = f"<code class='literal'>{manager_id}</code>"
+        assert (code in chart) is (fixed or probed), manager_id
+        for node in ("system_managers", "other_managers"):
+            assert (code in nodes[node]) is probed, (node, manager_id)
     assert {mid for mid, m in pool.items() if _docs._probes_package_folders(m)} == {
+        "cpan",
+        "gem",
+        "npm",
         "pip",
         "uv",
     }

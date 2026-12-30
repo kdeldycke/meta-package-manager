@@ -150,7 +150,7 @@ Every manager the table does not name runs in parallel, unless it shares [packag
 
 A manager can also list the packages of another one. [`pip`](managers/pip.md), when it drives the system Python of Fedora, lists the Python packages that [`dnf5`](managers/dnf5.md) installs into `/usr/lib/python3.14/site-packages`. Run at the same time, a `dnf5` upgrade could land between the two readings that `pip` compares for its report, and that report would list the upgrade too.
 
-So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, so a `pip` in a virtual environment keeps running in parallel. [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is. The managers of the distributions that no family covers, like [`apk`](managers/apk.md) and [`xbps`](managers/xbps.md), name them too, so `pip` waits for them on the system Python.
+So `mpm` also runs one after the other the managers whose package folders nest, where a folder of one holds, or sits in, a folder of the other. The families of the table above whose backend installs into fixed folders name them, like the folders of a Linux distribution under `/usr`, all but `/usr/local`. [`pip`](managers/pip.md) and [`uv`](managers/uv.md) read theirs from the Python they drive, [`gem`](managers/gem.md) from its `GEM_PATH`, [`cpan`](managers/cpan.md) from the `@INC` of its Perl, and [`npm`](managers/npm.md) from its global prefix. So a `pip` in a virtual environment keeps running in parallel. The `npm` of Arch Linux keeps its global packages in `/usr/lib/node_modules`, so it waits for [`pacman`](managers/pacman.md). [`pkcon`](managers/pkcon.md) names the folders of the distribution, so it waits for the native manager of its backend, whichever it is. The managers of the distributions that no family covers, like [`apk`](managers/apk.md) and [`xbps`](managers/xbps.md), name them too, so `pip` waits for them on the system Python.
 
 Each box holds the backends and the managers whose packages sit in its folders. The ones in one box, or in a box inside it, run one after the other:
 
@@ -168,18 +168,16 @@ print(package_folders_flowchart())
 config: {"flowchart": {"wrappingWidth": 400}}
 ---
 flowchart TB
-    subgraph virtual_environment["Virtual environment"]
-        venv_pip["<code class='literal'>pip</code>"]
-        venv_uv["<code class='literal'>uv</code>"]
+    subgraph other_runtime["Other runtime or prefix"]
+        other_managers["<code class='literal'>cpan</code>, <code class='literal'>gem</code>, <code class='literal'>npm</code>, <code class='literal'>pip</code>, <code class='literal'>uv</code>"]
     end
     subgraph folders1["<code class='literal'>/usr/local</code>"]
         backends1["pkg install database"]
         managers1["<code class='literal'>chromebrew</code>, <code class='literal'>pkg-tools</code>"]
     end
     subgraph folders0["<code class='literal'>/usr</code>, all but <code class='literal'>/usr/local</code>"]
-        subgraph system_python["System Python"]
-            system_pip["<code class='literal'>pip</code>"]
-            system_uv["<code class='literal'>uv</code>"]
+        subgraph system_runtime["System runtime"]
+            system_managers["<code class='literal'>cpan</code>, <code class='literal'>gem</code>, <code class='literal'>npm</code>, <code class='literal'>pip</code>, <code class='literal'>uv</code>"]
         end
         backends0["pacman database<br/>dpkg lock<br/>RPM database<br/>Gentoo package database<br/>Slackware package database"]
         managers0["<code class='literal'>apk</code>, <code class='literal'>cards</code>, <code class='literal'>cave</code>, <code class='literal'>eopkg</code>, <code class='literal'>ips</code>, <code class='literal'>lure</code><br/><code class='literal'>pkcon</code>, <code class='literal'>prt-get</code>, <code class='literal'>tazpkg</code>, <code class='literal'>upkg</code>, <code class='literal'>xbps</code>"]

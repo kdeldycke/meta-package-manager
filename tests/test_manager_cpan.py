@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-"""Perl CPAN listing tests, and the local::lib rule.
+"""Perl CPAN listing tests, the local::lib rule, and the folders of `@INC`.
 
 Where cpan installs to a local::lib directory by default, `cpan -u` installs a
 newer copy of each outdated module of the system there. `outdated` and
@@ -39,6 +39,8 @@ from meta_package_manager.execution import CLIError
 from meta_package_manager.managers.cpan import CPAN
 from meta_package_manager.version import parse_version
 
+from .test_dispatch import StubManager, _lane_ids
+
 PATCH_ACCESS = "meta_package_manager.managers.cpan.os.access"
 PATCH_ROOT = "meta_package_manager.manager._running_as_root"
 
@@ -53,6 +55,16 @@ OUTDATED = (
     "local::lib                                2.0000  2.0001\n"
 )
 """A `cpan -O` listing with a core module and two modules of a local::lib directory."""
+
+FEDORA_INC = (
+    "/usr/local/lib64/perl5/5.42",
+    "/usr/local/share/perl5/5.42",
+    "/usr/lib64/perl5/vendor_perl",
+    "/usr/share/perl5/vendor_perl",
+    "/usr/lib64/perl5",
+    "/usr/share/perl5",
+)
+"""The `@INC` of the Perl of Fedora 44."""
 
 
 def fake_cpan(monkeypatch, manager, inc, listings):
@@ -149,6 +161,39 @@ def test_installed_lists_once_without_symlinked_inc(
 
     assert [package.id for package in manager.installed] == ["Try::Tiny"]
     assert [args for args, _ in calls] == expected_calls
+
+
+@pytest.mark.skipif(
+    is_any_windows(), reason="A path with no drive is not absolute on Windows."
+)
+@pytest.mark.parametrize(
+    ("sibling_perl", "folders", "lanes"),
+    (
+        pytest.param(
+            True, tuple(map(Path, FEDORA_INC)), [("dnf5", "cpan")], id="fedora"
+        ),
+        pytest.param(False, (), [("dnf5",), ("cpan",)], id="no-perl"),
+    ),
+)
+def test_package_folders_reads_inc(tmp_path, monkeypatch, sibling_perl, folders, lanes):
+    """`cpan` waits for `dnf5` when an `@INC` entry holds RPM packages.
+
+    The RPM packages of Fedora install their modules into `/usr/share/perl5`. The
+    probe runs under `--dry-run` and `--plan` too, and not at all when no `perl`
+    sits beside `cpan`.
+    """
+    if sibling_perl:
+        (tmp_path / "perl").touch()
+    manager = CPAN()
+    manager.__dict__["cli_path"] = tmp_path / "cpan"
+    calls = fake_cpan(monkeypatch, manager, inc=FEDORA_INC, listings=())
+
+    assert manager.package_folders == folders
+    assert [args for args, _ in calls] == (
+        [("-e", CPAN._INC_PROBE)] if sibling_perl else []
+    )
+    assert all(kwargs["force_exec"] for _, kwargs in calls)
+    assert _lane_ids((StubManager("dnf5"), manager)) == lanes
 
 
 def test_outdated_ignores_index_refresh_lines(stub_run_cli):

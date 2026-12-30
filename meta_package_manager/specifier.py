@@ -316,7 +316,7 @@ class Specifier:
 
 
 class EmptyReduction(Exception):
-    """Raised by the solver if no constraint can't be met."""
+    """Raised by the solver when no selected manager can meet the constraints."""
 
 
 class Solver:
@@ -324,12 +324,20 @@ class Solver:
 
     manager_priority: Sequence[str] = ()
 
+    unserved_specs: list[str]
+    """The pURLs that the last run of {meth}`resolve_package_specs` dropped.
+
+    Several managers handle the type of each one, and none of them is in
+    {attr}`manager_priority`. The commands report them as failures.
+    """
+
     def __init__(
         self,
         spec_strings: Iterable[str] | None = None,
         manager_priority=None,
     ) -> None:
         self.spec_pool: set[Specifier] = set()
+        self.unserved_specs = []
         if spec_strings:
             self.populate_from_strings(spec_strings)
         if manager_priority:
@@ -392,10 +400,6 @@ class Solver:
         if len(target_manager_ids) > 1:
             if self.manager_priority:
                 if target_manager_ids.isdisjoint(self.manager_priority):
-                    logging.warning(
-                        f"Requested target managers {target_manager_ids} "
-                        f"don't match selected {self.manager_priority}.",
-                    )
                     raise EmptyReduction
                 top_priority_manager = self.top_priority_manager(target_manager_ids)
                 collection = {
@@ -445,8 +449,10 @@ class Solver:
         managers for it (`pkg:uv/rich pkg:brew/rich` → one spec each). In contrast, a
         single alias pURL that expands to several managers (`pkg:rpm/ping` →
         `dnf`/`yum`/`zypper`) is a set of *alternatives*, reduced to the
-        top-priority one.
+        top-priority one. An alias pURL whose managers are all outside of
+        {attr}`manager_priority` yields nothing: {attr}`unserved_specs` collects it.
         """
+        self.unserved_specs = []
 
         def manager_key(spec: Specifier) -> str:
             """Group key tolerating the `None` manager (sorts it first)."""
@@ -458,16 +464,21 @@ class Solver:
         # manager survives as its own target.
         raw_key = attrgetter("raw_spec")
         collapsed: list[Specifier] = []
-        for _raw_spec, raw_group in groupby(
+        for raw_spec, raw_group in groupby(
             sorted(self.spec_pool, key=raw_key),
             key=raw_key,
         ):
             alternatives = tuple(raw_group)
-            if len({s.manager_id for s in alternatives}) > 1:
+            candidates = sorted({str(s.manager_id) for s in alternatives})
+            if len(candidates) > 1:
                 try:
                     collapsed.append(self.reduce_specs(alternatives))
                 except EmptyReduction:
-                    logging.warning(f"Skip package {alternatives[0].package_id}.")
+                    logging.error(
+                        f"None of the selected managers handles {raw_spec}, which "
+                        f"needs one of: {', '.join(candidates)}. Skip it.",
+                    )
+                    self.unserved_specs.append(raw_spec)
             else:
                 collapsed.extend(alternatives)
 

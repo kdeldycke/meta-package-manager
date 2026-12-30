@@ -35,6 +35,7 @@
 - [mpm] Fix `install`, `upgrade` and `remove`, which ignored global options like `--dry-run` and `--cooldown` for a manager that only a specifier names, like `pkg:gem/papaya`.
 - [mpm] Fix `install`, `upgrade` and `remove`, which ran a broken command or crashed, instead of failing, for a specifier like `pkg:volta/papaya` on a host without that manager.
 - [mpm] Fix `install`, `upgrade` and `remove`, which crashed on a package type that no manager handles, like `pkg:swift/papaya`, instead of printing a usage error.
+- [mpm] Fix `install`, `upgrade` and `remove`, which exited `0` instead of `1` for a package type that no selected manager handles, like `pkg:deb/papaya` on macOS.
 - [mpm] Fix the deprecated `[mpm] cooldown = "…"` setting, which crashed on a wrong value instead of printing a configuration error.
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep. Closes [#2271](https://github.com/kdeldycke/meta-package-manager/issues/2271).
 - [dnf,dnf5,yum] Fix the change report, which skipped every dependency and showed a release-only upgrade, like `1.0-1` to `1.0-2`, as still outdated. Closes [#2270](https://github.com/kdeldycke/meta-package-manager/issues/2270).

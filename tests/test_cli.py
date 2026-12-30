@@ -883,6 +883,30 @@ def test_refused_package_leaves_the_others_alone(
     assert result.exit_code == 1
 
 
+@pytest.mark.parametrize(
+    ("command", "package"),
+    (
+        # An untied package goes through a search, after the tied ones.
+        pytest.param("install", "guava", id="install-untied"),
+        pytest.param("install", "pkg:changingfakemanager/guava", id="install-tied"),
+        pytest.param("remove", "pkg:changingfakemanager/guava", id="remove"),
+        pytest.param("upgrade", "pkg:changingfakemanager/guava", id="upgrade"),
+    ),
+)
+def test_specifier_of_a_type_that_no_selected_manager_handles(
+    invoke, changing_fake_pool, command, package
+):
+    """The package fails, and the run still acts on the others."""
+    result = invoke(command, package, "pkg:pypi/papaya", color=False)
+    assert (
+        "error: None of the selected managers handles pkg:pypi/papaya, "
+        "which needs one of: pip, pipx, pipxu, uv, uvx. Skip it.\n"
+    ) in result.stderr
+    assert f"✓ changingfakemanager.{command}: guava" in result.stderr
+    assert f"critical: Could not {command}: pkg:pypi/papaya." in result.stderr
+    assert result.exit_code == 1
+
+
 @pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
 def test_specifier_of_a_type_without_a_manager(
     invoke, changing_fake_pool, started_commands, command

@@ -290,7 +290,8 @@ def _dispatch_sourced_operation(
     {func}`meta_package_manager.dispatch.collect_per_package`). A package no manager
     recognizes is skipped with an error; any genuine failure exits non-zero with a
     `critical` summary, matching `install`. A package tied to a manager that the
-    host cannot run is such a failure, and `mpm` runs no command for it.
+    host cannot run is such a failure, like a pURL whose type no selected manager
+    handles, and `mpm` runs no command for it.
 
     `apply_cooldown` gates each manager through {func}`cooldown_permits` first, so a
     release-introducing `upgrade` skips a manager that cannot honor an active cooldown;
@@ -334,7 +335,8 @@ def _dispatch_sourced_operation(
     )
 
     # Collect every (package, manager) attempt that genuinely failed, to exit non-zero.
-    failures: list[str] = []
+    # A pURL that no selected manager handles failed already.
+    failures = [*solver.unserved_specs]
     # Group every (package, manager) pair by manager: managers run in parallel while
     # each manager's own packages are processed one at a time (see
     # collect_per_package).
@@ -654,8 +656,9 @@ def install(ctx, packages_specs):
     )
 
     # Collect the label of every requested spec that no manager could install, to
-    # raise a non-zero exit code at the end of the command.
-    unresolved_labels: list[str] = []
+    # raise a non-zero exit code at the end of the command. A pURL that no selected
+    # manager handles is one already.
+    unresolved_labels = [*solver.unserved_specs]
     failures_lock = threading.Lock()
     # The tied packages and the priority search below share one gate, which
     # decides once per manager.

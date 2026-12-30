@@ -574,3 +574,26 @@ def test_resolve_package_specs(spec_strings, manager_priority, expected):
     solver = Solver(spec_strings, manager_priority=manager_priority)
     resolved = {str(spec) for _package_id, spec in solver.resolve_package_specs()}
     assert resolved == expected
+    assert solver.unserved_specs == []
+
+
+def test_resolve_specs_that_no_selected_manager_handles(caplog):
+    """The solver collects each one, and still resolves the others."""
+    solver = Solver(
+        {"guava", "pkg:gem/papaya", "pkg:pypi/papaya@1.0", "pkg:rpm/fedora/papaya"},
+        manager_priority=["brew", "npm"],
+    )
+    # A second run starts from an empty list.
+    for _ in range(2):
+        caplog.clear()
+        resolved = {str(spec) for _package_id, spec in solver.resolve_package_specs()}
+        assert resolved == {"guava", "pkg:gem/papaya"}
+        assert solver.unserved_specs == ["pkg:pypi/papaya@1.0", "pkg:rpm/fedora/papaya"]
+        assert [record.getMessage() for record in caplog.records] == [
+            f"None of the selected managers handles {raw_spec}, which needs one of: "
+            f"{', '.join(sorted(PURL_MAP[purl_type] or ()))}. Skip it."
+            for raw_spec, purl_type in (
+                ("pkg:pypi/papaya@1.0", "pypi"),
+                ("pkg:rpm/fedora/papaya", "rpm"),
+            )
+        ]

@@ -147,8 +147,13 @@ from .cooldown import (
     parse_cooldown_section,
     resolve_cooldown,
 )
-from .dispatch import trail_label
-from .execution import PLAN_RECORDER, CLIError, operation_subject
+from .dispatch import TrailOutcome
+from .execution import (
+    PLAN_RECORDER,
+    PROGRESS_EVENTS,
+    CLIError,
+    operation_subject,
+)
 from .logo import VERSION_SCREEN
 from .manager import INVOCATION_CACHES, PackageManager
 from .pool import pool
@@ -910,6 +915,17 @@ def _debug_rerun_command(ctx: Context, restrict_to: Iterable[str] | None = None)
         ),
     ),
     option(
+        "--progress-format",
+        type=Choice(("text", "json")),
+        default="text",
+        help="Format of the progress on stderr. 'text' shows spinners and a line "
+        "for each result, unless --table-format is a serialization. 'json' prints "
+        "one JSON object per line instead, with every --table-format, for a program "
+        "that runs mpm: when a command starts and ends, each line that a "
+        "state-changing command prints, when a password prompt waits, and how each "
+        "manager or package ended.",
+    ),
+    option(
         "--network/--no-network",
         default=False,
         help=(
@@ -965,6 +981,7 @@ def mpm(
     shell_env,
     description,
     summary,
+    progress_format,
     network,
     suggest_contribs,
     suggest_app,
@@ -992,8 +1009,9 @@ def mpm(
 
     # Which binary escalates is a machine-level fact, so it is held once for the
     # process instead of copied onto every manager. Assigned unconditionally, for
-    # the same reason PLAN_RECORDER is reset below.
+    # the same reason PLAN_RECORDER is reset below. So is the format of the progress.
     ESCALATION.select(sudo_command)
+    PROGRESS_EVENTS.enabled = progress_format == "json"
 
     # Plan mode collects the state-changing commands it would run (see
     # CLIExecutor.run) into a process-wide recorder, then prints them to stdout at
@@ -1011,10 +1029,12 @@ def mpm(
     # click-extra's default --progress/--no-progress option resolves the user's
     # intent (lowered by --accessible) into ctx.meta[PROGRESS],
     # decoupled from color. mpm layers on its own output-mode gating: no spinner in
-    # serialized output or at DEBUG verbosity (where logs already narrate). The TTY
-    # and TERM=dumb checks are left to the spinner widget (see _make_spinner).
+    # serialized output, at DEBUG verbosity (where logs already narrate) or beside the
+    # JSON events. The TTY and TERM=dumb checks are left to the spinner widget (see
+    # _make_spinner).
     show_progress = (
         ctx.meta[PROGRESS]
+        and not PROGRESS_EVENTS.enabled
         and ctx.meta[TABLE_FORMAT] not in SERIALIZATION_FORMATS
         and ctx.meta[VERBOSITY_LEVEL] != LogLevel.DEBUG
     )
@@ -1393,21 +1413,20 @@ def package_task(
     verb: str,
     operation: str,
     record_failure: Callable[[Specifier], None],
-) -> Callable[[], tuple[bool | None, str]]:
+) -> Callable[[], TrailOutcome]:
     """Build one per-package task.
 
     {func}`~meta_package_manager.dispatch.collect_per_package` runs the task.
 
-    Runs the attempt through {func}`run_manager_action` and returns
-    `(ok, message)` for the `✓`/`✘`/`⊘` trail. On failure it appends the spec to
-    a caller-owned list through `record_failure` (under `lock`, since the list is
+    Runs the attempt through {func}`run_manager_action` and returns its
+    {class}`~meta_package_manager.dispatch.TrailOutcome` for the `✓`/`✘`/`⊘` trail,
+    where it reads `brew.install: jq`. On failure it appends the spec to a
+    caller-owned list through `record_failure` (under `lock`, since the list is
     shared across the concurrent lanes) and reports `✘`. A package the cooldown
     holds reports `None`, which the trail draws `⊘`. One its registry does not
     list fails instead, without running the action. Shared by `install`,
     `remove`, `upgrade <packages>` and `restore`, whose tasks differ only in
-    the action, the verb, and which failure list they feed. Each outcome reads
-    `brew.install: jq` on the trail (see
-    {func}`~meta_package_manager.dispatch.trail_label`).
+    the action, the verb, and which failure list they feed.
 
     :param action: performs the manager operation, returning its CLI output (or `None`).
     :param verb: present-tense operation name ("install"), for the `INFO` lines.
@@ -1418,7 +1437,10 @@ def package_task(
     subject = operation_subject(manager.id, operation)
     item = package_label(spec)
 
-    def task() -> tuple[bool | None, str]:
+    def outcome(ok: bool | None, detail: str | None = None) -> TrailOutcome:
+        return TrailOutcome(manager.id, operation, ok, item, detail)
+
+    def task() -> TrailOutcome:
         # A release-introducing attempt first passes the per-package cooldown
         # hold (a no-op unless the manager runs an active probe-backed gate).
         # A held package is ⊘ and never recorded as a failure, matching the
@@ -1433,21 +1455,21 @@ def package_task(
                 )
                 with lock:
                     record_failure(spec)
-                return False, trail_label(subject, item, "not listed")
+                return outcome(False, "not listed")
             if hold:
                 logging.warning(
                     f"Hold {item}: {hold.reason}.", extra={"label": subject}
                 )
-                return None, trail_label(subject, item, "cooldown")
+                return outcome(None, "cooldown")
         with manager.new_errors() as errors:
             succeeded = run_manager_action(
                 manager, spec, action=action, verb=verb, operation=operation
             )
         if succeeded:
-            return True, trail_label(subject, item)
+            return outcome(True)
         with lock:
             record_failure(spec)
-        return False, trail_label(subject, item, failure_detail(errors))
+        return outcome(False, failure_detail(errors))
 
     return task
 
@@ -2007,10 +2029,10 @@ class ChangeReport:
 
     def bracket(
         self,
-        tasks: Iterable[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
+        tasks: Iterable[tuple[PackageManager, Callable[[], TrailOutcome]]],
         *,
         outdated: Mapping[str, Collection[str]] | None = None,
-    ) -> list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]]:
+    ) -> list[tuple[PackageManager, Callable[[], TrailOutcome]]]:
         """Wrap per-package tasks so each manager's run is read on both sides.
 
         The tasks come back grouped by manager, each manager's in their original
@@ -2023,7 +2045,7 @@ class ChangeReport:
         manager ID to the package IDs its tasks are expected to move (see
         {meth}`open`).
         """
-        grouped: dict[PackageManager, list[Callable[[], tuple[bool | None, str]]]] = {}
+        grouped: dict[PackageManager, list[Callable[[], TrailOutcome]]] = {}
         for manager, task in tasks:
             grouped.setdefault(manager, []).append(task)
         with self._lock:
@@ -2046,18 +2068,18 @@ class ChangeReport:
     def _framed(
         self,
         manager: PackageManager,
-        task: Callable[[], tuple[bool | None, str]],
+        task: Callable[[], TrailOutcome],
         *,
         first: bool,
         last: bool,
         among: Collection[str] | None,
-    ) -> Callable[[], tuple[bool | None, str]]:
+    ) -> Callable[[], TrailOutcome]:
         """Run `task`, opening and closing `manager` around it as needed.
 
         The manager opens before the task when `first`, and closes after it when `last`.
         """
 
-        def framed() -> tuple[bool | None, str]:
+        def framed() -> TrailOutcome:
             if first:
                 self.open(manager, outdated=among is not None, among=among)
             outcome = task()

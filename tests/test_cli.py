@@ -399,6 +399,60 @@ def test_summary(invoke, fake_pool, summary_arg, active_summary):
 
 
 @pytest.mark.parametrize(
+    ("args", "config"),
+    (
+        pytest.param(("--progress-format", "json"), None, id="option"),
+        pytest.param((), '[mpm]\nprogress_format = "json"\n', id="configuration"),
+        # The events do not depend on what turns the text off.
+        pytest.param(
+            ("--progress-format", "json", "--no-progress", "--accessible"),
+            None,
+            id="no-text-progress",
+        ),
+    ),
+)
+@pytest.mark.parametrize("table_format", ("github", "json"))
+def test_progress_format_json(
+    invoke,
+    create_config,
+    changing_fake_pool,
+    progress_events,
+    args,
+    config,
+    table_format,
+):
+    """`<stderr>` holds one event per line, and `<stdout>` the usual report."""
+    mid = changing_fake_pool.id
+    if config:
+        args = ("--config", str(create_config("conf.toml", config)), *args)
+    result = invoke("--table-format", table_format, *args, "upgrade", "--all")
+    assert result.exit_code == 0
+    assert "fake-pkg-alpha" in result.stdout
+
+    events = progress_events(result.stderr)
+    assert [event["event"] for event in events] == ["started", "finished", "outcome"]
+    # The only text is the notice of `--config`, about the file it loads.
+    texts = [line for line in result.stderr.splitlines() if not line.startswith("{")]
+    assert [text.split()[0] for text in texts] == (["Load"] if config else [])
+    assert {(event["manager"], event["operation"]) for event in events} == {
+        (mid, "upgrade_all")
+    }
+    *_, finished, outcome = events
+    assert finished["exit"] == 0
+    assert outcome["status"] == "ok"
+    assert outcome["detail"].startswith("1 upgraded")
+    assert (outcome["done"], outcome["total"]) == (1, 1)
+
+
+@pytest.mark.parametrize("args", ((), ("--progress-format", "text")))
+def test_progress_format_text(invoke, changing_fake_pool, progress_events, args):
+    """The control: without the option, or with its default, no event prints."""
+    result = invoke(*args, "upgrade", "--all")
+    assert progress_events(result.stderr) == []
+    assert f"✓ {changing_fake_pool.id}.upgrade_all" in strip_ansi(result.stderr)
+
+
+@pytest.mark.parametrize(
     ("macos", "terminal", "agent", "installed_in", "expected"),
     (
         pytest.param(True, True, False, None, True, id="terminal"),

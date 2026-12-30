@@ -26,6 +26,7 @@ otherwise default to {func}`click_extra.get_current_context`).
 
 from __future__ import annotations
 
+import dataclasses
 import io
 import re
 import threading
@@ -40,13 +41,13 @@ import meta_package_manager.dispatch
 from meta_package_manager.dispatch import (
     SHARED_LOCK_FAMILIES,
     OperationTrail,
+    TrailOutcome,
     collect_from_managers,
     collect_per_package,
     finisher,
     merge_into_lock_lanes,
-    trail_label,
 )
-from meta_package_manager.execution import CLIExecutor, operation_subject
+from meta_package_manager.execution import CLIExecutor
 from meta_package_manager.platforms import DISTRIBUTION_FOLDERS
 from meta_package_manager.pool import pool
 from meta_package_manager.sudo import _SUDO_CACHE_WARM
@@ -92,19 +93,15 @@ class StubManager:
     manager: `dispatch` reads them on every lane to decide which are held back to
     the sequential tail, so a stub without them would be a manager no scheduler
     could place. `_active_operation` defaults to `None` for the same reason, that
-    being the class-level default of `CLIExecutor._active_operation`, and
-    `subject` mirrors the property the trail reads to name each line.
-    `package_folders` defaults to none, as on the base manager, so a stub joins a
-    lane by its lock family alone unless a test gives it folders.
+    being the class-level default of `CLIExecutor._active_operation`. The trail
+    reads it to name each line. `package_folders` defaults to none, as on the base
+    manager, so a stub joins a lane by its lock family alone unless a test gives it
+    folders.
     """
 
     run_cache = None
     _active_operation: str | None = None
     package_folders: tuple[Path, ...] = ()
-
-    @property
-    def subject(self) -> str:
-        return operation_subject(self.id, self._active_operation)
 
     def __init__(
         self,
@@ -352,12 +349,14 @@ def test_failure_trail_marks_errored_managers(monkeypatch):
         ("jq", "not found", "brew.sync: jq (not found)"),
     ),
 )
-def test_trail_label_shapes(monkeypatch, item, detail, expected):
+def test_trail_outcome_text(monkeypatch, item, detail, expected):
     """Subject, then the package for a package-keyed line, then a detail."""
     for envvar in COLOR_ENVVARS:
         monkeypatch.delenv(envvar, raising=False)
     monkeypatch.setenv("NO_COLOR", "1")
-    assert trail_label("brew.sync", item, detail) == expected
+    outcome = TrailOutcome("brew", "sync", True, item, detail)
+    assert str(outcome) == expected
+    assert str(dataclasses.replace(outcome, seconds=2.25)) == f"{expected} (2.2s)"
 
 
 def test_trail_detail_composes_on_the_subject(monkeypatch):
@@ -452,7 +451,7 @@ def test_per_package_runs_sequentially_in_main_thread(jobs, verbosity, manager_c
         def task():
             with lock:
                 threads.append(threading.current_thread())
-            return True, f"{manager_id} ok"
+            return TrailOutcome(manager_id, "remove", True)
 
         return task
 
@@ -471,7 +470,7 @@ def test_per_package_runs_concurrently_off_the_main_thread():
         def task():
             with lock:
                 threads.append(threading.current_thread())
-            return True, f"{manager_id} ok"
+            return TrailOutcome(manager_id, "remove", True)
 
         return task
 
@@ -499,7 +498,7 @@ def test_per_package_tasks_of_one_manager_share_a_thread():
                 threads_by_manager.setdefault(manager_id, []).append(
                     threading.current_thread()
                 )
-            return True, f"{manager_id} ok"
+            return TrailOutcome(manager_id, "remove", True)
 
         return task
 
@@ -529,7 +528,7 @@ def test_per_package_finisher_when_progress_bar_shown(monkeypatch):
     def make_task(manager_id, k):
         def task():
             time.sleep(0.1)  # Outlast the zeroed delay so the bar draws a frame.
-            return True, f"pkg{k} done with {manager_id}"
+            return TrailOutcome(manager_id, "remove", True, f"pkg{k}")
 
         return task
 
@@ -554,7 +553,7 @@ def test_per_package_failure_trail_marks_failed_tasks(monkeypatch):
     def make_task(manager_id, ok):
         def task():
             time.sleep(0.1)
-            return ok, f"{manager_id} {'removed' if ok else 'failed'}"
+            return TrailOutcome(manager_id, "remove", ok)
 
         return task
 
@@ -577,7 +576,7 @@ def test_per_package_finisher_survives_off_terminal(capsys):
     """
     ctx = FakeContext(jobs=4)
     managers = [StubManager(f"m{i}", progress=True) for i in range(4)]
-    tasks = [(m, lambda mid=m.id: (True, f"{mid} ok")) for m in managers]
+    tasks = [(m, lambda mid=m.id: TrailOutcome(mid, "remove", True)) for m in managers]
     collect_per_package("Removing", "Removed", tasks, ctx=ctx)  # ty: ignore[invalid-argument-type]
     assert "Removed" in capsys.readouterr().err
 
@@ -688,7 +687,7 @@ def test_lock_family_members_share_one_lane_in_collect_per_package():
                 threads_by_id.setdefault(manager_id, []).append(
                     threading.current_thread()
                 )
-            return True, f"{manager_id} ok"
+            return TrailOutcome(manager_id, "remove", True)
 
         return task
 
@@ -744,7 +743,10 @@ def _stub_in(manager_id, *folders):
 
 def _lane_ids(managers):
     """The IDs of each lane that `merge_into_lock_lanes` builds, one task each."""
-    pairs = [(manager, lambda: (True, "")) for manager in managers]
+    pairs = [
+        (manager, lambda mid=manager.id: TrailOutcome(mid, "sync", True))
+        for manager in managers
+    ]
     return [
         tuple(manager.id for manager in lane_managers)
         for lane_managers, _tasks in merge_into_lock_lanes(pairs)  # ty: ignore[invalid-argument-type]
@@ -786,7 +788,7 @@ def test_nested_folders_chain_lanes_in_first_seen_order():
     order: list[str] = []
 
     def task(label):
-        return lambda: order.append(label) or (True, label)
+        return lambda: order.append(label) or TrailOutcome(label, "sync", True)
 
     pairs = [
         (tree, task("tree-1")),
@@ -994,6 +996,55 @@ def test_sequential_tail_reports_one_batch_wide_finisher(monkeypatch):
     assert "Upgraded 3/3 managers" in output
     # The held-back manager still leaves its own outcome line.
     assert "cask" in output
+
+
+def test_outcome_events_count_the_whole_batch(monkeypatch, progress_events):
+    """Each outcome prints its event, and the count goes on into the second phase."""
+    assert not _SUDO_CACHE_WARM.is_set()
+    tty = TTYStringIO()
+    monkeypatch.setattr("sys.stderr", tty)
+    managers = [
+        StubManager("cask", internal_sudo=True),
+        StubManager("gem"),
+        StubManager("pip"),
+    ]
+    for manager in managers:
+        manager._active_operation = "upgrade_all"
+    results = {
+        "cask": {},
+        "gem": {"errors": ["boom"]},
+        "pip": {"skipped": True, "detail": "cooldown"},
+    }
+
+    collect_from_managers(
+        "Upgrading",
+        "Upgraded",
+        managers,  # ty: ignore[invalid-argument-type]
+        lambda manager: (manager.id, results[manager.id]),
+        report_state=True,
+        operation="upgrade_all",
+        ctx=FakeContext(jobs=4),  # ty: ignore[invalid-argument-type]
+    )
+
+    events = progress_events(tty.getvalue())
+    assert [(event["done"], event["total"]) for event in events] == [
+        (1, 3),
+        (2, 3),
+        (3, 3),
+    ]
+    assert events[-1]["manager"] == "cask"
+    assert {
+        event["manager"]: (event["status"], event["detail"]) for event in events
+    } == {
+        "cask": ("ok", None),
+        "gem": ("failed", None),
+        "pip": ("skipped", "cooldown"),
+    }
+    for event in events:
+        assert event["event"] == "outcome"
+        assert event["operation"] == "upgrade_all"
+        assert event["package"] is None
+        assert event["seconds"] >= 0
 
 
 # ---------------------------------------------------------------------------

@@ -39,8 +39,9 @@ policy: which managers must never overlap, how the trail binds to the pool's
 from __future__ import annotations
 
 import logging
+import threading
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Final
 
@@ -58,7 +59,13 @@ from click_extra import (
 )
 from click_extra.context import JOBS
 
-from .execution import SPINNER_DELAY, _styling_enabled, elapsed_clock
+from .execution import (
+    PROGRESS_EVENTS,
+    SPINNER_DELAY,
+    _styling_enabled,
+    elapsed_clock,
+    operation_subject,
+)
 from .platforms import DISTRIBUTION_FOLDERS
 from .sudo import _hidden_prompt_risk
 
@@ -569,16 +576,17 @@ class OperationTrail(_OperationTrail):
     ```{note}
     The lines print with `echo` on `<stderr>`, never through `logging`, so they
     outlive the `WARNING` default of `--verbosity`. They come in two shapes,
-    both composed by {func}`trail_label`: package-keyed for `install`, `remove`,
+    both composed by {class}`TrailOutcome`: package-keyed for `install`, `remove`,
     `upgrade <packages>` and `restore`, manager-keyed for `sync`, `cleanup` and
     `upgrade --all`. The finisher counts each (package, manager) attempt, as the
     lines do: a package that two managers acted on counts `2/2`. A skipped
     attempt draws a `⊘` line, and the finisher leaves it out of the count and
     gives the number of skips after it (see {func}`finisher`).
 
-    `--no-progress`, a serialized `--table-format` and `DEBUG` verbosity remove
-    the `✘` lines. So a failure also logs a `critical: Could not ...` line, which
-    prints in every mode and explains the non-zero exit. Keep both.
+    `--no-progress`, a serialized `--table-format`, `--progress-format json` and
+    `DEBUG` verbosity remove the `✘` lines. So a failure also logs a
+    `critical: Could not ...` line, which prints in every mode and explains the
+    non-zero exit. Keep both.
     ```
 
     :param managers: the batch's managers, read for the `--progress` gate and
@@ -592,6 +600,8 @@ class OperationTrail(_OperationTrail):
         concurrent rendering.
     :param coverage: when set, a sequential run stays silent (the caller has
         another output, its result table). Unused when concurrent.
+    :param settled: how many of the `total` outcomes an earlier trail of the same
+        batch recorded, for the `done` count of the progress events.
     """
 
     def __init__(
@@ -603,6 +613,7 @@ class OperationTrail(_OperationTrail):
         total: int = 0,
         jobs: int = 1,
         coverage: bool = False,
+        settled: int = 0,
     ) -> None:
         """Derive the upstream trail options from the `managers` of the batch.
 
@@ -610,6 +621,8 @@ class OperationTrail(_OperationTrail):
         batch with a known `total` draws a determinate bar.
         """
         self._managers = tuple(managers)
+        self.settled = settled
+        self._settled_lock = threading.Lock()
         progress = any(manager.progress for manager in self._managers)
         super().__init__(
             label=label,
@@ -635,27 +648,90 @@ class OperationTrail(_OperationTrail):
                 manager.progress = False
         return super().__enter__()
 
+    def record(self, outcome: TrailOutcome, *, settled: bool = True) -> None:
+        """Draw the line of an `outcome`, and print its progress event.
 
-def trail_label(
-    subject: str, item: str | None = None, detail: str | None = None
-) -> str:
-    """Compose the text of one `✓`/`✘`/`⊘` trail line.
+        The event follows `--progress-format` alone: it prints where the line does
+        not, like for a read command or a serialized `--table-format`.
 
-    Reads ``{subject}: {item} ({detail})``: the `manager.operation` subject its
-    per-call spinner showed, painted the same way, then the package it acted on
-    for a package-keyed line, then a parenthesized detail when the outcome needs
-    one (`cache`, `cooldown`, `not found`). The glyph already says whether the
-    operation succeeded, so a plain failure carries no detail. A failure whose
-    cause `mpm` knows names it there (`no password`, see
-    {func}`~meta_package_manager.cli.failure_detail`).
+        :param settled: whether the `done` count of the event includes this outcome.
+            `install` leaves out a miss that sends the package to the next manager.
+        """
+        self.mark(outcome.ok, str(outcome))
+        # Held while the event prints, so the `done` counts come in order.
+        with self._settled_lock:
+            self.settled += settled
+            PROGRESS_EVENTS.emit(
+                "outcome",
+                manager=outcome.manager_id,
+                operation=outcome.operation,
+                package=outcome.package,
+                status=outcome.status,
+                detail=outcome.detail,
+                seconds=(
+                    None if outcome.seconds is None else round(outcome.seconds, 3)
+                ),
+                done=self.settled,
+                total=self.total,
+            )
+
+
+@dataclass(frozen=True)
+class TrailOutcome:
+    """How one attempt of a batch ended.
+
+    Its text is the one of its `✓`/`✘`/`⊘` line on the {class}`OperationTrail`.
     """
-    text = theme().invoked_command(subject) if _styling_enabled() else subject
-    if item:
-        text = f"{text}: {item}"
-    return f"{text} ({detail})" if detail else text
+
+    manager_id: str
+    """The manager that made the attempt."""
+
+    operation: str | None
+    """Name of its operation, a {class}`~meta_package_manager.capabilities.Operations`
+    member."""
+
+    ok: bool | None
+    """Whether the attempt succeeded, or `None` when `mpm` skipped it."""
+
+    package: str | None = None
+    """The package of a package-keyed attempt."""
+
+    detail: str | None = None
+    """What the outcome needs on top of its glyph, like `cooldown` or `not found`.
+
+    The glyph already says whether the operation succeeded, so a plain failure
+    carries no detail. A failure whose cause `mpm` knows names it here
+    (`no password`, see {func}`~meta_package_manager.cli.failure_detail`).
+    """
+
+    seconds: float | None = None
+    """How long the attempt took."""
+
+    @property
+    def status(self) -> str:
+        """The outcome in a word, as the progress events give it."""
+        if self.ok is None:
+            return "skipped"
+        return "ok" if self.ok else "failed"
+
+    def __str__(self) -> str:
+        """Compose the text of the trail line.
+
+        Reads ``{subject}: {package} ({detail}) ({clock})``: the `manager.operation`
+        subject its per-call spinner showed, painted the same way, then each part
+        that the outcome has.
+        """
+        text = operation_subject(self.manager_id, self.operation)
+        if _styling_enabled():
+            text = theme().invoked_command(text)
+        if self.package:
+            text = f"{text}: {self.package}"
+        if self.detail:
+            text = f"{text} ({self.detail})"
+        return text if self.seconds is None else text + elapsed_clock(self.seconds)
 
 
-def timed_task(task: Callable[[], tuple[bool | None, str]]) -> tuple[bool | None, str]:
+def timed_task(task: Callable[[], TrailOutcome]) -> TrailOutcome:
     """Run one trail task and close its line on how long it took.
 
     Every task a {func}`dispatch` batch runs goes through here, and so does a
@@ -663,8 +739,8 @@ def timed_task(task: Callable[[], tuple[bool | None, str]]) -> tuple[bool | None
     on the same clock whichever path produced it.
     """
     start = time.monotonic()
-    ok, text = task()
-    return ok, f"{text}{elapsed_clock(time.monotonic() - start)}"
+    outcome = task()
+    return replace(outcome, seconds=time.monotonic() - start)
 
 
 def finisher(
@@ -692,9 +768,7 @@ def dispatch(
     label: str,
     done_label: str,
     unit: str,
-    lanes: list[
-        tuple[tuple[PackageManager, ...], list[Callable[[], tuple[bool | None, str]]]]
-    ],
+    lanes: list[tuple[tuple[PackageManager, ...], list[Callable[[], TrailOutcome]]]],
     *,
     coverage: bool = False,
     operation: str | None = None,
@@ -714,10 +788,9 @@ def dispatch(
     collapse identical invocations.
 
     Each callable does its work, records its own outcome (output to `INFO`, failures
-    into a caller-owned list) and returns `(ok, message)` for the trail, with `ok`
-    `None` for an attempt it skipped: a per-outcome `✓`/`✘`/`⊘` line plus one
-    finisher, behind a single aggregate progress bar when concurrent (a slow batch on
-    a terminal) and silent otherwise.
+    into a caller-owned list) and returns the {class}`TrailOutcome` for the trail: a
+    per-outcome `✓`/`✘`/`⊘` line plus one finisher, behind a single aggregate progress
+    bar when concurrent (a slow batch on a terminal) and silent otherwise.
 
     The batch runs in up to two phases, each through its own
     {class}`OperationTrail`. Every lane runs in the concurrent phase, except a lane
@@ -792,12 +865,11 @@ def dispatch(
     # whichever phase closes it.
     ok = 0
     skipped = 0
+    settled = 0
 
     def run_phase(
         phase_lanes: list[
-            tuple[
-                tuple[PackageManager, ...], list[Callable[[], tuple[bool | None, str]]]
-            ]
+            tuple[tuple[PackageManager, ...], list[Callable[[], TrailOutcome]]]
         ],
         phase_jobs: int,
         *,
@@ -809,7 +881,7 @@ def dispatch(
         leaves the trail with no aggregate indicator: its outcomes echo as plain lines
         and the terminal stays still for a prompt.
         """
-        nonlocal ok, skipped
+        nonlocal ok, skipped, settled
         with OperationTrail(
             [manager for lane_managers, _ in phase_lanes for manager in lane_managers],
             label=label,
@@ -817,18 +889,20 @@ def dispatch(
             total=total,
             jobs=phase_jobs,
             coverage=coverage,
+            settled=settled,
         ) as trail:
             # Each lane's tasks run serially on one worker, marking the trail as each
             # completes; distinct lanes run concurrently, sized by `effective_jobs`.
             list(
                 run_lanes(
-                    lambda task: trail.mark(*timed_task(task)),
+                    lambda task: trail.record(timed_task(task)),
                     [tasks for _managers, tasks in phase_lanes],
                     jobs=phase_jobs,
                 )
             )
             ok += trail.ok_count
             skipped += trail.skip_count
+            settled = trail.settled
             if not last:
                 # Leaving the trail without a finisher erases the indicator and keeps
                 # every outcome line: the batch is reported once, by the phase below.
@@ -850,10 +924,8 @@ def dispatch(
 
 
 def merge_into_lock_lanes(
-    pairs: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
-) -> list[
-    tuple[tuple[PackageManager, ...], list[Callable[[], tuple[bool | None, str]]]]
-]:
+    pairs: list[tuple[PackageManager, Callable[[], TrailOutcome]]],
+) -> list[tuple[tuple[PackageManager, ...], list[Callable[[], TrailOutcome]]]]:
     """Group `(manager, task)` pairs into {func}`dispatch` lanes.
 
     The lane is {func}`dispatch`'s unit of mutual exclusion: its tasks run serially,
@@ -906,9 +978,8 @@ def merge_into_lock_lanes(
     lane_of = {key: keys[root(index)] for index, key in enumerate(keys)}
 
     lanes: dict[
-        object, tuple[list[PackageManager], list[Callable[[], tuple[bool | None, str]]]]
-    ]
-    lanes = {}
+        object, tuple[list[PackageManager], list[Callable[[], TrailOutcome]]]
+    ] = {}
     for manager, task in pairs:
         key = lane_of[_LOCK_FAMILY_BY_MANAGER.get(manager.id, manager.id)]
         lane_managers, lane_tasks = lanes.setdefault(key, ([], []))
@@ -986,27 +1057,27 @@ def collect_from_managers(
     """
     results: list[tuple[str, dict]] = [("", {})] * len(managers)
 
-    def make_unit(
-        index: int, manager: PackageManager
-    ) -> Callable[[], tuple[bool | None, str]]:
-        def unit() -> tuple[bool | None, str]:
+    def make_unit(index: int, manager: PackageManager) -> Callable[[], TrailOutcome]:
+        def unit() -> TrailOutcome:
             manager_id, data = work(manager)
             results[index] = (manager_id, data)
             # The trail names the same subject the per-call spinner does, so a
             # manager reads alike whichever indicator is on screen. The stamp
             # survives the `acting_as` the work ran under, that context restoring
             # what `_select_managers` set for this subcommand.
-            text = trail_label(manager.subject, detail=data.get("detail"))
-            return _state_outcome(data), text
+            return TrailOutcome(
+                manager.id,
+                manager._active_operation,
+                _state_outcome(data),
+                detail=data.get("detail"),
+            )
 
         return unit
 
     pairs = [(manager, make_unit(i, manager)) for i, manager in enumerate(managers)]
     # Mutating fan-outs (report_state) serialize lock families into shared lanes; the
     # read commands take no backend lock and keep one lane per manager.
-    lanes: list[
-        tuple[tuple[PackageManager, ...], list[Callable[[], tuple[bool | None, str]]]]
-    ]
+    lanes: list[tuple[tuple[PackageManager, ...], list[Callable[[], TrailOutcome]]]]
     if report_state:
         lanes = merge_into_lock_lanes(pairs)
     else:
@@ -1026,7 +1097,7 @@ def collect_from_managers(
 def collect_per_package(
     label: str,
     done_label: str,
-    tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
+    tasks: list[tuple[PackageManager, Callable[[], TrailOutcome]]],
     *,
     operation: str | None = None,
     ctx: Context | None = None,
@@ -1038,8 +1109,8 @@ def collect_per_package(
     manager-tied specs of `install`. Takes a flat list of `(manager, task)` pairs
     and groups them into lanes by lock family ({func}`merge_into_lock_lanes`) — so a
     manager's own packages, and any lock-family peers, stay serial while unrelated
-    managers run in parallel — then drives {func}`dispatch`. Each task returns
-    `(ok, message)` after doing its CLI call and recording its own outcome. The
+    managers run in parallel — then drives {func}`dispatch`. Each task returns its
+    {class}`TrailOutcome` after doing its CLI call and recording any failure. The
     unmatched-package priority search of `install` is *not* routed here: it has genuine
     cross-manager ordering (stop at the first manager that has the package) and stays
     sequential on its own.

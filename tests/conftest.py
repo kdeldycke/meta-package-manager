@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import errno
+import json
 import os
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
@@ -32,6 +33,7 @@ from pytest import fixture
 
 from meta_package_manager.cli import mpm
 from meta_package_manager.dispatch import merge_into_probe_lanes
+from meta_package_manager.execution import PROGRESS_EVENTS
 from meta_package_manager.managers.dnf import DNF, DNF5, YUM
 from meta_package_manager.pool import ManagerPool, manager_classes, pool
 from meta_package_manager.sudo import _running_as_root
@@ -378,6 +380,23 @@ def no_app_suggestion(monkeypatch):
 @fixture
 def invoke(runner):
     yield partial(runner.invoke, mpm)
+
+
+@fixture
+def progress_events(monkeypatch):
+    """Print the progress events for one test, and return their reader.
+
+    The reader takes what the test printed on `<stderr>`, and returns the events it
+    holds. It skips every other line, as the documentation tells a program to do.
+    """
+    monkeypatch.setattr(PROGRESS_EVENTS, "enabled", True)
+
+    def read(stderr: str) -> list[dict]:
+        return [
+            json.loads(line) for line in stderr.splitlines() if line.startswith("{")
+        ]
+
+    return read
 
 
 @fixture

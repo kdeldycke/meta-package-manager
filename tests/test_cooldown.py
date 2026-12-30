@@ -980,9 +980,9 @@ def test_package_task_holds_fresh_release(monkeypatch):
             "a held package must not be recorded as a failure"
         ),
     )
-    ok, label = task()
-    assert ok is None
-    assert "(cooldown)" in label
+    outcome = task()
+    assert outcome.ok is None
+    assert outcome.detail == "cooldown"
 
 
 def test_cooldown_permits_without_cooldown():

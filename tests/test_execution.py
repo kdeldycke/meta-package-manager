@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import errno
+import json
 import locale
 import logging
 import os
@@ -54,6 +55,7 @@ from meta_package_manager.execution import (
     MUTATING_TIMEOUT,
     OPERATION_TIMEOUTS,
     PLAN_RECORDER,
+    PROGRESS_EVENTS,
     READ_ONLY_TIMEOUT,
     SPINNER_DELAY,
     UNRUNNABLE_ERRNOS,
@@ -1003,6 +1005,146 @@ def test_plan_ignores_force_exec(tmp_path):
 # click_extra.execution (and are tested there). This checks mpm's side of the
 # contract: CLIExecutor.run() must route its subprocess through run_cli() so the
 # child lands in that registry for the duration of the call.
+
+
+def test_progress_events_of_a_command(capsys, progress_events):
+    """A command prints an event when it starts, for each line, and when it ends."""
+    manager = FakeManager()
+    # A Windows child would print in its own code page, which has no check mark.
+    script = (
+        "import sys; sys.stdout.reconfigure(encoding='UTF-8'); "
+        "print('peeled'); print(); print('sliced \\u2714'); raise SystemExit(3)"
+    )
+
+    with manager.acting_as("install"):
+        manager.run_cli("-c", script)
+
+    stderr = capsys.readouterr().err
+    assert stderr.isascii()
+    started, *output, finished = progress_events(stderr)
+    assert started == {
+        "event": "started",
+        "manager": manager.id,
+        "operation": "install",
+        "command": shlex.join((str(manager.cli_path), "-c", script)),
+    }
+    assert output == [
+        {"event": "output", "manager": manager.id, "line": "peeled"},
+        {"event": "output", "manager": manager.id, "line": "sliced \u2714"},
+    ]
+    assert finished.pop("seconds") >= 0
+    assert finished == {
+        "event": "finished",
+        "manager": manager.id,
+        "operation": "install",
+        "exit": 3,
+    }
+
+
+@pytest.mark.parametrize(
+    ("operation", "simulation_flag", "events"),
+    (
+        pytest.param("sync", None, ["started", "output", "finished"], id="change"),
+        pytest.param("outdated", None, ["started", "finished"], id="read"),
+        pytest.param(None, None, ["started", "finished"], id="no-operation"),
+        pytest.param(VERSION_PROBE, None, [], id="version-probe"),
+        pytest.param("sync", "dry_run", [], id="dry-run"),
+        pytest.param("sync", "plan", [], id="plan"),
+    ),
+)
+def test_progress_events_follow_the_operation(
+    capsys, progress_events, operation, simulation_flag, events
+):
+    """A read prints no output, and a command that does not run prints nothing."""
+    manager = FakeManager()
+    manager._active_operation = operation
+    if simulation_flag:
+        setattr(manager, simulation_flag, True)
+
+    manager.run_cli("-c", "print('peeled')")
+
+    printed = progress_events(capsys.readouterr().err)
+    assert [event["event"] for event in printed] == events
+
+
+@pytest.mark.parametrize(
+    "error",
+    (
+        pytest.param(OSError(errno.ENOENT, "No such file"), id="cannot-start"),
+        pytest.param(KeyboardInterrupt(), id="interrupt"),
+        pytest.param(subprocess.TimeoutExpired("mango", 1), id="timeout"),
+    ),
+)
+def test_progress_events_close_a_command_without_an_exit_code(
+    capsys, progress_events, error
+):
+    """Each command that starts also ends, so a program never waits for it."""
+    manager = FakeManager()
+    with patch("meta_package_manager.execution.run_cli", side_effect=error):
+        manager.run_cli("-c", "pass")
+    started, finished = progress_events(capsys.readouterr().err)
+    assert (started["event"], finished["event"]) == ("started", "finished")
+    assert finished["exit"] is None
+
+
+def test_progress_events_leave_the_line_of_an_unanswered_prompt(
+    capsys, progress_events, monkeypatch
+):
+    """A prompt that nobody answered holds its line when the command times out."""
+    watchdog = SimpleNamespace(prompt_unanswered=True, stop=lambda: None, tee=None)
+    monkeypatch.setattr(execution, "_hidden_prompt_risk", lambda *args: True)
+    monkeypatch.setattr(execution, "_StallWatchdog", lambda *args, **kwargs: watchdog)
+    timeout = subprocess.TimeoutExpired("mango", 1)
+    with patch("meta_package_manager.execution.run_cli", side_effect=timeout):
+        FakeManager().run_cli("-c", "pass")
+    stderr = capsys.readouterr().err
+    finished = progress_events(stderr)[-1]
+    assert finished["event"] == "finished"
+    assert f"\n\n{json.dumps(finished)}\n" in stderr
+
+
+@pytest.mark.parametrize("level", (logging.DEBUG, logging.INFO))
+def test_progress_events_leave_the_log_alone(monkeypatch, caplog, level):
+    """A command logs the same records with and without the events."""
+    # Logged once per process, so by the first call alone.
+    execution._disclose_forced_locale()
+
+    def records(enabled):
+        monkeypatch.setattr(PROGRESS_EVENTS, "enabled", enabled)
+        caplog.clear()
+        manager = FakeManager()
+        with caplog.at_level(level), manager.acting_as("sync"):
+            manager.run_cli("-c", "print('peeled')")
+        # The process IDs differ, and the reader threads log in no fixed order.
+        return sorted(
+            (
+                record.levelno,
+                str(getattr(record, "label", None)),
+                re.sub(r"\d+", "0", record.getMessage()),
+            )
+            for record in caplog.records
+        )
+
+    silent = records(False)
+    assert records(True) == silent
+    assert any(message == "peeled" for *_, message in silent) is (
+        level == logging.DEBUG
+    )
+
+
+def test_progress_events_stop_when_nobody_reads_them(monkeypatch):
+    """The command goes on when the program that reads the events is gone."""
+    monkeypatch.setattr(PROGRESS_EVENTS, "enabled", True)
+    manager = FakeManager()
+    with (
+        patch(
+            "meta_package_manager.execution.echo", side_effect=BrokenPipeError
+        ) as mocked_echo,
+        manager.acting_as("sync"),
+    ):
+        assert manager.run_cli("-c", "print('peeled')") == "peeled"
+    assert mocked_echo.call_count == 1
+    assert not PROGRESS_EVENTS.enabled
 
 
 def test_run_registers_live_process_then_discards_it():

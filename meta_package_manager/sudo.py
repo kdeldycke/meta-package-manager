@@ -123,7 +123,7 @@ if sys.platform != "win32":
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping
+    from collections.abc import Callable, Iterable, Mapping
     from pathlib import Path
     from typing import Any
 
@@ -1790,6 +1790,12 @@ def prime_sudo(
         escaped_ids = ids.replace("%", "%%")
         prompt = f"[mpm] password for %p (running {escaped_ids}): "
         prompt_cli = (*prompt_cli, "--prompt", prompt)
+
+    # Deferred on purpose: `execution` imports this module.
+    from .execution import PROGRESS_EVENTS
+
+    for manager_id in escalating:
+        PROGRESS_EVENTS.emit("waiting-for-password", manager=manager_id)
     if subprocess.run(prompt_cli, check=False).returncode != 0:
         logging.warning(
             f"Could not acquire {escalator.id} credentials: managers needing root "
@@ -2269,10 +2275,14 @@ class _StallWatchdog(logging.Handler):
     ```
     """
 
-    def __init__(self, label: str) -> None:
-        """Arm the watchdog for one CLI call, its notices labeled with `label`."""
+    def __init__(self, label: str, on_prompt: Callable[[], None] | None = None) -> None:
+        """Arm the watchdog for one CLI call, its notices labeled with `label`.
+
+        :param on_prompt: called once for each prompt seen on the terminal.
+        """
         super().__init__()
         self._label = label
+        self._on_prompt = on_prompt
         self._started = time.monotonic()
         # The thread that arms the watchdog is the one calling `run_cli`, which
         # logs its own command line from there. See emit().
@@ -2356,8 +2366,11 @@ class _StallWatchdog(logging.Handler):
             if self._prompt_on_screen():
                 # The prompt is the notice of this episode. Nothing is written,
                 # not even at DEBUG: any line here moves the cursor away from it.
+                # The callback alone may, for a program that reads the terminal.
                 self._noticed = last_stamp
                 self._prompt_seen = True
+                if self._on_prompt is not None:
+                    self._on_prompt()
                 continue
             silence = time.monotonic() - last_stamp
             if silence < _STALL_NOTICE_DELAY:

@@ -53,6 +53,7 @@ stays: that gate is about the terminal, not about color.
 from __future__ import annotations
 
 import errno
+import json
 import logging
 import math
 import os
@@ -63,6 +64,7 @@ import stat
 import subprocess
 import sys
 import threading
+import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from functools import cache, cached_property
@@ -383,6 +385,89 @@ PLAN_RECORDER: Final = _PlanRecorder()
 A module-level singleton because `run` executes in the fan-out's worker threads,
 where the click context is not reliably reachable. See `_PlanRecorder`.
 """
+
+
+class _ProgressEvents:
+    """Sink of the events that `mpm --progress-format json` prints.
+
+    `docs/output-formats.md` lists the events and their keys.
+    {meth}`CLIExecutor.run` prints those of a command,
+    {func}`~meta_package_manager.sudo.prime_sudo` those of the password prompt it
+    raises, and {class}`~meta_package_manager.dispatch.OperationTrail` one for each
+    line of its trail.
+    """
+
+    enabled: bool = False
+    """Whether this run prints the events.
+
+    The `mpm` group sets it on each invocation, so a previous in-process one cannot
+    leak into this one.
+    """
+
+    def emit(self, event: str, *, new_line: bool = False, **fields: object) -> None:
+        """Print one event on `<stderr>`, as a JSON object on its own line.
+
+        A non-ASCII character prints as an escape, so the event passes through any
+        encoding of `<stderr>`, like the `cp1252` of a Windows pipe.
+
+        :param new_line: break the current line first, for an event that would
+            otherwise share the line of a password prompt.
+        """
+        if not self.enabled:
+            return
+        text = json.dumps({"event": event, **fields})
+        try:
+            echo(f"\n{text}" if new_line else text, err=True)
+        except OSError:
+            # The program that reads the events is gone. The managers still have
+            # work to finish: an error here would end the thread that reads the
+            # output of a command, which then blocks on a full pipe.
+            self.enabled = False
+
+
+PROGRESS_EVENTS: Final = _ProgressEvents()
+"""Process-wide sink of the progress events.
+
+A module-level singleton for the same reason as {data}`PLAN_RECORDER`.
+
+```{todo}
+Contribute the `--progress-format` option, this sink and the events of a command and
+of a trail to [click-extra](https://github.com/kdeldycke/click-extra), beside the
+`--progress` option, the `run_cli` function and the `OperationTrail` class they
+extend. Do it once a front end uses the events of a released `mpm`, since it can still
+ask for other keys. `mpm` then keeps what names a manager, an operation or a package,
+and the password prompts.
+```
+"""
+
+
+class _OutputEvents(logging.Logger):
+    """Print an `output` event for each line that a command prints.
+
+    {func}`click_extra.execution.run_cli` logs these lines as they come, to the
+    logger it is given. This one prints the event, then hands the record to the
+    logger that `run_cli` would have used.
+    """
+
+    def __init__(self, manager_id: str, forward: logging.Logger) -> None:
+        """Stand between a command of `manager_id` and its `forward` logger."""
+        super().__init__("mpm-output-events", logging.DEBUG)
+        self._manager_id = manager_id
+        self._forward = forward
+        self._caller = threading.get_ident()
+
+    def handle(self, record: logging.LogRecord) -> None:
+        """Print the event of an output line, then forward the record.
+
+        `run_cli` logs the output lines from its reader threads, and its own
+        narration, like the command line, from the thread that calls it.
+        """
+        if record.thread != self._caller:
+            PROGRESS_EVENTS.emit(
+                "output", manager=self._manager_id, line=record.getMessage()
+            )
+        if self._forward.isEnabledFor(record.levelno):
+            self._forward.handle(record)
 
 
 def highlight_cli_name(path: Path | None, match_names: Iterable[str]) -> str | None:
@@ -2014,6 +2099,8 @@ class CLIExecutor:
         the manager runs under {attr}`stop_on_error`.
         """
         subject = self.subject
+        # `id` is declared on the `PackageManager` subclass, not this mixin.
+        manager_id = self.id  # ty: ignore[missing-attribute]
         effective_timeout = self._resolve_timeout()
         # A call of an internal escalator (cask, fink) may block on a hidden
         # `sudo` password prompt: _hidden_prompt_risk() holds the conditions.
@@ -2035,7 +2122,23 @@ class CLIExecutor:
                 hint = style(hint, dim=True)
             label = self._call_label(clean_args)
             echo(f"{STILL_CALL_MARKER} {label}{hint}", err=True)
-        watchdog = _StallWatchdog(subject) if hidden_prompt else None
+        watchdog = None
+        if hidden_prompt:
+            watchdog = _StallWatchdog(
+                subject,
+                # The prompt holds the terminal line, with no line break after it.
+                on_prompt=lambda: PROGRESS_EVENTS.emit(
+                    "waiting-for-password", new_line=True, manager=manager_id
+                ),
+            )
+        # The tee routes each streamed record through the armed watchdog before the
+        # root logger. `None` is run_cli's default, the untouched root-logger path.
+        log = watchdog.tee if watchdog is not None else None
+        if PROGRESS_EVENTS.enabled and self._active_operation in _MUTATING_OPERATIONS:
+            log = _OutputEvents(manager_id, log or logging.getLogger())
+        # The version probes stay out: one runs for each candidate manager.
+        reported = self._active_operation != VERSION_PROBE
+        exit_code = None
         try:
             # run_cli() owns the spawn: it registers the child in click-extra's
             # live-process registry (so the SIGINT handler installed by mpm's
@@ -2066,6 +2169,14 @@ class CLIExecutor:
                     "Answer yes to each question of the next command.",
                     extra={"label": subject},
                 )
+            if reported:
+                PROGRESS_EVENTS.emit(
+                    "started",
+                    manager=manager_id,
+                    operation=self._active_operation,
+                    command=format_plan_command(clean_args, extra_env, answer_yes),
+                )
+            start = time.monotonic()
             try:
                 with spinner:
                     result = run_cli(
@@ -2094,17 +2205,25 @@ class CLIExecutor:
                             or watchdog is not None
                             or _spends_warm_cache(self, self._active_operation)
                         ),
-                        # The tee routes each streamed record through the
-                        # armed watchdog before the root logger. `None` is
-                        # run_cli's default, the untouched root-logger path.
-                        log=watchdog.tee if watchdog is not None else None,
+                        log=log,
                     )
+                exit_code = result.returncode
             finally:
                 # Disarm on every exit of the spawn: success, spawn failure,
                 # timeout and Ctrl+C all stop the notice thread before their
                 # handlers below log their own diagnosis.
                 if watchdog is not None:
                     watchdog.stop()
+                if reported:
+                    PROGRESS_EVENTS.emit(
+                        "finished",
+                        # A prompt that nobody answered still holds the line.
+                        new_line=watchdog is not None and watchdog.prompt_unanswered,
+                        manager=manager_id,
+                        operation=self._active_operation,
+                        exit=exit_code,
+                        seconds=round(time.monotonic() - start, 3),
+                    )
         except OSError as ex:
             winerror = getattr(ex, "winerror", None)
             # Windows shims trigger WinError 193 when spawned as a subprocess.

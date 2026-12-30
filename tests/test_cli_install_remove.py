@@ -335,6 +335,51 @@ def test_install_falls_through_a_failed_search(invoke, patch_pool_with):
     assert "✓ changingfakemanager.install: fake-pkg-theta" in stderr
 
 
+@pytest.mark.parametrize(
+    ("peer", "outcomes"),
+    (
+        pytest.param(
+            ChangingFakeManager,
+            [
+                ("unsearchablefakemanager", "failed", "not found", 0),
+                ("changingfakemanager", "ok", None, 1),
+            ],
+            id="next-manager-has-it",
+        ),
+        pytest.param(
+            HeldFakeManager,
+            [
+                ("unsearchablefakemanager", "failed", "not found", 0),
+                ("heldfakemanager", "skipped", "cooldown", 1),
+            ],
+            id="next-manager-holds-it",
+        ),
+        pytest.param(
+            None,
+            [("unsearchablefakemanager", "failed", "not found", 1)],
+            id="no-manager-has-it",
+        ),
+    ),
+)
+def test_install_events_count_a_searched_package_once(
+    invoke, patch_pool_with, progress_events, peer, outcomes
+):
+    """A miss leaves the package open while another manager can try it."""
+    patch_pool_with(UnsearchableFakeManager(), *([peer()] if peer else ()))
+    result = invoke("--progress-format", "json", "install", "fake-pkg-theta")
+    events = [
+        event for event in progress_events(result.stderr) if event["event"] == "outcome"
+    ]
+    assert [
+        (event["manager"], event["status"], event["detail"], event["done"])
+        for event in events
+    ] == outcomes
+    for event in events:
+        assert event["operation"] == "install"
+        assert event["package"] == "fake-pkg-theta"
+        assert event["total"] == 1
+
+
 def test_install_stops_at_a_cooldown_hold(invoke, patch_pool_with):
     """A held package ends the search at the first manager providing it.
 

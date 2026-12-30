@@ -77,14 +77,14 @@ from .cli import (
 from .cooldown import CooldownPolicy
 from .dispatch import (
     OperationTrail,
+    TrailOutcome,
     collect_from_managers,
     collect_per_package,
     finisher,
     timed_task,
-    trail_label,
     warn_jobs_ignored,
 )
-from .execution import CLIError, elapsed_clock, operation_subject
+from .execution import CLIError, operation_subject
 from .specifier import Solver, Specifier
 from .sudo import diagnose_escalation, inspect_install_root, prime_sudo
 from .tables import (
@@ -341,10 +341,10 @@ def _dispatch_sourced_operation(
     # each manager's own packages are processed one at a time (see
     # collect_per_package).
     failures_lock = threading.Lock()
-    tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
+    tasks: list[tuple[PackageManager, Callable[[], TrailOutcome]]] = []
     # The tasks that run no command, so no inventory reading frames them: `✘` for a
     # manager the host cannot run, `⊘` for one the cooldown skips.
-    idle_tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
+    idle_tasks: list[tuple[PackageManager, Callable[[], TrailOutcome]]] = []
     # The package IDs each manager acts on, the ones an upgrade expects to move.
     requested: dict[str, set[str]] = {}
     permits = functools.cache(cooldown_permits)
@@ -484,7 +484,7 @@ def _attempt_install(manager: PackageManager, spec: Specifier) -> str:
 
 def _cooldown_skip_task(
     manager_id: str, spec: Specifier, operation: str
-) -> Callable[[], tuple[bool | None, str]]:
+) -> Callable[[], TrailOutcome]:
     """Build the task marking a package `⊘` on a manager the cooldown skips.
 
     {func}`cooldown_permits` already logged why. The task runs no command, and
@@ -495,16 +495,17 @@ def _cooldown_skip_task(
         trail line names: `install` or `upgrade`.
     """
 
-    def task() -> tuple[bool | None, str]:
-        subject = operation_subject(manager_id, operation)
-        return None, trail_label(subject, package_label(spec), "cooldown")
+    def task() -> TrailOutcome:
+        return TrailOutcome(
+            manager_id, operation, None, package_label(spec), "cooldown"
+        )
 
     return task
 
 
 def _refusal_task(
     manager: PackageManager, spec: Specifier, operation: str
-) -> Callable[[], tuple[bool | None, str]]:
+) -> Callable[[], TrailOutcome]:
     """Build the task marking a package `✘` on a manager the host cannot run.
 
     A specifier names that manager, so the package has no other candidate: the
@@ -515,14 +516,14 @@ def _refusal_task(
         trail line names: `install`, `remove` or `upgrade`.
     """
 
-    def task() -> tuple[bool | None, str]:
+    def task() -> TrailOutcome:
         subject = operation_subject(manager.id, operation)
         item = package_label(spec)
         reason = manager.unavailable_reason
         logging.info(
             f"Could not {operation} {item}: {reason}.", extra={"label": subject}
         )
-        return False, trail_label(subject, item, reason)
+        return TrailOutcome(manager.id, operation, False, item, reason)
 
     return task
 
@@ -535,8 +536,8 @@ def tied_install_tasks(
     *,
     permits: Callable[[PackageManager], bool] = cooldown_permits,
 ) -> tuple[
-    list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
-    list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]],
+    list[tuple[PackageManager, Callable[[], TrailOutcome]]],
+    list[tuple[PackageManager, Callable[[], TrailOutcome]]],
 ]:
     """Build one install task per package tied to a manager.
 
@@ -560,8 +561,8 @@ def tied_install_tasks(
         out of the inventory readings of
         {class}`~meta_package_manager.cli.ChangeReport`.
     """
-    tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
-    idle_tasks: list[tuple[PackageManager, Callable[[], tuple[bool | None, str]]]] = []
+    tasks: list[tuple[PackageManager, Callable[[], TrailOutcome]]] = []
+    idle_tasks: list[tuple[PackageManager, Callable[[], TrailOutcome]]] = []
     for manager_id, package_specs in packages_per_managers.items():
         if not manager_id:
             continue
@@ -697,7 +698,7 @@ def install(ctx, packages_specs):
     # Leave a per-package ✓/✘ ledger plus a persistent finisher (see OperationTrail),
     # keyed by package and its resolving manager.
     total = sum(len(specs) for specs in packages_per_managers.values())
-    op = OperationTrail(selected_managers)
+    op = OperationTrail(selected_managers, total=total)
     installed_count = 0
 
     # Install all packages deterministically tied to a specific manager, through the
@@ -705,12 +706,15 @@ def install(ctx, packages_specs):
     # first attempt, here or in the priority search below, and all close at the end.
     for manager, task in tasks:
         report.open(manager)
-        ok, text = timed_task(task)
-        installed_count += ok is True
-        op.mark(ok, text)
+        outcome = timed_task(task)
+        installed_count += outcome.ok is True
+        op.record(outcome)
     # The idle tasks run no command, so they open no manager.
     for _manager, task in idle_tasks:
-        op.mark(*timed_task(task))
+        op.record(timed_task(task))
+
+    # Drop managers that cannot honor an active cooldown (once, not per package).
+    eligible_managers = tuple(m for m in selected_managers if permits(m))
 
     def trail(
         spec: Specifier,
@@ -726,6 +730,9 @@ def install(ctx, packages_specs):
         attempt took, closing the line the way every other trail line closes.
         `cause` is what a `failed` attempt died of, when
         {func}`~meta_package_manager.cli.failure_detail` knows it.
+
+        A miss settles the package on the last manager alone: before that one, the
+        next manager tries the package.
         """
         detail = {
             "not_found": "not found",
@@ -733,13 +740,19 @@ def install(ctx, packages_specs):
             "simulated": "dry-run",
             "cooldown": "cooldown",
         }.get(status, cause)
-        subject = operation_subject(manager_id, Operations.install.name)
-        text = trail_label(subject, package_label(spec), detail)
-        ok = None if status == "cooldown" else status == "installed"
-        op.mark(ok, f"{text}{elapsed_clock(seconds)}")
+        missed = status not in ("installed", "cooldown")
+        op.record(
+            TrailOutcome(
+                manager_id,
+                Operations.install.name,
+                None if status == "cooldown" else not missed,
+                package_label(spec),
+                detail,
+                seconds,
+            ),
+            settled=not missed or manager_id == eligible_managers[-1].id,
+        )
 
-    # Drop managers that cannot honor an active cooldown (once, not per package).
-    eligible_managers = tuple(m for m in selected_managers if permits(m))
     simulated_search = False
     for spec in unmatched_packages:
         installed = False

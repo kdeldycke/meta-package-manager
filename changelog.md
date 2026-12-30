@@ -17,6 +17,7 @@
 - [soar] Add `outdated`, read from `soar update --check`.
 - [mpm] Add `fixed_package_folders` to manager definitions, which runs a defined manager one after the other with the managers whose folders nest with its own.
 - [mpm] Print the report of `doctor` as one document, grouped by manager, with a serialization `--table-format` like `json`. Closes [#2275](https://github.com/kdeldycke/meta-package-manager/issues/2275).
+- [mpm] Add `--progress-format json`, which prints the progress of a run on stderr as one JSON object per event, for a program that runs `mpm`. Closes [#2276](https://github.com/kdeldycke/meta-package-manager/issues/2276).
 - [mpm] Suggest mpm.app at the end of each run on a Mac without it, in a terminal or to an AI agent, unless `--no-suggest-app` is set.
 - [mpm] Raise the `click-extra` floor to `10.5.0`, whose `run_cli()` can answer the questions of a command.
 - [mpm] Raise the `extra-platforms` floor to `15.2.0`, whose `BSD_WITHOUT_DARWIN` and `UNIX_WITHOUT_DARWIN` groups exclude iOS as well as macOS.

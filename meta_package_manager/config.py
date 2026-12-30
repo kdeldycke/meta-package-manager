@@ -184,6 +184,13 @@ class MpmConfig:
     """Print an end-of-run summary on stderr: a count line of per-manager totals
     plus any subcommand-specific follow-up notes."""
 
+    progress_format: str = field(
+        default="text",
+        metadata={CONFIG_PATH_METADATA_KEY: "progress_format"},
+    )
+    """Format of the progress on stderr: `text` for the spinners and the result
+    lines, `json` for one event per line."""
+
     network: bool = False
     """Opt into network calls during the run. Today this only affects
     `mpm sbom`, which queries OSV.dev for vulnerability data."""

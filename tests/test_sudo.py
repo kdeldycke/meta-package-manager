@@ -28,6 +28,7 @@ of `prime_sudo` stay in {mod}`tests.test_execution`.
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import signal
@@ -2148,6 +2149,31 @@ def test_prime_sudo_warns_without_any_escalator(caplog):
     assert any("Found none of sudo, doas" in r.getMessage() for r in caplog.records)
 
 
+def test_prime_sudo_announces_its_prompt_to_a_program(capsys, progress_events):
+    """The progress event comes before the prompt, for each manager it serves."""
+    ctx = click.Context(click.Command("upgrade"))
+    manager = _escalating_manager()
+    waiting = {"event": "waiting-for-password", "manager": manager.id}
+    printed_before: list[list[dict]] = []
+
+    def answer(argv, **kwargs):
+        printed_before.append(progress_events(capsys.readouterr().err))
+        # The first probe finds a cold cache, then the prompt succeeds.
+        return subprocess.CompletedProcess((), int(len(printed_before) == 1))
+
+    with (
+        prime_sudo_env(stdin_tty=True, stderr_tty=True) as run,
+        only_escalator("doas", selected="doas"),
+    ):
+        run.side_effect = answer
+        try:
+            prime_sudo(ctx, [manager], operations=INSTALL_RUN)
+        finally:
+            ctx.close()
+    # The probe of the cache, the prompt, then the probe that checks what it left.
+    assert printed_before == [[], [waiting], []]
+
+
 def test_prime_sudo_probes_and_prompts_through_doas(capsys):
     """A doas host is probed with `doas -n true`.
 
@@ -3014,7 +3040,14 @@ def _prompting_script(terminal: str, line: str, sleep: float) -> str:
     ),
 )
 def test_stall_watchdog_holds_the_notice_back_for_a_prompt_on_screen(
-    monkeypatch, caplog, terminal, echo_at_start, prompts, held_back
+    monkeypatch,
+    caplog,
+    capsys,
+    progress_events,
+    terminal,
+    echo_at_start,
+    prompts,
+    held_back,
 ):
     """A password prompt the terminal shows gets no notice written below it.
 
@@ -3029,6 +3062,9 @@ def test_stall_watchdog_holds_the_notice_back_for_a_prompt_on_screen(
     A slow interpreter startup may trip a no-output-yet notice before the child
     reaches the terminal, so the assertions read the episode that quotes its
     line: the echo is off by the time that line is printed.
+
+    The prompt prints one progress event, which starts by leaving the line that the
+    prompt holds.
     """
     assert not _SUDO_CACHE_WARM.is_set()
     manager = FakeManager()
@@ -3056,6 +3092,10 @@ def test_stall_watchdog_holds_the_notice_back_for_a_prompt_on_screen(
     assert (
         "Held the stall notice back: a password prompt was on screen." in messages
     ) is held_back
+    stderr = capsys.readouterr().err
+    waiting = {"event": "waiting-for-password", "manager": manager.id}
+    assert progress_events(stderr).count(waiting) == int(held_back)
+    assert (f"\n\n{json.dumps(waiting)}\n" in stderr) is held_back
 
 
 @pytest.mark.skipif(is_any_windows(), reason="A pseudo-terminal is POSIX-only.")
@@ -3106,8 +3146,8 @@ def test_timeout_names_an_unanswered_password_prompt(
         patch("sys.stderr.isatty", return_value=True),
         caplog.at_level(logging.WARNING),
     ):
-        succeeded, label = task()
-    assert succeeded is False
+        outcome = task()
+    assert outcome.ok is False
     assert len(failures) == 1
     message = "Timed out after 2s."
     if named:
@@ -3121,7 +3161,7 @@ def test_timeout_names_an_unanswered_password_prompt(
     detail = UNANSWERED_PROMPT_DETAIL if named else None
     assert manager.cli_errors[0].detail == detail
     assert _echo(terminal) is echo_at_start
-    assert label.endswith(f"mango ({detail})" if named else "mango")
+    assert (outcome.package, outcome.detail) == ("mango", detail)
 
 
 def test_terminal_helpers_answer_nothing_on_windows(monkeypatch):

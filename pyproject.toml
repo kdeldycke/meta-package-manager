@@ -6,7 +6,10 @@ requires = [ "uv-build>=0.8" ]
 # Docs: https://packaging.python.org/en/latest/guides/writing-pyproject-toml/
 name = "meta-package-manager"
 version = "8.5.0.dev0"
-description = "🎁 snapshot every package on your machine to one file, restore it on a new one"
+description = """\
+  🍺 + 🐍 + 🦀 + 💎 + 🧶 = 🎁 160+ package managers, one CLI. Lists their outdated packages in one table, and upgrades \
+  them in one command.\
+  """
 readme = "readme.md"
 keywords = [
   "alpine",
@@ -569,7 +572,10 @@ build-backend.source-include = [
 
 [tool.nuitka]
 product-name = "Meta Package Manager"
-file-description = "🎁 snapshot every package on your machine to one file, restore it on a new one"
+file-description = """\
+  🍺 + 🐍 + 🦀 + 💎 + 🧶 = 🎁 160+ package managers, one CLI. Lists their outdated packages in one table, and upgrades \
+  them in one command.\
+  """
 copyright = "Kevin Deldycke <kevin@deldycke.com> and contributors. Distributed under GPL-2.0-or-later license."
 file-version = "8.5.0"
 product-version = "8.5.0"

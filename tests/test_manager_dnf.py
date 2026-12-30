@@ -361,6 +361,26 @@ def test_outdated_asks_for_the_newest_candidate_only(manager_class, capture_run_
     assert upgrades[:3] == ("repoquery", "--upgrades", "--latest-limit=1")
 
 
+@pytest.mark.parametrize("manager_class", (DNF, DNF5, YUM))
+def test_installed_query_asks_for_the_newest_build_only(manager_class, capture_run_cli):
+    """The installed query keeps one build per name and architecture.
+
+    Both `outdated` and the change report read it. DNF keeps several builds of
+    an install-only package, like the kernel, and `repoquery` lists them in text
+    order, where the newest build is not the last.
+    """
+    manager = manager_class()
+    calls = capture_run_cli(manager)
+
+    list(manager.outdated)
+    list(manager.inventory_listing)
+
+    installed = [call for call in calls if "--installed" in call]
+    assert len(installed) == 2
+    for call in installed:
+        assert call[:3] == ("repoquery", "--installed", "--latest-limit=1")
+
+
 def test_outdated_keeps_a_candidate_with_no_installed_match(monkeypatch):
     """A pending upgrade is reported even when its installed row is missing.
 
@@ -461,6 +481,74 @@ def test_change_report_has_a_row_per_upgraded_build(monkeypatch):
         ("melon", "1.0-1", "1.2-1", PackageOutcome.UPGRADED.value),
         ("sugar", "1.0-1", "2.0-1", PackageOutcome.UPGRADED.value),
     ]
+
+
+DNF5_LAB_INSTALL_ONLY = (
+    (
+        "plum___MPM___7.3.10-1___MPM___Stone fruit___MPM___noarch\n"
+        "plum___MPM___7.3.8-1___MPM___Stone fruit___MPM___noarch\n"
+        "plum___MPM___7.3.9-1___MPM___Stone fruit___MPM___noarch\n"
+    ),
+    (
+        "plum___MPM___7.3.10-1___MPM___Stone fruit___MPM___noarch\n"
+        "plum___MPM___7.3.11-1___MPM___Stone fruit___MPM___noarch\n"
+        "plum___MPM___7.3.9-1___MPM___Stone fruit___MPM___noarch\n"
+    ),
+)
+"""`repoquery --installed` before and after a `dnf5 upgrade` of an install-only package.
+
+The `plum` of a local repository provides `installonlypkg(kernel)`, so DNF
+installs each build beside the older ones, as it does for the kernel, and keeps
+three. `repoquery` lists the builds in text order, where the newest is never the
+last line.
+"""
+
+DNF5_LAB_INSTALL_ONLY_NEWEST = (
+    "plum___MPM___7.3.10-1___MPM___Stone fruit___MPM___noarch\n",
+    "plum___MPM___7.3.11-1___MPM___Stone fruit___MPM___noarch\n",
+)
+"""The same query with `--latest-limit=1`, on the same two states."""
+
+DNF5_LAB_INSTALL_ONLY_UPGRADES = (
+    "plum___MPM___7.3.11-1___MPM___Stone fruit___MPM___noarch\n"
+)
+"""`repoquery --upgrades --latest-limit=1` before that upgrade."""
+
+
+def test_install_only_package_reads_at_its_newest_build(monkeypatch):
+    """`outdated` and the change report read an install-only package at its newest build.
+
+    Read from the full `--installed` listing, both took the last build listed,
+    `7.3.9-1`, as the installed one. So `outdated` reported `7.3.9-1`, and the
+    report showed the upgrade to `7.3.11-1` as still outdated.
+    """
+    manager = DNF5()
+    # Index of the state in the two-state fixtures: 0 before the upgrade.
+    state = {"index": 0}
+
+    def fake_run_cli(*args, **kwargs) -> str:
+        if "--upgrades" in args:
+            return DNF5_LAB_INSTALL_ONLY_UPGRADES
+        if "--latest-limit=1" in args:
+            return DNF5_LAB_INSTALL_ONLY_NEWEST[state["index"]]
+        return DNF5_LAB_INSTALL_ONLY[state["index"]]
+
+    monkeypatch.setattr(manager, "run_cli", fake_run_cli)
+
+    before = manager.installed_inventory()
+    expected = manager.outdated_inventory()
+    state["index"] = 1
+    after = manager.installed_inventory()
+    assert before is not None
+    assert expected is not None
+    assert after is not None
+
+    assert str(expected["plum"].installed_version) == "7.3.10-1"
+    rows = package_outcomes(before, after, expected, lambda package_id: None)
+    assert [
+        (row["id"], str(row["from_version"]), str(row["to_version"]), row["status"])
+        for row in rows
+    ] == [("plum", "7.3.10-1", "7.3.11-1", PackageOutcome.UPGRADED.value)]
 
 
 @pytest.mark.parametrize(

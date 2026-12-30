@@ -61,10 +61,10 @@ class DNF(PackageManager):
     # upgrade candidate and never the package installed, and `repoquery`
     # offers no tag for the latter. The installed set is therefore read
     # separately, with `--installed`, and joined on name and architecture.
-    # That query and `--upgrades` report versions as `%{evr}`, epoch and
-    # release included, since an upgrade may move only the release. The
-    # change report diffs the same `--installed` query (see
-    # `inventory_listing`).
+    # Both queries keep the newest build of each pair, with `--latest-limit=1`.
+    # They report versions as `%{evr}`, epoch and release included, since an
+    # upgrade may move only the release. The change report diffs the same
+    # `--installed` query (see `inventory_listing`).
 
     maintenance_note: str | None = (
         "DNF 4 is superseded by "
@@ -245,14 +245,15 @@ class DNF(PackageManager):
 
     @property
     def inventory_listing(self) -> Iterator[Package]:
-        """Every installed package at its ``%{evr}``, for the change report.
+        """Every installed package at its newest ``%{evr}``, for the change report.
 
         `installed` above lists only the packages installed on request, at
         their ``%{version}``. Diffed before and after an upgrade, it gives no
         row to a dependency that the upgrade moved, and shows a release-only
         upgrade, like `1.0-1` to `1.0-2`, as still outdated. This reads the
         `--installed` query that `outdated` joins on instead: every package, at
-        the version `outdated` reports.
+        the version `outdated` reports, which for an install-only package like
+        the kernel is its newest build.
         """
         for package_id, evr, summary, arch in self._installed_builds():
             yield self.package(
@@ -262,14 +263,16 @@ class DNF(PackageManager):
     def _installed_builds(self) -> Iterator[tuple[str, str, str, str]]:
         """Read every installed package as a `(name, evr, summary, arch)` tuple.
 
-        The `repoquery --installed` query, documented in `outdated`, which joins
-        its upgrade candidates on it. {attr}`inventory_listing` reads it in
-        full. It takes none of the extra arguments of the user: those configure
-        the listings that `mpm` shows.
+        The `repoquery --installed --latest-limit=1` query, documented in
+        `outdated`, which joins its upgrade candidates on it. One tuple per name
+        and architecture, at its newest build. {attr}`inventory_listing` reads
+        it in full. It takes none of the extra arguments of the user: those
+        configure the listings that `mpm` shows.
         """
         output = self.run_cli(
             "repoquery",
             "--installed",
+            "--latest-limit=1",
             "--qf",
             self._EVR_QUERY_FORMAT,
             auto_extra_args=False,
@@ -299,6 +302,12 @@ class DNF(PackageManager):
         and architecture, the same pair as the join, so each package comes out
         once.
 
+        `--installed` takes the same limit. DNF keeps several builds of an
+        install-only package installed side by side, like three builds of the
+        kernel, and `repoquery` sorts its output as text, so `7.3.10-1` comes
+        before `7.3.8-1` and `7.3.9-1`. Without the limit, the join takes the
+        last build listed as the installed one.
+
         Both sides are reported as ``%{evr}``, the epoch-version-release triplet
         RPM actually orders packages by. A bare ``%{version}`` would hide the
         release, and a release-only rebuild (`1.21.0-1.fc44` to
@@ -314,7 +323,7 @@ class DNF(PackageManager):
 
         ```{code-block} shell-session
 
-        $ dnf --color=never --quiet repoquery --installed --qf {format}
+        $ dnf --color=never --quiet repoquery --installed --latest-limit=1 --qf {format}
         librepo___MPM___1.21.0-1.fc44___MPM___Repodata downloading library___MPM___aarch64
         openldap___MPM___2.6.13-1.fc44___MPM___LDAP support libraries___MPM___aarch64
         wireless-regdb___MPM___2026.05.30-1.fc44___MPM___Regulatory database for 802.11 wireless networking___MPM___noarch

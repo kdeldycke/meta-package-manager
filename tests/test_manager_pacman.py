@@ -247,6 +247,18 @@ def test_extra_args_keep_the_pacman_query(system_pacman, monkeypatch):
     ]
 
 
+LISTINGS = {
+    Aura: [("--query", "--upgrades"), ("--aursync", "--sysupgrade", "--dryrun")],
+    DkpPacman: [("--query", "--upgrades")],
+    Pacaur: [("-Qu",)],
+    Paru: [("--query", "--upgrades")],
+    Pikaur: [("--query", "--upgrades")],
+    Trizen: [("--query", "--upgrades"), ("--query", "--upgrades", "--aur")],
+    Yay: [("--query", "--upgrades")],
+}
+"""The commands of `mpm outdated`, which read the AUR too for each AUR helper."""
+
+
 @pytest.mark.parametrize("manager_class", PACMAN_SUBCLASSES)
 def test_subclasses_never_run_checkupdates(
     manager_class, guard, monkeypatch, capture_run_cli
@@ -258,8 +270,103 @@ def test_subclasses_never_run_checkupdates(
 
     list(manager.outdated)
 
-    assert calls[0] == ("--query", "--upgrades")
-    assert ("--nocolor",) not in calls
+    assert calls == LISTINGS[manager_class]
+
+
+@pytest.mark.parametrize(
+    ("manager_class", "row"),
+    (
+        pytest.param(
+            Pacaur,
+            ":: aur   gnome-cowsay      1.8.0-1   ->  1.9.1-1      ",
+            id="pacaur",
+        ),
+        pytest.param(
+            Pacaur,
+            ":: aur   gnome-cowsay      1.8.0-1   ->  1.9.1-1      [ ignored ]",
+            id="pacaur-ignored",
+        ),
+        pytest.param(Pacaur, "gnome-cowsay 1.8.0-1 -> 1.9.1-1", id="pacaur-unreleased"),
+        pytest.param(
+            Pikaur,
+            " gnome-cowsay                     1.8.0-1         -> 1.9.1-1",
+            id="pikaur",
+        ),
+        pytest.param(
+            Pikaur,
+            " gnome-cowsay [orphaned]          1.8.0-1         -> 1.9.1-1"
+            " [outofdate: 2023/12/26]",
+            id="pikaur-orphaned",
+        ),
+        pytest.param(
+            Pikaur,
+            " aur/gnome-cowsay [orphaned]      1.8.0-1         -> 1.9.1-1"
+            " [outofdate: 2023/12/26]",
+            id="pikaur-origin",
+        ),
+        pytest.param(Trizen, "gnome-cowsay 1.8.0-1 -> 1.9.1-1", id="trizen"),
+    ),
+)
+def test_outdated_row_of_an_aur_helper(manager_class, row, monkeypatch):
+    """Each helper has a layout of its own, and one row is one package.
+
+    The rows are captures of pacaur `4.8.6`, pikaur `1.34` and trizen `1.68`. The
+    unreleased pacaur prints the rows of `pacman`.
+    """
+    manager = manager_class()
+    aur_listing = LISTINGS[manager_class][-1]
+    monkeypatch.setattr(
+        manager, "run_cli", lambda *args, **kwargs: row if args == aur_listing else ""
+    )
+
+    assert [
+        (package.id, str(package.installed_version), str(package.latest_version))
+        for package in manager.outdated
+    ] == [("gnome-cowsay", "1.8.0-1", "1.9.1-1")]
+
+
+TRIZEN_NOTES = (
+    ":: gnome-cowsay has been flagged out-of-date!",
+    ":: gnome-cowsay is unmaintained!",
+    ":: gnome-cowsay -- ignoring package upgrade (1.8.0-1 => 1.9.1-1)",
+    ":: yay-bin-debug was not found in AUR -- skipping",
+    ":: Package yay-bin-debug was not found in AUR -- skipping",
+)
+"""The notes of trizen `1.68` about a package, and one of trizen `1.43` at the end."""
+
+TRIZEN_ERRORS = (
+    (
+        ":: Unable to GET https://aur.archlinux.org/rpc?v=5&type=multiinfo"
+        "&arg[]=yay-bin ==> 500 Can't connect to aur.archlinux.org:443 "
+        "(Connection refused)"
+    ),
+    ":: Unable to get info for AUR packages...",
+)
+"""What trizen says when it cannot reach the AUR."""
+
+
+@pytest.mark.parametrize(
+    "errors",
+    (
+        pytest.param((), id="notes"),
+        pytest.param(TRIZEN_ERRORS, id="offline"),
+    ),
+)
+def test_trizen_fails_on_an_unreachable_aur_alone(errors, monkeypatch):
+    """A note about a package is no failure, but an AUR out of reach is one.
+
+    trizen exits `1` in both cases, as it lists no AUR update. A stand-in command
+    sends the lines through the failure gate of the executor.
+    """
+    stderr = "\n".join((*TRIZEN_NOTES, *errors)) + "\n"
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "stderr_noise", Trizen.stderr_noise)
+
+    manager.run_cli("-c", f"import sys; sys.stderr.write({stderr!r}); sys.exit(1)")
+
+    assert [failure.error for failure in manager.cli_errors] == (
+        ["\n".join(errors)] if errors else []
+    )
 
 
 @skip_windows

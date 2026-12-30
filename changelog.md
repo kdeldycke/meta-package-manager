@@ -28,6 +28,7 @@
 - [cpan] Read the version of CPAN.pm through the `perl` that runs `cpan`, instead of the first `perl` on `PATH`.
 - [pacman] Read `outdated` from `checkupdates` when `pacman-contrib` is installed, so the list holds the upgrades published since the last refresh.
 - [dnf5] Raise the `dnf5` floor to `5.1.9`, the first release with the `check` command of `doctor` and the `repoquery --upgrades` option of `outdated`.
+- [trizen] Raise the `trizen` floor to `1.43`, the first release that lists updates: below it, `outdated` finds none.
 - [yum] Skip `yum` by default where it runs the same binary as `dnf5` or `dnf`, so each package is listed and upgraded once. Use `--yum` to select it. Closes [#2274](https://github.com/kdeldycke/meta-package-manager/issues/2274).
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
@@ -39,6 +40,7 @@
 - [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds, removes or keeps.
 - [aura,dkp-pacman,pacman,paru,yay] Fix `cleanup`, which left every package in the cache of `pacman` and reported a success. It now deletes them all, the installed versions included.
 - [trizen] Fix `installed`, `outdated`, `install`, `remove` and `cleanup`, which all failed: trizen read the `never` of `--color never` as a package name, and `install` and `cleanup` also requested it from the AUR.
+- [pacaur,pikaur,trizen] Fix `outdated`, which listed no update of the AUR, and no update at all with `pikaur`.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [pip] Fix `doctor`, which counted an error for `pip` on each run and never showed the folder that `pip` installs into. Closes [#2272](https://github.com/kdeldycke/meta-package-manager/issues/2272).
 - [pip] Fix `outdated` and `upgrade --all`, which listed the packages of the system and copied them to the user directory where `pip` installs there by default, like on Fedora. Closes [#2273](https://github.com/kdeldycke/meta-package-manager/issues/2273).

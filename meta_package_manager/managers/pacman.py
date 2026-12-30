@@ -132,11 +132,8 @@ class Pacman(PackageManager):
 
     # `--query --upgrades` only reports updates for packages tracked in a
     # sync database, so foreign packages (installed with `pacman -U`, as AUR
-    # helpers do) stay invisible to the base `pacman` binary. `Pacaur`,
-    # `Paru`, `Pikaur`, `Trizen` and `Yay` escape this because their own
-    # binary also queries the AUR RPC, which is verified for `yay`: see the
-    # `outdated` docstring. `Aura` does not escape it and reports the two
-    # halves separately.
+    # helpers do) stay invisible to the base `pacman` binary. Each AUR helper
+    # reads the AUR too: see the `outdated` docstring.
     #
     # A refresh alone, `pacman --sync --refresh`, leaves the sync databases
     # ahead of the installed packages. The next `pacman --sync {package}` then
@@ -146,9 +143,8 @@ class Pacman(PackageManager):
     # `upgrade_all_cli` refreshes in the same transaction as the upgrade.
     operation_notes: ClassVar = {
         "outdated": (
-            "Only packages tracked in a sync database are reported; foreign "
-            "packages (AUR builds, `-U` installs) stay invisible to the "
-            "plain `pacman` binary."
+            "The plain `pacman` binary reports only the packages of its sync "
+            "databases. An AUR helper reports the packages of the AUR too."
         ),
         "sync": (
             "A refresh of the sync databases without the full upgrade after it "
@@ -198,8 +194,15 @@ class Pacman(PackageManager):
 
     _INSTALLED_REGEXP = re.compile(r"(?P<package_id>\S+) (?P<installed_version>\S+)")
     _OUTDATED_REGEXP = re.compile(
-        r"(?P<package_id>\S+) (?P<installed_version>\S+) -> (?P<latest_version>\S+)"
+        r"(?P<package_id>\S+)\s+(?P<installed_version>\S+)\s+->\s+"
+        r"(?P<latest_version>\S+)"
     )
+    """The two words before the arrow, and the one after it.
+
+    pacaur writes the repository in front of them, and aligns its columns with
+    blanks.
+    """
+
     _SEARCH_REGEXP = re.compile(
         r"(?P<repo_id>\S+?)/(?P<package_id>\S+)\s+(?P<version>\S+).*\n\s+(?P<description>.+)",
         re.MULTILINE | re.VERBOSE,
@@ -226,9 +229,11 @@ class Pacman(PackageManager):
         r":: .+ \[(?:y/N|Y/n)\]"
         r"|error: could not remove .+/download-\w{6}: Is a directory$"
         r"| -> exit status \d+$"
+        r"|:: .+ (?:was not found in AUR|is unmaintained!|has been flagged out-of-date!"
+        r"|-- ignoring )"
         r")"
     )
-    """The questions of a cache cleanup, and the one error of it that is harmless.
+    """The questions and the harmless error of a cache cleanup, and trizen's notes.
 
     `pacman` leaves an empty `download-*` directory in its cache each time it
     installs a package that needs no download
@@ -248,6 +253,8 @@ class Pacman(PackageManager):
 
     `pacman` prints another error for a file that it cannot remove, and that one
     is a failure. See {meth}`Pacman.cleanup_cache`.
+
+    The notes come from the listing of the AUR updates: see {attr}`Trizen.outdated`.
     """
 
     @property
@@ -303,9 +310,8 @@ class Pacman(PackageManager):
 
         Only `pacman` itself runs it. The script reads the repositories of
         `/etc/pacman.conf`, which `DkpPacman` does not use, and it skips the AUR,
-        which the `--query --upgrades` of each AUR helper also reports. The
-        `extra_args` a user sets for `outdated` are `pacman` arguments, so they
-        keep `pacman --query --upgrades`.
+        which each AUR helper also reports. The `extra_args` a user sets for
+        `outdated` are `pacman` arguments, so they keep `pacman --query --upgrades`.
         """
         if type(self) is not Pacman or self.active_extra_args():
             return None
@@ -353,27 +359,19 @@ class Pacman(PackageManager):
         $ pacman --noconfirm --color never --query --upgrades
         ```
 
-        ````{note}
+        ```{note}
         `pacman --query --upgrades` (`-Qu`) only reports updates for
         packages tracked in a sync database (official repos, plus any
         local repo configured in `pacman.conf`). Foreign packages, those
         installed with `pacman -U` as most AUR helpers do, are invisible
         to `-Qu` and surface only under `-Qm`.
 
-        The AUR helper subclasses inherit this method, yet still see AUR
-        updates because their own binary's `-Qu` additionally queries the AUR
-        RPC for foreign packages. Each therefore overrides the binary and never
-        runs `checkupdates`: routing these helpers through `pacman` directly
-        would silently drop every AUR update from the results.
-
-        ```{caution}
-        Confirmed on a live Arch box against `yay` 13.0.1: with an AUR
-        package deliberately downgraded, `yay --query --upgrades` reported it
-        alongside the repository upgrades in one listing, so the inherited
-        parser sees both. `Aura` is the exception and overrides this, its
-        `-Qu` reporting the repositories alone.
+        Each AUR helper reads the AUR too, so it runs its own binary and never
+        `checkupdates`, which would drop every AUR update. With an outdated AUR
+        package, paru `2.2.1`, pikaur `1.34` and yay `13.1.1` list it beside the
+        repository packages with this same command. `Aura`, `Pacaur` and `Trizen`
+        need another one.
         ```
-        ````
         """
         checkupdates = self._checkupdates
         if checkupdates:
@@ -657,7 +655,7 @@ class Aura(Pacman):
     )
     """The AUR upgrade report keeps neither the shape nor the separator of the
     repository one: the row is indented and the package is split from its
-    versions by ` :: ` where `Pacman`'s `_OUTDATED_REGEXP` expects a bare space.
+    versions by ` :: ` where `Pacman`'s `_OUTDATED_REGEXP` expects blanks alone.
 
     Reusing that pattern here would not fail loudly, which is why this one
     exists: it would match from the separator onwards and report a package
@@ -750,9 +748,8 @@ class DkpPacman(Pacman):
 class Pacaur(Pacman):
     """AUR helper wrapping `pacman`, driven through the `pacaur` binary.
 
-    Inherits every operation, parser and forced argument from `Pacman`; only
-    the binary and version probe differ. Routing through `pacaur` is what lets
-    `--query --upgrades` report AUR updates on top of the official repositories.
+    Inherits every operation, parser and forced argument from `Pacman`; the
+    binary, the version probe and the listing of the updates are what differ.
     Its search keeps the `^query$` pattern of {meth}`Pacman.search`: pacaur
     searches the AUR through auracle, which reads each term as a regular
     expression.
@@ -800,6 +797,25 @@ class Pacaur(Pacman):
 
     repository_scope = ("--repo",)
     """pacaur leaves the AUR out with `--repo`, and the repositories with `--aur`."""
+
+    @property
+    def outdated(self) -> Iterator[Package]:
+        """Fetch outdated packages, from the repositories and the AUR alike.
+
+        pacaur `4.8.6` reads the AUR for the short options alone. It hands
+        `--query --upgrades` to `pacman`, which knows the repositories only.
+
+        ```{code-block} shell-session
+
+        $ pacaur --noconfirm --color never -Qu
+        :: core  which             2.25-1    ->  2.26-1
+        :: aur   gnome-cowsay      1.8.0-1   ->  1.9.1-1
+        :: aur   python-deepmerge  3.0.1-1   ->  4.0.1-3
+        :: aur   python-vt-py      0.22.0-1  ->  0.23.0-1
+        ```
+        """
+        output = self.run_cli("-Qu")
+        yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)
 
 
 class Paru(Pacman):
@@ -981,10 +997,10 @@ class Paru(Pacman):
 class Pikaur(Pacman):
     """AUR helper wrapping `pacman`, driven through the `pikaur` binary.
 
-    Inherits every operation, parser and forced argument from `Pacman`; the
-    binary, the version probe, the release floor and the search query are what
-    differ. Its own `--query --upgrades` reports AUR updates on top of the
-    official repositories.
+    Inherits every operation and forced argument from `Pacman`; the binary, the
+    version probe, the release floor, the parser of the updates and the search
+    query are what differ. Its own `--query --upgrades` reports AUR updates on top
+    of the official repositories.
 
     Like the other helpers, pikaur must run as the regular user: `makepkg`
     refuses to build as root, and pikaur drives `sudo pacman` itself for the
@@ -1021,8 +1037,8 @@ class Pikaur(Pacman):
     would reject every release it has ever made.
 
     The floor sits at the start of the `1.x` series because nothing this class
-    relies on is newer than it: the wrapped pacman option set and the `Pikaur v`
-    version banner both predate it, and the parsers are pacman's own.
+    relies on is newer than it: the wrapped pacman option set, the `Pikaur v`
+    version banner and the columns of the updates all predate it.
     """
 
     version_regexes = (r".*Pikaur\s+v(?P<version>\S+)",)
@@ -1045,6 +1061,34 @@ class Pikaur(Pacman):
     `.*` prefix is what absorbs the art. Both forms are emitted by the same
     `print_version()` of `pikaur/print_department.py`, the quiet one verbatim.
     """
+
+    _OUTDATED_REGEXP = re.compile(
+        r"^\s*(?:\S+/)?(?P<package_id>\S+)\s.*?"
+        r"(?P<installed_version>\S+)\s+->\s+(?P<latest_version>\S+)"
+    )
+    """The first word of the row, and the words on both sides of the arrow.
+
+    A note can follow the name, like `[orphaned]` for an AUR package with no
+    maintainer. The repository comes in front of the name, like
+    `aur/gnome-cowsay`, when `AlwaysShowPkgOrigin` is set in `pikaur.conf`.
+    """
+
+    @property
+    def outdated(self) -> Iterator[Package]:
+        """Fetch outdated packages, from the repositories and the AUR alike.
+
+        pikaur `1.34` lists both in one table:
+
+        ```{code-block} shell-session
+
+        $ pikaur --noconfirm --color never --query --upgrades
+         python-deepmerge                 3.0.1-1         -> 4.0.1-3
+         gnome-cowsay [orphaned]          1.8.0-1         -> 1.9.1-1 [outofdate: 2023/12/26]
+         python-vt-py                     0.22.0-1        -> 0.23.0-1
+         which                            2.25-1          -> 2.26-1
+        ```
+        """
+        yield from super().outdated
 
     @search_capabilities(extended_support=False, exact_support=False)
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:
@@ -1082,9 +1126,8 @@ class Trizen(Pacman):
     """AUR helper wrapping `pacman`, driven through the `trizen` binary.
 
     Inherits every operation and parser from `Pacman`; the binary, the version
-    probe, the release floor, the spelling of the forced arguments and the search
-    query are what differ. Its own `--query --upgrades` reports AUR updates on top
-    of the official repositories.
+    probe, the release floor, the spelling of the forced arguments, the listing of
+    the updates and the search query are what differ.
 
     Like the other helpers, trizen must run as the regular user: `makepkg`
     refuses to build as root, and trizen calls `sudo pacman` itself for the
@@ -1115,10 +1158,12 @@ class Trizen(Pacman):
     upgrade and removal steps.
     """
 
-    requirement = ">=1.0.0"
+    requirement = ">=1.43"
     """trizen versions independently of pacman, so the inherited `>=5.0.0`
-    would reject every release it has ever made. Nothing this class relies on is
-    newer than the `1.x` series: the parsers are pacman's own.
+    would reject every release it has ever made.
+
+    `1.43` is the first release that lists updates: `1.42` answers
+    `--query --upgrades` with every installed package, so `outdated` finds none.
     """
 
     pre_args = ("--noconfirm", "--color=never")
@@ -1145,6 +1190,41 @@ class Trizen(Pacman):
     Without `--noconfirm`, it runs a failed `pacman` command again until the answer
     is no: `--ask_for_retry=0` stops it at the first failure.
     """
+
+    @property
+    def outdated(self) -> Iterator[Package]:
+        """Fetch outdated packages, from the repositories and the AUR alike.
+
+        trizen `1.68` reads one or the other per command, so this takes two commands:
+
+        ```{code-block} shell-session
+
+        $ trizen --noconfirm --color=never --query --upgrades
+        which 2.25-1 -> 2.26-1
+        ```
+
+        ```{code-block} shell-session
+
+        $ trizen --noconfirm --color=never --query --upgrades --aur
+        gnome-cowsay 1.8.0-1 -> 1.9.1-1
+        python-deepmerge 3.0.1-1 -> 4.0.1-3
+        python-vt-py 0.22.0-1 -> 0.23.0-1
+        ```
+
+        The second one exits `1` when it has no update to list. It also writes a note
+        on `<stderr>` about some packages, like one that the AUR lacks:
+
+        ```{code-block} console
+
+        $ trizen --noconfirm --color=never --query --upgrades --aur
+        :: yay-bin-debug was not found in AUR -- skipping
+        ```
+
+        {attr}`Pacman.stderr_noise` drops these notes, so an empty list is no failure.
+        """
+        yield from super().outdated
+        output = self.run_cli("--query", "--upgrades", "--aur")
+        yield from self.parse_regex_lines(self._OUTDATED_REGEXP, output)
 
     @search_capabilities(extended_support=False, exact_support=False)
     def search(self, query: str, extended: bool, exact: bool) -> Iterator[Package]:

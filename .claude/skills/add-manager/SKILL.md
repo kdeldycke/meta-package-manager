@@ -201,7 +201,7 @@ Pick an existing manager with a similar CLI as your starting point. Read the tem
 | Subclass of existing manager | `pacman.py` (`Yay`, `Paru`, ...) | Manager is a drop-in replacement or wrapper for another manager already implemented                                                  |
 | Delegate to another manager  | `sfsu.py`                        | Manager has its own CLI for read operations but delegates mutating operations (install, upgrade, remove) to another manager's binary |
 
-Subclassing is the lightest option: `Pacaur` is only 50 lines because it inherits almost everything from `Pacman`. A subclass lives in its parent's module rather than in one of its own, so `pacman.py` holds seven of them and `homebrew.py` holds `Brew` and `Cask`. If the new manager shares the same CLI interface as an existing one, subclass it and override only what differs.
+Subclassing is the lightest option: `Pacaur` overrides one operation and inherits all the others from `Pacman`. A subclass lives in its parent's module rather than in one of its own, so `pacman.py` holds seven of them and `homebrew.py` holds `Brew` and `Cask`. If the new manager shares the same CLI interface as an existing one, subclass it and override only what differs.
 
 Delegation via `Delegate` is for managers that share the same package ecosystem but have different CLI interfaces. Unlike subclassing, the read operations (list, search, outdated) have completely different implementations, but mutating operations reuse the other manager's methods verbatim.
 
@@ -310,6 +310,7 @@ Each of these cost a wrong implementation once. Ask them of every candidate:
 - **Does a failure look like an empty result?** `roswell` exits `0` with empty stdout and its diagnosis on stderr alone when the implementation it resolves is absent, so a parser would report an empty inventory and never know. Pass `must_succeed=True` on any call whose output is parsed, and remember it keys on the exit code: a zero exit with a non-empty stderr slips through, so the `roswell` wrapper compares the two streams itself and raises on an empty listing that came with a diagnosis.
 - **Does the unattended option answer yes?** It often takes the default answer of each question, and that default can be no: `pacman --noconfirm --sync --clean --clean` keeps its whole cache and exits `0`. Check what the command left behind, not its exit code. Where the default is no, leave the option out and pass `answer_yes=True` to `run_cli()`.
 - **Does a wrapper split an option from its value?** `trizen` reads the `never` of `--color never` as the name of a package, and `--sync` then installs that package. Write such an option in one argument, like `--color=never`, and run each inherited operation against the real wrapper.
+- **Does a wrapper answer a query like the tool it wraps?** `pacman --query --upgrades` prints one blank between its columns. `pikaur` pads them, so the inherited parser found nothing, and `trizen` and `pacaur` answer that query for the repositories alone. Each exited `0`. Make one package outdated in each source the wrapper reads, then compare the list with those of its peers.
 
 ### Delegating operations to another manager
 

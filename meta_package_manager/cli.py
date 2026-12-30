@@ -64,15 +64,15 @@ An enum shown in a message renders as its bare member name, so it defines
 ```
 
 ```{important}
-Three exit contracts. The action commands exit `1` on a `critical:` summary
-when an attempt fails: `install`, `remove`, `upgrade <packages>` and `restore`
-collect per-package failures through {func}`exit_on_failures`, and
-`upgrade --all` counts the managers that its trail marks `✘`. The maintenance
-commands (`sync`, `cleanup`) are best-effort: a failed manager gets a `✘` and
-the exit stays `0`. `doctor` reads health from the exit code of each
-diagnostic command, relays the native report verbatim to `<stdout>`, and exits
-`1` when a manager reports problems. `-0`/`--zero-exit` opts out of both gates.
-Usage and configuration errors exit `2` in every case.
+Three exit contracts, each a gate that `-0`/`--zero-exit` opts out of. The
+action commands (`install`, `remove`, `upgrade <packages>`, `restore`) collect
+per-package failures and exit `1` on a `critical:` summary, through
+{func}`exit_on_failures`. The maintenance commands (`upgrade --all`, `sync`,
+`cleanup`) exit `1` the same way when their trail marks a manager `✘`, through
+{func}`exit_on_failed_managers`. `doctor` reads health from the exit code of
+each diagnostic command, relays the native report verbatim to `<stdout>`, and
+exits `1` when a manager reports problems. Usage and configuration errors exit
+`2` in every case.
 ```
 """
 
@@ -700,8 +700,8 @@ def _debug_rerun_command(ctx: Context, restrict_to: Iterable[str] | None = None)
         ("Replay that manifest on another machine", "mpm restore packages.toml"),
     ],
 )
-# Honored by fail_unless_zero_exit(): the failures of the action commands and of
-# `doctor` then report without gating automation on a non-zero exit code.
+# Honored by fail_unless_zero_exit(): the failures of every subcommand that gates
+# on them then report without gating automation on a non-zero exit code.
 @zero_exit_option
 @option_group(
     "Package manager selection",
@@ -1443,13 +1443,12 @@ def fail_unless_zero_exit(ctx: Context, message: str) -> None:
 
     `-0`/`--zero-exit` opts out of the exit.
 
-    The shared failure gate of the action commands ({func}`exit_on_failures`
-    for their per-package failures, `upgrade --all` for its failed managers)
-    and `doctor`: the summary always prints, following the linter convention
-    where findings gate automation, and `-0` keeps the exit code at `0` with
-    the printed summary staying the durable record. Usage and configuration
-    errors are unaffected: they exit `2` regardless, as genuine execution
-    failures.
+    The shared failure gate of the action commands ({func}`exit_on_failures`),
+    the maintenance commands ({func}`exit_on_failed_managers`) and `doctor`:
+    the summary always prints, following the linter convention where findings
+    gate automation, and `-0` keeps the exit code at `0` with the printed
+    summary staying the durable record. Usage and configuration errors are
+    unaffected: they exit `2` regardless, as genuine execution failures.
     """
     logging.critical(message)
     if not ctx.meta.get(ZERO_EXIT):
@@ -1468,6 +1467,33 @@ def exit_on_failures(ctx: Context, verb: str, failures: Iterable[object]) -> Non
     if not items:
         return
     fail_unless_zero_exit(ctx, f"Could not {verb}: " + ", ".join(items) + ".")
+
+
+def exit_on_failed_managers(
+    ctx: Context, operation: str, results: Iterable[tuple[str, dict]]
+) -> None:
+    """Report the managers whose maintenance command failed, and exit non-zero.
+
+    Reads the `(manager_id, data)` results of
+    {func}`~meta_package_manager.dispatch.collect_from_managers`. A manager
+    whose `data["errors"]` is not empty is the one its trail line marks `✘`.
+    A manager that runs no command, like one the host or the cooldown holds
+    back, carries no errors: its line is `⊘`, and it fails nothing.
+
+    A no-op when no manager failed. Otherwise routes the
+    ``The {operation} failed for ...`` summary through
+    {func}`fail_unless_zero_exit`. Shared by the maintenance commands
+    (`upgrade --all`, `sync`, `cleanup`).
+    """
+    failed = sorted(manager_id for manager_id, data in results if data.get("errors"))
+    if not failed:
+        return
+    plural = "s" if len(failed) > 1 else ""
+    fail_unless_zero_exit(
+        ctx,
+        f"The {operation} failed for {len(failed)} manager{plural} "
+        f"({', '.join(failed)}).",
+    )
 
 
 def _versioned(inventory: Mapping[str, Package]) -> bool:

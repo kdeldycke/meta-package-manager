@@ -353,6 +353,32 @@ def test_failed_maintenance_names_its_cause_on_the_trail(
 
 
 @pytest.mark.parametrize(
+    ("flag", "exit_code"), ((None, 1), ("--zero-exit", 0), ("-0", 0))
+)
+@pytest.mark.parametrize(
+    ("command", "method"), (("sync", "sync"), ("cleanup", "cleanup_cache"))
+)
+def test_failed_maintenance_gates_the_exit_code(
+    invoke, fake_pool, monkeypatch, command, method, flag, exit_code
+):
+    """A failed `sync` or `cleanup` exits `1`, unless `-0`/`--zero-exit` is set.
+
+    The critical summary names the failed manager either way.
+    """
+
+    def failing(manager):
+        # Recorded and not raised, as the failure gate of `run()` does for a
+        # maintenance operation.
+        manager.cli_errors.append(CLIError(1, "", "The river froze over."))
+
+    monkeypatch.setattr(FakeManager, method, failing)
+    result = invoke(flag, command)
+    assert result.exit_code == exit_code
+    summary = f"critical: The {command} failed for 1 manager ({fake_pool.id}).\n"
+    assert summary in strip_ansi(result.stderr)
+
+
+@pytest.mark.parametrize(
     ("summary_arg", "active_summary"),
     (("--summary", True), ("--no-summary", False), (None, True)),
 )

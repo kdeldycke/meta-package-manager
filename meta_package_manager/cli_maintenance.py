@@ -60,6 +60,7 @@ from .capabilities import (
 from .cli import (
     MAINTENANCE,
     ChangeReport,
+    exit_on_failed_managers,
     exit_on_failures,
     fail_unless_zero_exit,
     failure_detail,
@@ -166,8 +167,10 @@ def _maintenance_work(
 
     Runs `operation(manager)` and returns the manager ID with the `_trail_data`
     of the CLI errors raised during the run, so a manager that grows its error
-    list is marked `✘` in the trail. `sync` uses it as is, and `cleanup` and
-    `upgrade --all` each build a variant with the details of their own.
+    list is marked `✘` in the trail, and makes the command exit `1` (see
+    {func}`~meta_package_manager.cli.exit_on_failed_managers`). `sync` uses it
+    as is, and `cleanup` and `upgrade --all` each build a variant with the
+    details of their own.
 
     The work announces nothing: each command it runs logs its `$` line at `INFO`,
     labeled with the manager and the operation, like `info:brew.sync: $ brew
@@ -840,19 +843,7 @@ def upgrade(ctx, all, packages_specs):
             operation=Operations.upgrade_all.name,
         )
         report.show(ctx)
-        # Each `✘` line fails the run, as a package that `upgrade <packages>`
-        # cannot upgrade does. A `⊘` line carries no errors, so a manager that the
-        # host or the cooldown holds back does not.
-        failed = sorted(
-            manager_id for manager_id, data in results if data.get("errors")
-        )
-        if failed:
-            plural = "s" if len(failed) > 1 else ""
-            fail_unless_zero_exit(
-                ctx,
-                f"The upgrade failed for {len(failed)} manager{plural} "
-                f"({', '.join(failed)}).",
-            )
+        exit_on_failed_managers(ctx, "upgrade", results)
         ctx.exit()
 
     _dispatch_sourced_operation(
@@ -954,13 +945,14 @@ def sync(ctx):
 
     # Sync is independent per manager, so fan out concurrently with a ✓/✘ trail and
     # a success-count finisher (see collect_from_managers).
-    collect_from_managers(
+    results = collect_from_managers(
         "Syncing",
         "Synced",
         managers,
         _maintenance_work(lambda m: m.sync()),
         report_state=True,
     )
+    exit_on_failed_managers(ctx, "sync", results)
 
 
 DEFAULT_CLEANUP_CATEGORIES = frozenset({"cache", "repair"})
@@ -1138,7 +1130,7 @@ def cleanup(ctx, orphans, cache, repair):
 
     # Cleanup is independent per manager, so fan out concurrently with a ✓/✘ trail
     # and a success-count finisher (see collect_from_managers).
-    collect_from_managers(
+    results = collect_from_managers(
         "Cleaning up",
         "Cleaned",
         managers,
@@ -1146,6 +1138,7 @@ def cleanup(ctx, orphans, cache, repair):
         report_state=True,
     )
     report.show(ctx)
+    exit_on_failed_managers(ctx, "cleanup", results)
 
 
 @mpm.command(

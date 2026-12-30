@@ -633,7 +633,7 @@ default.extend-ignore-re = [
   "\\{qeury\\}",
   # Guix base32 source hashes are random strings; typos otherwise mangles embedded
   # letter runs (`adn` to `and`), corrupting the hash.
-  "base32 \"[0-9a-z]{52}\"",
+  'base32 "[0-9a-z]{52}"',
   # `meged` is AppMan's own typo, quoted verbatim on the unsupported page.
   # Correcting it would misquote the source, and the autofix job rewrites it
   # unprompted rather than reporting it, `merged` being an unambiguous

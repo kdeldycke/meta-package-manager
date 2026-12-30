@@ -530,6 +530,15 @@ def validate_cooldown_section(section: Any) -> None:
     lands here: its migration warning is logged at runtime instead (see the
     `mpm` group body).
 
+    ```{todo}
+    Raise the `click-extra` floor to the first release that carries
+    [kdeldycke/click-extra@4f93080](https://github.com/kdeldycke/click-extra/commit/4f930800a7db17b85180100d42f1bbfa0982882c),
+    which hands every value to an extension validator. In the same change, delete
+    the `try` around `parse_cooldown_section` in the `mpm` group body, and reword
+    the two notes that say the string spelling never reaches this validator: the
+    one above and the one beside the migration warning.
+    ```
+
     :raises click_extra.ValidationError: when the section is malformed.
     """
     try:

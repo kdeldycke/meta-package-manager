@@ -477,7 +477,7 @@ def test_single_manager_install_and_remove(invoke, manager_id, package_id):
             continue
 
         # These installs read a live registry (crates.io, Packagist, the Anaconda
-        # channels, CPAN, npm, the PEAR channel, the snap store, the winget
+        # channels, CPAN, CRAN, npm, the PEAR channel, the snap store, the winget
         # community source) and need a healthy toolchain behind it, so they
         # regularly surface transient failures on the CI runners. A stalled Packagist
         # holds the `composer search` an install starts with past its 120s timeout on
@@ -485,7 +485,8 @@ def test_single_manager_install_and_remove(invoke, manager_id, package_id):
         # conda's solver times out or fails to resolve on the Windows runner. Part of
         # the Windows fleet ships a Strawberry Perl whose CPAN is configured for its
         # SQLite index without DBD::SQLite installed, so every install dies on
-        # "install_driver(SQLite) failed". One slow or reset answer from the npm
+        # "install_driver(SQLite) failed". A CRAN mirror can answer 404 for a package
+        # that its index lists. One slow or reset answer from the npm
         # registry fails `npm`, `yarn` and `yarn-berry` alike, since all three
         # read it. The PEAR channel drops REST requests under load, and `pear
         # install` then fails on a missing info, release or dependency file of the
@@ -500,6 +501,7 @@ def test_single_manager_install_and_remove(invoke, manager_id, package_id):
             "composer",
             "conda",
             "cpan",
+            "cran",
             "npm",
             "pear",
             "snap",

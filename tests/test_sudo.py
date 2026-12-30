@@ -511,6 +511,16 @@ def test_prime_sudo_skips_when_root():
     run.assert_not_called()
 
 
+def test_prime_sudo_skips_a_manager_the_host_lacks():
+    """A specifier can name one, like `pkg:apt/papaya` on macOS."""
+    ctx = click.Context(click.Command("mpm"))
+    manager = _escalating_manager()
+    vars(manager)["cli_path"] = None
+    with prime_sudo_env(stdin_tty=True, stderr_tty=True) as run:
+        prime_sudo(ctx, [manager], operations=INSTALL_RUN)
+    run.assert_not_called()
+
+
 @pytest.mark.parametrize("simulation_flag", ("dry_run", "plan"))
 def test_prime_sudo_skips_on_simulation(simulation_flag):
     """Dry and plan runs both skip the sudo prompt.

@@ -85,7 +85,6 @@ from .dispatch import (
     warn_jobs_ignored,
 )
 from .execution import CLIError, elapsed_clock, operation_subject
-from .pool import pool
 from .specifier import Solver, Specifier
 from .sudo import diagnose_escalation, inspect_install_root, prime_sudo
 from .tables import (
@@ -239,6 +238,36 @@ def _trail_data(
     return data
 
 
+def _acting_managers(
+    ctx: Context,
+    operation: Operations,
+    selected_managers: Iterable[PackageManager],
+    tied_ids: Iterable[str | None],
+) -> dict[str, PackageManager]:
+    """Map the ID of each manager that a command can run to the manager.
+
+    These are the selected managers, then each one that a specifier names outside
+    the selection, like `gem` in `mpm --pip install pkg:gem/papaya`. A manager gets
+    the options of the run, like `--dry-run`, from the selection, so the named ones
+    go through a selection of their own. It drops none of them, as the user asked
+    for each one by name.
+
+    :param tied_ids: the manager that each specifier names, or `None`.
+    """
+    managers = {manager.id: manager for manager in selected_managers}
+    named_ids = [mid for mid in tied_ids if mid and mid not in managers]
+    if named_ids:
+        for manager in ctx.obj.selected_managers(
+            keep=named_ids,
+            drop=(),
+            drop_not_found=False,
+            drop_unimplemented=False,
+            implements_operation=operation,
+        ):
+            managers[manager.id] = manager
+    return managers
+
+
 def _dispatch_sourced_operation(
     ctx: Context,
     packages_specs: tuple[str, ...],
@@ -275,15 +304,23 @@ def _dispatch_sourced_operation(
         ctx.obj.selected_managers(implements_operation=operation),
     )
     manager_ids = tuple(manager.id for manager in selected_managers)
+    solver = Solver(packages_specs, manager_priority=manager_ids)
+    specs = tuple(solver.resolve_package_specs())
+    managers = _acting_managers(
+        ctx,
+        operation,
+        selected_managers,
+        (spec.manager_id for _package_id, spec in specs),
+    )
 
-    # Authenticate sudo once up front if any selected manager will escalate, so a
+    # Authenticate sudo once up front if any of these managers will escalate, so a
     # password prompt never stalls the concurrent fan-out below. The run reads the
     # inventory to source the specs, and the outdated listing for a report naming
     # what the command left behind.
     reads = [Operations.installed]
     if report_outdated:
         reads.append(Operations.outdated)
-    prime_sudo(ctx, selected_managers, operations=(operation, *reads))
+    prime_sudo(ctx, managers.values(), operations=(operation, *reads))
 
     # Subset of selected managers implementing `installed`, queried to discover which
     # manager(s) a spec untied to one was installed with. A manager with no inventory
@@ -310,8 +347,7 @@ def _dispatch_sourced_operation(
     requested: dict[str, set[str]] = {}
     permits = functools.cache(cooldown_permits)
     unresolved_in_simulation = False
-    solver = Solver(packages_specs, manager_priority=manager_ids)
-    for package_id, spec in solver.resolve_package_specs():
+    for package_id, spec in specs:
         source_manager_ids = set()
         # Use the manager from the spec.
         if spec.manager_id:
@@ -365,7 +401,7 @@ def _dispatch_sourced_operation(
         # two. For upgrade, a manager that cannot honor an active cooldown gets a `⊘`
         # task instead.
         for manager_id in sorted(source_manager_ids):
-            manager = pool.get(manager_id)
+            manager = managers[manager_id]
             if apply_cooldown and not permits(manager):
                 skipped_tasks.append((
                     manager,
@@ -459,6 +495,7 @@ def _cooldown_skip_task(
 
 def tied_install_tasks(
     packages_per_managers: Mapping[str | None, Iterable[Specifier]],
+    managers: Mapping[str, PackageManager],
     failures_lock: threading.Lock,
     unresolved_labels: list[str],
     *,
@@ -479,6 +516,8 @@ def tied_install_tasks(
     unresolved. A manager that cannot honor an active cooldown gets its tied
     packages dropped once, through `_cooldown_skip_task`.
 
+    :param managers: the manager of each ID that a spec is tied to, with the
+        options of the run.
     :param permits: the cooldown gate of the run. `install` passes the gate that
         its priority search reuses, so a manager the cooldown skips warns once.
     :return: the install tasks, then the `⊘` tasks of the managers the cooldown
@@ -492,7 +531,7 @@ def tied_install_tasks(
     for manager_id, package_specs in packages_per_managers.items():
         if not manager_id:
             continue
-        manager = pool.get(manager_id)
+        manager = managers[manager_id]
         permitted = permits(manager)
         for spec in package_specs:
             if permitted:
@@ -560,19 +599,22 @@ def install(ctx, packages_specs):
         f"{' > '.join(map(theme().invoked_command, manager_ids))}",
     )
 
-    # Authenticate sudo once up front if any selected manager will escalate, covering
+    solver = Solver(packages_specs, manager_priority=manager_ids)
+    packages_per_managers = solver.resolve_specs_group_by_managers()
+    unmatched_packages = packages_per_managers.get(None, set())
+    managers = _acting_managers(
+        ctx, Operations.install, selected_managers, packages_per_managers
+    )
+
+    # Authenticate sudo once up front if any of these managers will escalate, covering
     # both the concurrent tied-package fan-out and the sequential priority search below.
     # The run also reads the inventory, for its report and to mark a dependency as
     # explicit.
     prime_sudo(
         ctx,
-        selected_managers,
+        managers.values(),
         operations=(Operations.install, Operations.installed, Operations.search),
     )
-
-    solver = Solver(packages_specs, manager_priority=manager_ids)
-    packages_per_managers = solver.resolve_specs_group_by_managers()
-    unmatched_packages = packages_per_managers.get(None, set())
 
     # Collect the label of every requested spec that no manager could install, to
     # raise a non-zero exit code at the end of the command.
@@ -582,7 +624,11 @@ def install(ctx, packages_specs):
     # decides once per manager.
     permits = functools.cache(cooldown_permits)
     tasks, skipped_tasks = tied_install_tasks(
-        packages_per_managers, failures_lock, unresolved_labels, permits=permits
+        packages_per_managers,
+        managers,
+        failures_lock,
+        unresolved_labels,
+        permits=permits,
     )
     # Frames each manager's installs with two inventory readings (see ChangeReport).
     # The `⊘` tasks of the managers the cooldown skips run no command, so no reading

@@ -1144,9 +1144,8 @@ def mpm(
         config-driven drops that never appear in the trail. Logging on the first call
         only keeps subcommands that never resolve the pool (like `--help`) silent.
 
-        Callers may pass `keep=<ids>` to narrow the selection to a specific
-        subset (for example, the managers that implement a given operation).
-        When provided it overrides the global `user_selection` for that call.
+        Callers may pass `keep=<ids>` to replace the managers that the user
+        selected, and `drop=<ids>` those that the user excluded, for that call.
         They may also pass `drop_aliases=False` to keep a manager that is another
         name of a selected one, which only `--all-managers` does by default.
         """
@@ -1165,11 +1164,10 @@ def mpm(
             else:
                 logging.info("Dropped managers: none.")
             selection_logged = True
-        keep = kwargs.pop("keep", user_selection)
+        kwargs.setdefault("keep", user_selection)
+        kwargs.setdefault("drop", managers_to_remove)
         kwargs.setdefault("drop_aliases", not all_managers)
         return pool.select_managers(
-            keep=keep,
-            drop=managers_to_remove,
             keep_unmaintained=all_managers,
             # Does the manager should raise on error or not.
             stop_on_error=stop_on_error,

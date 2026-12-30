@@ -20,6 +20,7 @@ import inspect
 import itertools
 import threading
 from datetime import timedelta
+from functools import partial
 from importlib import import_module
 from pathlib import Path
 
@@ -29,7 +30,7 @@ from click_extra import LogLevel
 from click_extra.context import JOBS, VERBOSITY_LEVEL
 
 import meta_package_manager
-from meta_package_manager.capabilities import Delegate
+from meta_package_manager.capabilities import Delegate, Operations
 from meta_package_manager.cli import mpm
 from meta_package_manager.cooldown import CooldownPolicy
 from meta_package_manager.dispatch import (
@@ -39,6 +40,7 @@ from meta_package_manager.dispatch import (
 )
 from meta_package_manager.labels import MANAGER_LABEL_GROUPS
 from meta_package_manager.manager import PackageManager
+from meta_package_manager.managers.gem import Gem
 from meta_package_manager.managers.pacman import Pacman
 from meta_package_manager.pool import manager_classes, pool
 
@@ -441,13 +443,34 @@ def test_select_managers_drops_aliases(rpm_host, binaries, kwargs, expected):
     assert tuple(m.id for m in selection) == expected
 
 
-def test_select_managers_sets_the_options_of_a_dropped_alias(fedora_host):
-    """A specifier like `pkg:yum/papaya` runs `yum` outside the selection.
+def test_select_managers_can_keep_a_manager_without_the_operation(fake_pool):
+    """The fake implements no `install`."""
+    select = partial(
+        pool._select_managers,
+        keep=(fake_pool.id,),
+        implements_operation=Operations.install,
+        dry_run=True,
+    )
+    assert list(select()) == []
+    assert not fake_pool.dry_run
+    assert list(select(drop_unimplemented=False)) == [fake_pool]
+    assert fake_pool.dry_run
 
-    A `yum` without the options of the run would ignore `--dry-run`.
-    """
-    assert [m.id for m in pool._select_managers(dry_run=True)] == ["dnf5"]
-    assert pool["yum"].dry_run
+
+def test_select_managers_probes_a_manager_before_its_tag(monkeypatch, stub_run_cli):
+    """A probe that runs later replaces the operation of the manager with its own."""
+    manager = Gem()
+    vars(manager).update(cli_path=Path("gem"), executable=True)
+    stub_run_cli(manager, "4.0.20")
+    monkeypatch.setitem(pool.register, "gem", manager)
+    selection = pool._select_managers(
+        keep=("gem",),
+        drop_not_found=False,
+        implements_operation=Operations.install,
+    )
+    assert list(selection) == [manager]
+    assert str(manager.version) == "4.0.20"
+    assert manager.subject == "gem.install"
 
 
 def test_select_managers_allow_empty_lets_an_empty_selection_through():

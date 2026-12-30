@@ -68,7 +68,7 @@ from meta_package_manager.cli import (
 )
 from meta_package_manager.execution import CLIError
 from meta_package_manager.package import Package
-from meta_package_manager.pool import pool
+from meta_package_manager.pool import ManagerPool, pool
 from meta_package_manager.sudo import UNANSWERED_PROMPT_DETAIL
 
 from .conftest import default_manager_ids
@@ -744,6 +744,74 @@ def test_selector_precedence(invoke, args, expected):
         )
         assert result.exit_code == (0 if listing else 2)
         check_reached_selection(result, expected)
+
+
+# A specifier like `pkg:yum/papaya` runs the manager it names, even outside the
+# selection. That manager gets the options of the run like a selected one.
+
+
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+@pytest.mark.parametrize(
+    ("selection", "manager_id"),
+    (
+        pytest.param((), "yum", id="alias"),
+        pytest.param(("--dnf5",), "yum", id="not-selected"),
+        pytest.param(("--no-yum",), "yum", id="excluded"),
+        pytest.param((), "dnf", id="unavailable"),
+    ),
+)
+def test_dry_run_simulates_the_manager_of_a_specifier(
+    invoke, fedora_host, selection, manager_id, command
+):
+    """The option logs each command of that manager, and runs none."""
+    result = invoke(
+        *selection,
+        "--dry-run",
+        "--no-sudo",
+        command,
+        f"pkg:{manager_id}/papaya",
+        color=False,
+    )
+    assert result.exit_code == 0
+    assert re.search(
+        rf":{manager_id}\.{command}: Dry-run: \$ .*/{manager_id} .*{command} papaya",
+        result.stderr,
+    )
+
+
+def test_manager_of_a_specifier_gets_every_option(invoke, fedora_host):
+    """The control: the run sets each option of the selected manager."""
+    invoke(
+        "--dnf5",
+        "--cooldown",
+        "7 days",
+        "--dry-run",
+        "--no-sudo",
+        "--plan",
+        "--stop-on-error",
+        "--timeout",
+        "77",
+        "remove",
+        "pkg:yum/papaya",
+    )
+    selected, named = pool["dnf5"], pool["yum"]
+    for option in sorted(ManagerPool.ALLOWED_EXTRA_OPTION):
+        value = getattr(selected, option)
+        assert value != getattr(type(selected), option), option
+        assert getattr(named, option) == value, option
+
+
+def test_specifier_names_a_manager_without_the_operation(
+    invoke, fedora_host, monkeypatch
+):
+    """The package fails, and `--dry-run` covers the inventory of the manager too."""
+    fake = FakeManager()
+    monkeypatch.setitem(pool.register, fake.id, fake)
+    monkeypatch.setitem(vars(pool), "all_manager_ids", (*pool.all_manager_ids, fake.id))
+    result = invoke("--dry-run", "install", f"pkg:{fake.id}/papaya", color=False)
+    assert result.exit_code == 1
+    assert f"✘ {fake.id}.install: papaya" in result.stderr
+    assert fake.dry_run
 
 
 def test_bar_plugin_path(invoke):

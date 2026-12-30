@@ -482,6 +482,7 @@ class ManagerPool:
         keep_unsupported: bool = False,
         drop_not_found: bool = True,
         drop_aliases: bool = True,
+        drop_unimplemented: bool = True,
         implements_operation: Operations | None = None,
         **extra_options: bool | int | timedelta | CooldownPolicy | None,
     ) -> Iterator[PackageManager]:
@@ -503,8 +504,9 @@ class ManagerPool:
         name of a selected manager (see {func}`aliased_manager`). It never applies to
         the managers of a `keep` list.
 
-        `implements_operation` filters out managers which do not implements the
-        provided operation.
+        `implements_operation` filters out managers which do not implement the
+        provided operation, unless `drop_unimplemented` is `False`. Each selected
+        manager is also tagged with that operation, as the one it is about to run.
 
         Finally, `extra_options` parameters are fed to manager objects to set some
         additional options.
@@ -558,7 +560,11 @@ class ManagerPool:
         candidates = []
         for manager_id in selected_ids:
             manager = self.register[manager_id]
-            if implements_operation and not implements(manager, implements_operation):
+            if (
+                drop_unimplemented
+                and implements_operation
+                and not implements(manager, implements_operation)
+            ):
                 # An unsupported operation is narration, not a problem: keep it at
                 # INFO (matching the not-available skip below), hidden by the WARNING
                 # default.
@@ -585,8 +591,10 @@ class ManagerPool:
         for manager in candidates:
             manager_id = manager.id
 
-            # Filters out managers whose CLI was not found.
-            if drop_not_found and not manager.available:
+            # Filters out managers whose CLI was not found. Read `available` even for
+            # a manager to keep: its version probe tags the manager with an operation
+            # of its own, which the tag set below must replace.
+            if not manager.available and drop_not_found:
                 reason = manager.unavailable_reason or "unavailable"
                 level = logging.INFO if explicit_selection else logging.DEBUG
                 logging.log(level, f"Skipped: {reason}.", extra={"label": manager_id})
@@ -595,6 +603,15 @@ class ManagerPool:
                 if explicit_selection and (experiment := override_experiment(manager)):
                     logging.log(level, experiment, extra={"label": manager_id})
                 continue
+
+            if drop_aliases and not explicit_selection:
+                original = aliased_manager(manager, candidates)
+                if original:
+                    logging.info(
+                        f"Skipped: same executable as {original.id}.",
+                        extra={"label": manager_id},
+                    )
+                    continue
 
             # Apply manager-level options. Skip a field that the user explicitly
             # overrode via [mpm.overrides.<id>] so the per-manager value keeps
@@ -613,17 +630,6 @@ class ManagerPool:
             manager._active_operation = (
                 implements_operation.name if implements_operation else None
             )
-
-            # Skipped last, once it has its options: a specifier like `pkg:yum/pip`
-            # still runs this manager, and must honor `--dry-run`.
-            if drop_aliases and not explicit_selection:
-                original = aliased_manager(manager, candidates)
-                if original:
-                    logging.info(
-                        f"Skipped: same executable as {original.id}.",
-                        extra={"label": manager_id},
-                    )
-                    continue
 
             yield manager
 

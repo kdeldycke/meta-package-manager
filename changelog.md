@@ -29,6 +29,7 @@
 - [yum] Skip `yum` by default where it runs the same binary as `dnf5` or `dnf`, so each package is listed and upgraded once. Use `--yum` to select it. Closes [#2274](https://github.com/kdeldycke/meta-package-manager/issues/2274).
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
+- [mpm] Fix `install`, `upgrade` and `remove`, which ignored global options like `--dry-run` and `--cooldown` for a manager that only a specifier names, like `pkg:gem/papaya`.
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 - [dnf,dnf5,yum] Fix the change report, which skipped every dependency and showed a release-only upgrade, like `1.0-1` to `1.0-2`, as still outdated. Closes [#2270](https://github.com/kdeldycke/meta-package-manager/issues/2270).
 - [dnf,dnf5,yum] Fix `outdated`, which read the kernel and other install-only packages at an older build, and the change report, which showed their upgrade as still outdated. Closes [#2296](https://github.com/kdeldycke/meta-package-manager/issues/2296).

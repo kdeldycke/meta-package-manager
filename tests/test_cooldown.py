@@ -1155,6 +1155,20 @@ def test_release_introducing_commands_warn_once_per_skipped_manager(
     assert f":{skipped.id}.{command[0]}: Skipped: cannot enforce" in result.stderr
 
 
+@pytest.mark.parametrize("command", ("install", "upgrade"))
+def test_cooldown_gates_the_manager_of_a_specifier(invoke, fedora_host, command):
+    """A specifier like `pkg:yum/papaya` runs a manager outside the selection.
+
+    The gate skips that manager too, and labels its warning with the operation.
+    """
+    result = invoke(
+        "--dnf5", "--cooldown", "7 days", command, "pkg:yum/papaya", color=False
+    )
+    assert result.exit_code == 0
+    assert f":yum.{command}: Skipped: cannot enforce" in result.stderr
+    assert f"⊘ yum.{command}: papaya (cooldown)" in result.stderr
+
+
 class CannedEmerge(Emerge):
     """`emerge` found on any host."""
 

@@ -1559,6 +1559,14 @@ def test_mutating_subcommands_prime_sudo(invoke, fake_pool, args):
     assert prime.called, f"`mpm {args[0]}` did not call prime_sudo"
 
 
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+def test_prime_sudo_covers_the_manager_of_a_specifier(invoke, fedora_host, command):
+    """A specifier like `pkg:yum/papaya` runs a manager outside the selection."""
+    with patch("meta_package_manager.cli_maintenance.prime_sudo") as prime:
+        invoke("--dnf5", "--dry-run", command, "pkg:yum/papaya")
+    assert [manager.id for manager in prime.call_args.args[1]] == ["dnf5", "yum"]
+
+
 def test_restore_primes_sudo(invoke, fake_pool, tmp_path):
     """`restore` fans installs out too, so it also primes sudo up front."""
     toml_file = tmp_path / "backup.toml"
@@ -1601,11 +1609,9 @@ def test_sourced_operation_stamps_active_operation(
     `_active_operation`). This drives the real selection flow and observes the
     stamp from inside the action itself: it fails if the dispatch stops stamping.
     """
-    # The sourced dispatch fetches the acting manager through `pool.get`; return the
-    # fake so a real task is built. `fake-pkg-alpha` is in the fake's installed set,
-    # so an untied spec resolves to it without touching a real binary.
-    monkeypatch.setattr(pool, "get", lambda manager_id: fake_pool)
-    # Cooldown gating is host-dependent; permit unconditionally so the task is built.
+    # `fake-pkg-alpha` is in the fake's installed set, so an untied spec resolves to
+    # it without touching a real binary. Cooldown gating is host-dependent; permit
+    # unconditionally so the task is built.
     monkeypatch.setattr(
         "meta_package_manager.cli_maintenance.cooldown_permits", lambda manager: True
     )

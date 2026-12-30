@@ -1066,3 +1066,83 @@ jobs:
           cat installed-tree.csv
           grep --quiet "^tree," installed-tree.csv
           uv --no-progress run --frozen -- mpm --microdnf remove tree
+
+  pacman-container:
+    name: 🎗️ Drive mpm against pacman
+    # `needs: metadata` gives the Python version and the skip gate, as in `dnf5-container` above.
+    needs:
+      - metadata
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    # The only CI job that drives pacman: no runner image ships it.
+    container:
+      image: archlinux:base
+    permissions:
+      contents: read
+    steps:
+      # The image lacks `git`, which `checkout` needs. Arch Linux supports no partial upgrade, so this step upgrades the
+      # whole image too.
+      - name: Install container prerequisites
+        run: pacman --sync --refresh --sysupgrade --noconfirm git
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          # Pin what CI downloads, as in `dnf5-container` above.
+          version: "0.13.12"
+      - name: Install Python
+        env:
+          PYTHON_VERSION: ${{ fromJSON(needs.metadata.outputs.metadata).latest_stable_python }}
+        run: uv --no-progress venv --python "${PYTHON_VERSION}"
+      - name: Install project
+        run: uv --no-progress sync --frozen --all-extras
+      - name: Report pacman
+        run: uv --no-progress run --frozen -- mpm --pacman managers
+      # CSV rows start with the package ID, where a table's footer names the manager whatever it found.
+      - name: Drive mpm against pacman
+        run: |
+          uv --no-progress run --frozen -- mpm --pacman --verbosity INFO --table-format csv installed > installed.csv
+          cat installed.csv
+          grep --quiet "^pacman," installed.csv
+          uv --no-progress run --frozen -- mpm --pacman --table-format csv search nyancat > search.csv
+          cat search.csv
+          grep --quiet "^nyancat," search.csv
+      # The first step leaves nothing outdated. This one installs an empty package that has the name of a real one and
+      # a lower version, which pacman then lists as outdated.
+      - name: Install an outdated package
+        run: |
+          printf '%s\n' 'pkgname = nyancat' 'pkgver = 0-1' 'arch = any' > .PKGINFO
+          bsdtar --create --zstd --file nyancat-0-1-any.pkg.tar.zst .PKGINFO
+          pacman --upgrade --noconfirm nyancat-0-1-any.pkg.tar.zst
+      # mpm reads `pacman --query --upgrades` until `pacman-contrib` brings `checkupdates`, which needs `fakeroot`.
+      - name: List the outdated package with and without checkupdates
+        run: |
+          uv --no-progress run --frozen -- mpm --pacman --table-format csv outdated > query.csv
+          cat query.csv
+          grep --quiet "^nyancat," query.csv
+          pacman --sync --noconfirm fakeroot pacman-contrib
+          uv --no-progress run --frozen -- mpm --pacman --verbosity INFO --table-format csv outdated \
+            > checkupdates.csv 2> checkupdates.err
+          cat checkupdates.err checkupdates.csv
+          grep --quiet "checkupdates --nocolor" checkupdates.err
+          grep --quiet "^nyancat," checkupdates.csv
+      - name: Upgrade the outdated package
+        run: |
+          uv --no-progress run --frozen -- mpm --pacman upgrade --all
+          pacman --query nyancat > upgraded.txt
+          cat upgraded.txt
+          if grep --quiet "^nyancat 0-1$" upgraded.txt; then exit 1; fi
+      # A package that nothing requires becomes an orphan once it is marked as a dependency.
+      - name: Remove a synthesized orphan
+        run: |
+          pacman --database --asdeps nyancat
+          uv --no-progress run --frozen -- mpm --pacman --table-format csv orphans > orphans.csv
+          cat orphans.csv
+          grep --quiet "^nyancat," orphans.csv
+          uv --no-progress run --frozen -- mpm --pacman cleanup --orphans
+          if pacman --query nyancat; then exit 1; fi
+      - name: Round-trip a package
+        run: |
+          uv --no-progress run --frozen -- mpm --pacman install nyancat
+          pacman --query nyancat
+          uv --no-progress run --frozen -- mpm --pacman remove nyancat
+          if pacman --query nyancat; then exit 1; fi

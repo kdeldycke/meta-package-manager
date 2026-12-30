@@ -19,10 +19,12 @@ from __future__ import annotations
 import json
 import logging
 import re
+from contextlib import contextmanager
 from functools import cached_property
 from operator import methodcaller
 from pathlib import Path
 from typing import ClassVar
+from unittest.mock import patch
 
 from extra_platforms import LINUX_LIKE, MACOS
 
@@ -42,9 +44,15 @@ from ..version import parse_version
 
 TYPE_CHECKING = False
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Generator, Iterable, Iterator
+
+    from click_extra.envvar import TEnvVars
 
     from ..package import Package
+
+
+NO_CLEANUP_FORMULAE = "HOMEBREW_NO_CLEANUP_FORMULAE"
+"""The variable that lists the formulae the cleanup of Homebrew keeps."""
 
 
 class Homebrew(PackageManager):
@@ -917,6 +925,26 @@ class Homebrew(PackageManager):
         """
         return self.build_cli("upgrade", "--quiet", "--yes", package_id)
 
+    @contextmanager
+    def keeping_from_cleanup(self, *formulae: str) -> Generator[None]:
+        """Run a block of `brew` calls that keep `formulae` from its cleanup.
+
+        `HOMEBREW_NO_CLEANUP_FORMULAE` holds a list of formulae names
+        that `brew cleanup`, `brew autoremove` and the cleanup after an install
+        or an upgrade leave in place. A name already on the list, or set by a
+        user in `[mpm.overrides.brew]`, stays on it.
+        """
+        current: TEnvVars = {**(self.extra_env or {})}
+        kept: str = current.get(NO_CLEANUP_FORMULAE) or ""
+        names = {name.strip() for name in kept.split(",") if name.strip()}
+        names.update(formulae)
+        env = {
+            **current,
+            NO_CLEANUP_FORMULAE: ",".join(sorted(names)),
+        }
+        with patch.object(self, "extra_env", env):
+            yield
+
     def remove(self, package_id: str) -> str:
         """Removes a package.
 
@@ -1056,6 +1084,15 @@ class Brew(Homebrew):
 
     post_args = ("--formula",)
 
+    mpm_formula = "meta-package-manager"
+    """The formula that ships the `mpm` this code runs from.
+
+    An upgrade of that formula runs `brew upgrade` from inside the `mpm` it
+    replaces. With the cleanup of Homebrew on, its default, `brew` deletes the
+    old keg while `mpm` still runs from it: the next module `mpm` loads is gone,
+    and the command fails after an upgrade that worked.
+    """
+
     @property
     def orphans(self) -> Iterator[Package]:
         """Fetch formulae installed as dependencies that nothing requires anymore.
@@ -1084,6 +1121,26 @@ class Brew(Homebrew):
             if not line or line.startswith(("==>", "Warning:")):
                 continue
             yield self.package(id=line)
+
+    def upgrade(
+        self,
+        package_id: str | None = None,
+        version: str | None = None,
+        *,
+        outdated_ids: Iterable[str] | None = None,
+    ) -> str:
+        """Upgrade formulae, keeping the one that ships this `mpm` from cleanup.
+
+        ```{note}
+
+        Every upgrade names {attr}`mpm_formula` in `HOMEBREW_NO_CLEANUP_FORMULAE`,
+        so a full upgrade that reaches it is safe too. The variable reaches
+        `brew` alone, and a formula on that list only skips the cleanup.
+
+        ```
+        """
+        with self.keeping_from_cleanup(self.mpm_formula):
+            return super().upgrade(package_id, version, outdated_ids=outdated_ids)
 
 
 class Cask(Homebrew):

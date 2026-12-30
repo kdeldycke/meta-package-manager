@@ -653,3 +653,41 @@ def test_cask_metadata_maps_the_record(monkeypatch, tmp_path, cask, expected):
     ])
 
     assert metadata == expected
+
+
+@pytest.mark.parametrize(
+    ("package_id", "extra_env", "expected"),
+    [
+        # One formula: the upgrade of mpm by name.
+        ("meta-package-manager", None, "meta-package-manager"),
+        # A full upgrade reaches mpm among the outdated formulae.
+        (None, None, "meta-package-manager"),
+        # A user list in [mpm.overrides.brew] stays on it.
+        (None, {"HOMEBREW_NO_CLEANUP_FORMULAE": " jq "}, "jq,meta-package-manager"),
+    ],
+    ids=["one-formula", "all-formulae", "user-list"],
+)
+def test_upgrade_keeps_mpm_from_cleanup(monkeypatch, package_id, extra_env, expected):
+    """The upgrade of the formula that ships mpm keeps its old keg.
+
+    That upgrade runs `brew upgrade` from inside the mpm it replaces, and the
+    cleanup of Homebrew otherwise deletes the keg that still runs. The variable
+    reaches `brew` for the upgrade alone: the manager's own `extra_env` is
+    unchanged after it.
+    """
+    manager = Brew()
+    shipped = dict(Brew.extra_env or {})
+    # The override of the configuration sets the attribute on the instance.
+    manager.__dict__["extra_env"] = {**shipped, **(extra_env or {})}
+    environments = []
+
+    def run(cli, *, extra_env=None):
+        environments.append(extra_env or {})
+        return ""
+
+    monkeypatch.setattr(manager, "run", run)
+    manager.upgrade(package_id)
+
+    assert environments[-1]["HOMEBREW_NO_CLEANUP_FORMULAE"] == expected
+    assert {**shipped, "HOMEBREW_NO_CLEANUP_FORMULAE": expected} == environments[-1]
+    assert Brew.extra_env == shipped

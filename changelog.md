@@ -5,6 +5,7 @@
 > [!WARNING]
 > This version is **not released yet** and is under active development.
 
+- [brew] Keep the old formula of `mpm` from the cleanup of `brew` during an upgrade of `mpm` by `mpm`, which deleted the files of the `mpm` that ran the upgrade.
 - **Breaking:** [aura,dkp-pacman,pacaur,pacman,paru,pikaur,trizen,yay] Remove `sync`, whose refresh of the sync databases without a full upgrade started a partial upgrade, which Arch Linux does not support.
 - [cards] Add `cards`, the package manager of NuTyX, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove`, `sync` and `cleanup` support.
 - [pkgman] Add `pkgman`, the package manager of Haiku, with `installed`, `outdated`, `search`, `install`, `upgrade`, `remove` and `sync` support.

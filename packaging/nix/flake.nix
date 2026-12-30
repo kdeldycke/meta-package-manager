@@ -25,7 +25,7 @@
         let
           pkgs = nixpkgs.legacyPackages.${system};
           python3 = pkgs.python3.override {
-            packageOverrides = import ./overlay.nix { inherit pkgs; };
+            packageOverrides = import ./overlay.nix;
           };
           mpm = pkgs.callPackage ./package.nix {
             python3Packages = python3.pkgs;

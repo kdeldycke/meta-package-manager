@@ -13,7 +13,7 @@
 buildPythonPackage (finalAttrs: {
   pname = "cloup";
   # Bumped by hand: update.py follows the first-party definitions only, and this
-  # file goes away once nixpkgs ships cloup 4.
+  # file goes away once the stable channel ships cloup 4.
   version = "4.0.0";
   pyproject = true;
 

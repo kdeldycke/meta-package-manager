@@ -619,7 +619,7 @@ Declined in {mpm-release}`8.0.0`.
 
 <a name="ppm"></a>
 
-## [`ppm`](https://code.activestate.com/ppm/) ☠️
+## [`ppm`](https://web.archive.org/web/20260905023242/https://code.activestate.com/ppm) ☠️
 
 ActiveState's Perl Package Manager, which ships inside ActivePerl rather than on its own. That distribution's last release is `5.28.1` from 2019-05-30, seven years back, so the manager has had no vehicle since. CPAN itself stays reachable through [`cpan`](managers/cpan.md).
 
@@ -721,7 +721,7 @@ Two carry evidence of their own:
 - `antigravity-cli` is `agy`, whose `agy update` replaces the binary and nothing else ([`generic.rs`](https://github.com/topgrade-rs/topgrade/blob/v17.17.0/src/steps/generic.rs#L3290-L3296)). The same binary also manages plugins, wrapped on their own as [`antigravity-cli-plugins`](managers/antigravity-cli-plugins.md).
 - `zed` does have a catalog of extensions, but nothing outside the editor reaches it: its command line declares no flag to list, install, remove or update one ([`crates/cli/src/main.rs`](https://github.com/zed-industries/zed/blob/v1.21.0/crates/cli/src/main.rs#L67-L156)), and [`topgrade`](managers/topgrade.md) reinstalls the editor alone ([`linux.rs`](https://github.com/topgrade-rs/topgrade/blob/v17.17.0/src/steps/os/linux.rs#L1282-L1357)). The request for such a command line is an open discussion, [zed-industries/zed#49790](https://github.com/zed-industries/zed/discussions/49790), where a `topgrade` maintainer says of that step: "*Only Zed itself though, not the extensions*" ([comment](https://github.com/zed-industries/zed/discussions/49790#discussioncomment-18518653)). Two earlier requests, [zed-industries/zed#12324](https://github.com/zed-industries/zed/issues/12324) and [zed-industries/zed#19906](https://github.com/zed-industries/zed/issues/19906), were closed as not planned in a cleanup of old feature requests, not on their merits. Reassess once the command line can list extensions. Checked against Zed `1.21.0`.
 
-Wikipedia: [Claude Code](https://en.wikipedia.org/wiki/Claude_Code), [Codex CLI](https://en.wikipedia.org/wiki/Codex_CLI), [Deno (software)](https://en.wikipedia.org/wiki/Deno_(software)), [Flutter (software)](https://en.wikipedia.org/wiki/Flutter_(software)), [Fossil (software)](https://en.wikipedia.org/wiki/Fossil_(software)), [Hermes Agent](https://en.wikipedia.org/wiki/Hermes_Agent), [OpenCode](https://en.wikipedia.org/wiki/OpenCode), [Tailscale](https://en.wikipedia.org/wiki/Tailscale), [Typst](https://en.wikipedia.org/wiki/Typst) and [Zed (text editor)](https://en.wikipedia.org/wiki/Zed_(text_editor)).
+Wikipedia: [Claude Code](https://en.wikipedia.org/wiki/Claude_Code), [Deno (software)](https://en.wikipedia.org/wiki/Deno_(software)), [Flutter (software)](https://en.wikipedia.org/wiki/Flutter_(software)), [Fossil (software)](https://en.wikipedia.org/wiki/Fossil_(software)), [Hermes Agent](https://en.wikipedia.org/wiki/Hermes_Agent), [OpenAI Codex](https://en.wikipedia.org/wiki/OpenAI_Codex), [Tailscale](https://en.wikipedia.org/wiki/Tailscale), [Typst](https://en.wikipedia.org/wiki/Typst) and [Zed (text editor)](https://en.wikipedia.org/wiki/Zed_(text_editor)).
 
 Declined in {mpm-release}`8.0.0`.
 

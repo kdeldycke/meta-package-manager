@@ -133,7 +133,7 @@ If you have difficulties to use `pip`, see
 `````
 
 `````{tab-item} pipx
-[`pipx`](https://pipx.pypa.io/latest/install-pipx/) is a great way to install Python applications globally:
+[`pipx`](https://pipx.pypa.io/latest/how-to/install-pipx.html) is a great way to install Python applications globally:
 
 ```{code-block} shell-session
 $ pipx install meta-package-manager

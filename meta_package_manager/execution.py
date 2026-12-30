@@ -767,7 +767,8 @@ class CLIExecutor:
 
     This property must be a tuple of strings, each of which is a valid regular
     expression that must contain a
-    [group](https://docs.python.org/3/library/re.html#index-18) named `<version>`.
+    [group](https://docs.python.org/3/howto/regex.html#non-capturing-and-named-groups)
+    named `<version>`.
 
     The first of these regexes producing a match and returning non-empty `<version>`
     group will be used as the version string of the package manager.

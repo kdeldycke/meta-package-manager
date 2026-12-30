@@ -130,7 +130,7 @@ The SPDX documents [`brew`](managers/brew.md) generates point their `documentNam
 Reports filed while vetting tools for the [benchmark's queue](benchmark.md):
 
 - [marwanhawari/stew#91](https://github.com/marwanhawari/stew/issues/91): `stew install` stops on three interactive prompts, so [`stew`](managers/stew.md) cannot install a package unattended.
-- [lucasgelfond/zerobrew#404](https://github.com/lucasgelfond/zerobrew/issues/404): the `openssl@3` build breaks. An earlier report of Python package install failures ([lucasgelfond/zerobrew#336](https://github.com/lucasgelfond/zerobrew/issues/336)) was fixed within days.
+- [zerobrewhq/zerobrew#404](https://github.com/zerobrewhq/zerobrew/issues/404): the `openssl@3` build breaks. An earlier report of Python package install failures ([zerobrewhq/zerobrew#336](https://github.com/zerobrewhq/zerobrew/issues/336)) was fixed within days.
 
 ### CI infrastructure
 

@@ -738,7 +738,8 @@ class Homebrew(PackageManager):
         tetrio: (TETR.IO) Free-to-play Tetris clone
         ```
 
-        More doc in [`brew search`](https://docs.brew.sh/Manpage#search).
+        More doc in
+        [`brew search`](https://docs.brew.sh/Manpage#search--s-options-textregex-).
         """
         # Keep track of package IDs already matched by the first extended search pass.
         matched_ids = set()
@@ -1013,7 +1014,8 @@ class Homebrew(PackageManager):
         Removing: ~/Library/Logs/Homebrew/libcbor... (64B)
         ```
 
-        More doc in [`brew cleanup`](https://docs.brew.sh/Manpage#cleanup).
+        More doc in
+        [`brew cleanup`](https://docs.brew.sh/Manpage#cleanup-options-formulacask-).
         """
         self.run_cli(
             "cleanup", "--quiet", "--scrub", "--prune=all", auto_post_args=False

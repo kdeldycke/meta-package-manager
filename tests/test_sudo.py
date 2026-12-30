@@ -1486,7 +1486,7 @@ def test_inspect_install_root_names_an_unknown_owner_by_uid(monkeypatch, tmp_pat
 @pytest.mark.parametrize(
     ("manager_id", "expected_argv"),
     (
-        pytest.param("npm", ("prefix",), id="npm"),
+        pytest.param("npm", (*pool["npm"].pre_args, "prefix"), id="npm"),
         pytest.param("gem", ("environment", "gemdir"), id="gem"),
         pytest.param(
             "pip",
@@ -1498,21 +1498,21 @@ def test_inspect_install_root_names_an_unknown_owner_by_uid(monkeypatch, tmp_pat
 def test_install_root_probes_run_the_documented_verb(manager_id, expected_argv):
     """Each override resolves its root through its own discovery verb.
 
-    Forced to run for real (`force_exec`), like the version probe.
+    Forced to run for real, like the version probe, even in a dry run. The stub
+    sits under `run_cli`, so the arguments are the ones the tool gets.
     """
     manager = type(pool[manager_id])()
+    manager.cli_path = Path("/fake/bin/tool")
+    manager.dry_run = True
     calls = []
 
-    def fake_run_cli(*args, **kwargs):
-        calls.append((args, kwargs))
+    def fake_run(*args, **kwargs):
+        calls.append((args, manager.dry_run))
         return "/fake/root\n"
 
-    manager.run_cli = fake_run_cli
+    manager.run = fake_run
     assert manager.install_root == Path("/fake/root")
-    assert len(calls) == 1
-    args, kwargs = calls[0]
-    assert args == expected_argv
-    assert kwargs.get("force_exec") is True
+    assert calls == [((str(manager.cli_path), *expected_argv), False)]
 
 
 # Escalator selection: which binary drives the escalation, and how each dialect

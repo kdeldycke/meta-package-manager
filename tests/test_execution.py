@@ -977,6 +977,53 @@ def test_run_registers_live_process_then_discards_it():
 # in test_sudo.py; these exercise the wrapping and failure-hint paths of execution.py.
 
 
+def test_build_cli_empty_override_drops_its_set(monkeypatch):
+    """An empty override leaves its set out, where `None` keeps it."""
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "pre_cmds", ("pre-cmd",))
+    monkeypatch.setattr(manager, "pre_args", ("--pre-arg",))
+    monkeypatch.setattr(manager, "post_args", ("--post-arg",))
+    cli = str(manager.cli_path)
+    assert manager.build_cli("list") == (
+        "pre-cmd",
+        cli,
+        "--pre-arg",
+        "list",
+        "--post-arg",
+    )
+    assert manager.build_cli("list", override_pre_cmds=()) == (
+        cli,
+        "--pre-arg",
+        "list",
+        "--post-arg",
+    )
+    assert manager.build_cli("list", override_pre_args=()) == (
+        "pre-cmd",
+        cli,
+        "list",
+        "--post-arg",
+    )
+    assert manager.build_cli("list", override_post_args=()) == (
+        "pre-cmd",
+        cli,
+        "--pre-arg",
+        "list",
+    )
+
+
+def test_run_cli_empty_env_override_drops_the_env(monkeypatch):
+    """An empty `override_extra_env` leaves `extra_env` out, where `None` keeps it."""
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "extra_env", {"FRUIT": "apple"})
+    seen = []
+    monkeypatch.setattr(
+        manager, "run", lambda *args, extra_env, **kwargs: seen.append(extra_env)
+    )
+    manager.run_cli("list", override_extra_env=None)
+    manager.run_cli("list", override_extra_env={})
+    assert seen == [{"FRUIT": "apple"}, {}]
+
+
 def test_build_cli_escalates_with_sudo_n_when_policy_on():
     """A privileged op escalates to `sudo --non-interactive` on the manager's opt-in.
 

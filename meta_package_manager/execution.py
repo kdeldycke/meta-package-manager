@@ -2274,6 +2274,8 @@ class CLIExecutor:
         * `override_pre_args=tuple()`
         * `override_post_args=tuple()`
 
+        An empty tuple is an override too: it leaves its set out of the command.
+
         On UNIX, an operation marked privileged (`sudo=True`) is escalated only when
         the per-manager policy opts in ({attr}`sudo`, falling back to
         {attr}`default_sudo`). It is then run through [sudo](https://www.sudo.ws)
@@ -2330,7 +2332,7 @@ class CLIExecutor:
             assert escalator is not None
             params.extend(escalator.escalate_args)
             params.extend(escalator.supported_options())
-        elif override_pre_cmds:
+        elif override_pre_cmds is not None:
             params.extend(override_pre_cmds)  # ty: ignore[invalid-argument-type]
         elif auto_pre_cmds:
             params.extend(self.pre_cmds)
@@ -2340,7 +2342,7 @@ class CLIExecutor:
         else:
             params.append(self.cli_path)
 
-        if override_pre_args:
+        if override_pre_args is not None:
             params.extend(override_pre_args)  # ty: ignore[invalid-argument-type]
         elif auto_pre_args:
             params.extend(self.pre_args)
@@ -2350,7 +2352,7 @@ class CLIExecutor:
 
         params.extend(self.active_extra_args(auto_extra_args))
 
-        if override_post_args:
+        if override_post_args is not None:
             params.extend(override_post_args)  # ty: ignore[invalid-argument-type]
         elif auto_post_args:
             params.extend(self.post_args)
@@ -2414,7 +2416,7 @@ class CLIExecutor:
 
         # Prepare the full list of CLI arguments.
         extra_env = None
-        if override_extra_env:
+        if override_extra_env is not None:
             extra_env = override_extra_env
         elif auto_extra_env:
             extra_env = self.extra_env

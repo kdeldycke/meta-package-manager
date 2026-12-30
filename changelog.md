@@ -32,6 +32,7 @@
 - [dnf,dnf5,yum] Fix `outdated`, which read the kernel and other install-only packages at an older build, and the change report, which showed their upgrade as still outdated. Closes [#2296](https://github.com/kdeldycke/meta-package-manager/issues/2296).
 - [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds, removes or keeps.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
+- [pip] Fix `doctor`, which counted an error for `pip` on each run and never showed the folder that `pip` installs into.
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.
 - [mpm] Note in the Nix install instructions that `mpm` landed in nixpkgs, and give the command that installs it once the unstable channels ship it.

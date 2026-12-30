@@ -1393,6 +1393,25 @@ def test_cli_cooldown_legacy_config_spelling(tmp_path, invoke):
     assert "[mpm.cooldown] period" in result.stderr
 
 
+@pytest.mark.parametrize(
+    ("value", "reason"),
+    (
+        ('"soon"', "'soon' is not a valid duration"),
+        # A posture only goes in the table.
+        ('"enforce"', "'enforce' is not a valid duration"),
+        ("7", "expected a table or a duration string, got int"),
+        ('["1 week"]', "expected a table or a duration string, got list"),
+    ),
+)
+def test_cli_cooldown_legacy_config_rejects(tmp_path, invoke, value, reason):
+    """A wrong value outside the table gives the error of a wrong table."""
+    conf = tmp_path / "config.toml"
+    conf.write_text(f"[mpm]\ncooldown = {value}\n", encoding="UTF-8")
+    result = invoke("--config", str(conf), "managers")
+    assert result.exit_code == 1
+    assert f"Configuration validation error: mpm.cooldown: {reason}" in result.stderr
+
+
 def test_cli_cooldown_config_policy_without_period(tmp_path, invoke):
     """A standing posture without a window is rejected at load time."""
     conf = tmp_path / "config.toml"

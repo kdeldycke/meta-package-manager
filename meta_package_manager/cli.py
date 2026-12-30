@@ -1044,7 +1044,13 @@ def mpm(
     # Resolve the release-age gate axis by axis: the --cooldown flag carries
     # either a window or a posture and inherits the other axis from the
     # [mpm.cooldown] configuration table (see meta_package_manager.cooldown).
-    cooldown_settings = parse_cooldown_section(cooldown_section(ctx))
+    try:
+        cooldown_settings = parse_cooldown_section(cooldown_section(ctx))
+    except (TypeError, ValueError) as error:
+        # The load-time validator only sees a table: any other wrong value ends
+        # the run here, with the message and the exit code of that validator.
+        logging.critical(f"Configuration validation error: mpm.cooldown: {error}")
+        ctx.exit(1)
     cooldown_window, cooldown_policy = resolve_cooldown(cooldown, cooldown_settings)
     if cooldown_settings.legacy:
         # The load-time validator never sees the deprecated string spelling

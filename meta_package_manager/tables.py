@@ -99,6 +99,11 @@ class PackageOutcome(StrEnum):
     REMOVED = "removed"
     """Present before the command, gone after it."""
 
+    KEPT = "kept"
+    """Installed before and after the command, beside a version of the same
+    package that it added or removed: like the older build an upgrade leaves
+    installed."""
+
     COOLDOWN = "cooldown"
     """Still outdated because the release-age cooldown holds it back.
 
@@ -130,16 +135,18 @@ PACKAGE_OUTCOME_GLYPHS: dict[PackageOutcome, str] = {
     PackageOutcome.DOWNGRADED: "⏪",
     PackageOutcome.INSTALLED: "🆕",
     PackageOutcome.REMOVED: "🗑️",
+    PackageOutcome.KEPT: "⚓",
     PackageOutcome.COOLDOWN: "⏸️",
     PackageOutcome.NO_PASSWORD: "🔑",
     PackageOutcome.STILL_OUTDATED: "⏳",
 }
 """The glyph leading each {class}`PackageOutcome` in the report table.
 
-All but two come from the legend repomatic's dependency reports use for the
+All but three come from the legend repomatic's dependency reports use for the
 same moves (🆙 updated, ⏪ stepped back, 🆕 new, 🗑️ removed, ⏸️ held back by
-cooldown), so a reader of both reads one legend. The other two have no
-counterpart there: 🔑 marks the password the upgrade waited for, and ⏳ a
+cooldown), so a reader of both reads one legend. The other three have no
+counterpart there: ⚓ marks a version that stays installed beside one the
+command added or removed, 🔑 the password the upgrade waited for, and ⏳ a
 package whose upgrade is still pending for another cause.
 
 Only the table carries them. The serialized report and the trail line keep the

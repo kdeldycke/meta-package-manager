@@ -522,7 +522,7 @@ def test_install_only_package_upgrade(monkeypatch):
     """`outdated` reads an install-only package at its newest build.
 
     The change report reads each build: the upgrade adds `7.3.11-1` beside the
-    older builds and drops `7.3.8-1`, and the two builds it keeps get no row.
+    older builds, drops `7.3.8-1`, and keeps `7.3.9-1` and `7.3.10-1`.
     Read from the full `--installed` listing, `outdated` took the last build
     listed, `7.3.9-1`, as the installed one, and the report showed the upgrade
     to `7.3.11-1` as still outdated.
@@ -560,6 +560,8 @@ def test_install_only_package_upgrade(monkeypatch):
         for row in rows
     ] == [
         ("plum", "7.3.8-1", "", PackageOutcome.REMOVED.value),
+        ("plum", "7.3.9-1", "7.3.9-1", PackageOutcome.KEPT.value),
+        ("plum", "7.3.10-1", "7.3.10-1", PackageOutcome.KEPT.value),
         ("plum", "", "7.3.11-1", PackageOutcome.INSTALLED.value),
     ]
 

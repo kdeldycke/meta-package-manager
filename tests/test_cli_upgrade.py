@@ -530,14 +530,19 @@ def test_upgrade_outcomes_without_an_outdated_listing():
             ("7.3.10-1", "7.3.8-1", "7.3.9-1"),
             ("7.3.10-1", "7.3.11-1", "7.3.9-1"),
             ("7.3.10-1", "7.3.11-1"),
-            [("7.3.8-1", "", "removed"), ("", "7.3.11-1", "installed")],
+            [
+                ("7.3.8-1", "", "removed"),
+                ("7.3.9-1", "7.3.9-1", "kept"),
+                ("7.3.10-1", "7.3.10-1", "kept"),
+                ("", "7.3.11-1", "installed"),
+            ],
             id="builds-rotated",
         ),
         pytest.param(
             ("20.10.0",),
             ("20.10.0", "22.0.0"),
             ("20.10.0", "22.0.0"),
-            [("", "22.0.0", "installed")],
+            [("20.10.0", "20.10.0", "kept"), ("", "22.0.0", "installed")],
             id="version-added",
         ),
         pytest.param(
@@ -551,7 +556,7 @@ def test_upgrade_outcomes_without_an_outdated_listing():
             ("1.0", "2.0"),
             ("2.0",),
             None,
-            [("1.0", "", "removed")],
+            [("1.0", "", "removed"), ("2.0", "2.0", "kept")],
             id="version-dropped",
         ),
         pytest.param(
@@ -566,10 +571,11 @@ def test_upgrade_outcomes_without_an_outdated_listing():
 def test_upgrade_outcomes_of_a_package_at_several_versions(
     before, after, expected, outcomes
 ):
-    """A package listed at several versions gets a row per version that moved.
+    """A package listed at several versions gets a row per version once one moved.
 
     An added version is `installed`, never `upgraded`: the older version it
-    would read as replacing stays installed. A version that stays gets no row.
+    would read as replacing stays installed, as a `kept` row says. The rows run
+    from the oldest version to the newest, whatever the listing order.
     """
     announced = {"plum": _package("plum", *expected)} if expected else None
     rows = package_outcomes(
@@ -616,6 +622,11 @@ def test_upgrade_outcomes_pair_each_architecture():
             "2 upgraded, 1 installed",
         ),
         (UPGRADE_RESULTS, ("installed",), "nothing upgraded, 1 installed"),
+        (
+            UPGRADE_RESULTS,
+            ("removed", "kept", "installed"),
+            "nothing upgraded, 1 installed",
+        ),
         (
             UPGRADE_RESULTS,
             ("cooldown", "still outdated", "still outdated"),

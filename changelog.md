@@ -30,7 +30,7 @@
 - [dnf,dnf5,yum] Fix `outdated`, which listed a package once per newer build that the repositories keep.
 - [dnf,dnf5,yum] Fix the change report, which skipped every dependency and showed a release-only upgrade, like `1.0-1` to `1.0-2`, as still outdated. Closes [#2270](https://github.com/kdeldycke/meta-package-manager/issues/2270).
 - [dnf,dnf5,yum] Fix `outdated`, which read the kernel and other install-only packages at an older build, and the change report, which showed their upgrade as still outdated. Closes [#2296](https://github.com/kdeldycke/meta-package-manager/issues/2296).
-- [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds or removes.
+- [asdf,dnf,dnf5,mise,mpm,pmerge,yum] Fix the change report of a package installed at several versions, which showed one version only: it lists each version that a command adds, removes or keeps.
 - [soar] Fix version detection, which never matched the `soar-cli` version line, and read the `installed` and `search` output of soar `0.14.0` and later, the new floor. Closes [#2268](https://github.com/kdeldycke/meta-package-manager/issues/2268).
 - [mpm] Fix the self-install commands of the install page, which listed `mpm --choco install` although the Chocolatey community repository rejected `mpm`.
 - [mpm] Remove the Guix definition of the repository, and drop `mpm --guix install` from the self-install commands while Guix ships the crashing `7.6.1`.

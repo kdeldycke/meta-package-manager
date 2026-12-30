@@ -1628,13 +1628,13 @@ def _version_outcomes(
 ) -> list[dict[str, object]]:
     """The rows of a package that a reading lists at several versions.
 
-    The two readings are compared version by version. See
-    {func}`package_outcomes`.
+    The two readings are compared version by version, and the rows run from the
+    oldest version to the newest. See {func}`package_outcomes`.
     """
     old_versions = {str(package.installed_version) for package in olds}
     new_versions = {str(package.installed_version) for package in news}
-    rows = [
-        _outcome_row(package, package.installed_version, None, PackageOutcome.REMOVED)
+    dropped = [
+        package
         for package in olds
         if str(package.installed_version) not in new_versions
     ]
@@ -1643,10 +1643,20 @@ def _version_outcomes(
         for package in news
         if str(package.installed_version) not in old_versions
     ]
-    rows.extend(
-        _outcome_row(package, None, package.installed_version, PackageOutcome.INSTALLED)
-        for package in added
-    )
+    rows = []
+    if dropped or added:
+        for package in sorted(
+            (*dropped, *news),
+            key=lambda package: TokenizedString(str(package.installed_version)),
+        ):
+            version = package.installed_version
+            if str(version) not in new_versions:
+                pair, status = (version, None), PackageOutcome.REMOVED
+            elif str(version) not in old_versions:
+                pair, status = (None, version), PackageOutcome.INSTALLED
+            else:
+                pair, status = (version, version), PackageOutcome.KEPT
+            rows.append(_outcome_row(package, *pair, status))
     if announced is not None and news and not added:
         rows.append(
             _left_behind(
@@ -1738,10 +1748,11 @@ def package_outcomes(
 
     A package that a reading lists at several versions, like a tool that `asdf`
     keeps at two versions or the builds of the kernel that DNF keeps, is
-    compared version by version. Each version the command added is `installed`,
-    each version it dropped is `removed`, and a version it kept gets no row. An
-    `upgraded` row would say that the new version replaced the old one, which
-    stays installed. Such a package gets its `cooldown`, `no password` or
+    compared version by version. When the command added or removed one of its
+    versions, each version it added is `installed`, each version it dropped is
+    `removed`, and each version that stays installed is `kept`. An `upgraded`
+    row would say that the new version replaced the old one, which stays
+    installed. Such a package gets its `cooldown`, `no password` or
     `still outdated` row when the command added none of its versions, from the
     version that `expected` names. Each architecture of a multilib package is
     compared on its own.

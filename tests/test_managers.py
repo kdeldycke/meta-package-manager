@@ -929,6 +929,7 @@ CANONICAL_ATTRS = (
     "version_from_stderr",
     # Failure gate.
     "stderr_noise",
+    "start_failure_code",
     # Behavior toggles and platform specifics.
     "stop_on_error",
     "dry_run",

@@ -59,6 +59,7 @@ from meta_package_manager.execution import (
     PROGRESS_EVENTS,
     READ_ONLY_TIMEOUT,
     SPINNER_DELAY,
+    START_ATTEMPTS,
     UNRUNNABLE_ERRNOS,
     UNRUNNABLE_WINERRORS,
     VERSION_PROBE,
@@ -2060,6 +2061,17 @@ def windows_error(code):
     return error
 
 
+def finished(code, output="", error=""):
+    """What `run_cli` returns for a command that ended."""
+    return subprocess.CompletedProcess((), code, output, error)
+
+
+@pytest.fixture
+def no_start_pause(monkeypatch):
+    """Start a CLI again with no pause between the attempts."""
+    monkeypatch.setattr(execution, "START_PAUSE", 0)
+
+
 @pytest.mark.parametrize(
     "refusal",
     (
@@ -2073,7 +2085,7 @@ def windows_error(code):
         ),
     ),
 )
-def test_unrunnable_cli_degrades_instead_of_crashing(refusal, caplog):
+def test_unrunnable_cli_degrades_instead_of_crashing(refusal, caplog, no_start_pause):
     """A CLI that cannot be spawned marks its manager unavailable and yields "".
 
     mpm probes every manager it can see, so one unrunnable binary anywhere on
@@ -2103,7 +2115,9 @@ def test_unrunnable_cli_degrades_instead_of_crashing(refusal, caplog):
         pytest.param(False, False, id="tolerant"),
     ),
 )
-def test_a_command_that_cannot_start_fails(caplog, must_succeed, stop_on_error):
+def test_a_command_that_cannot_start_fails(
+    caplog, no_start_pause, must_succeed, stop_on_error
+):
     """A command that never ran is a failure, not a success with no output.
 
     The version probe does not catch every refusal: Windows can start `winget` for
@@ -2140,3 +2154,57 @@ def test_a_refusal_caused_by_the_machine_propagates(error):
     ):
         FakeManager().run("papaya")
     assert caught.value is error
+
+
+@pytest.mark.parametrize("operation", (VERSION_PROBE, "installed", "install"))
+def test_a_cli_kept_from_starting_is_started_again(
+    monkeypatch, no_start_pause, operation
+):
+    """Another process can keep a CLI from starting, for a moment only."""
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "start_failure_code", 8)
+    attempts = (windows_error(1920), finished(8), finished(0, "papaya 1.0.0"))
+    with (
+        patch("meta_package_manager.execution.run_cli", side_effect=attempts) as spawn,
+        manager.acting_as(operation),
+    ):
+        assert manager.run("papaya") == "papaya 1.0.0"
+    assert spawn.call_count == len(attempts)
+    assert manager.executable is True
+    assert manager.cli_errors == []
+
+
+def test_a_cli_that_always_stops_at_its_start_fails(monkeypatch, no_start_pause):
+    """Its silent `<stderr>` is no sign of an empty inventory."""
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "start_failure_code", 8)
+    with (
+        patch(
+            "meta_package_manager.execution.run_cli", return_value=finished(8)
+        ) as spawn,
+        manager.acting_as("installed"),
+    ):
+        assert manager.run("papaya") == ""
+    assert spawn.call_count == START_ATTEMPTS
+    (error,) = manager.cli_errors
+    assert error.diagnosis == "Exited 8 with no output."
+
+
+@pytest.mark.parametrize(
+    "result",
+    (
+        pytest.param(finished(8, "Remove papaya."), id="output"),
+        pytest.param(finished(8, "", "No papaya."), id="error"),
+        pytest.param(finished(1), id="other-code"),
+    ),
+)
+def test_a_cli_that_started_runs_once(monkeypatch, no_start_pause, result):
+    """A second run could repeat the work that the first one did."""
+    manager = FakeManager()
+    monkeypatch.setattr(manager, "start_failure_code", 8)
+    with (
+        patch("meta_package_manager.execution.run_cli", return_value=result) as spawn,
+        manager.acting_as("remove"),
+    ):
+        manager.run("papaya")
+    assert spawn.call_count == 1

@@ -34,6 +34,7 @@
 - [mpm] Fix the start of `mpm`, which crashed on an AppleDouble `._*.toml` file that a macOS archive adds next to a bundled definition.
 - [mpm,winget] Fix every command on Windows, which crashed when the system refused to start a manager, like a busy `winget` or a CLI that a group policy blocks.
 - [mpm] Fix the commands that change packages, which reported a success when the system could not start the command of a manager.
+- [winget] Fix every command that runs while another program starts `winget`, which skipped `winget` or read an empty inventory without an error.
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
 - [mpm] Fix `install`, `upgrade` and `remove`, which ignored global options like `--dry-run` and `--cooldown` for a manager that only a specifier names, like `pkg:gem/papaya`.
 - [mpm] Fix `install`, `upgrade` and `remove`, which ran a broken command or crashed, instead of failing, for a specifier like `pkg:volta/papaya` on a host without that manager.

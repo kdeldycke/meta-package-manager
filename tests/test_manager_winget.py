@@ -21,10 +21,14 @@ These tests cover the pure-Python parsing/regex logic. They do not invoke
 
 from __future__ import annotations
 
+import subprocess
+from pathlib import Path
 from textwrap import dedent
+from unittest.mock import patch
 
 import pytest
 
+from meta_package_manager import execution
 from meta_package_manager.managers.winget import WinGet
 
 
@@ -70,6 +74,20 @@ def test_store_id_re_matches(package_id):
 )
 def test_store_id_re_rejects(package_id):
     assert WinGet._store_id_re.match(package_id) is None
+
+
+def test_version_probe_passes_a_clash_of_two_starts(winget, monkeypatch):
+    """`mpm` keeps a `winget` that another process starts at the same moment."""
+    vars(winget).update(supported=True, cli_path=Path("winget.exe"), executable=True)
+    monkeypatch.setattr(execution, "START_PAUSE", 0)
+    # On Windows, `mpm` would stop the server of a real `winget`.
+    monkeypatch.setattr(winget, "windows_processes_to_cleanup", ())
+    attempts = (
+        subprocess.CompletedProcess((), 0x8A150001, "", ""),
+        subprocess.CompletedProcess((), 0, "v1.29.290\n", ""),
+    )
+    with patch("meta_package_manager.execution.run_cli", side_effect=attempts):
+        assert str(winget.version) == "1.29.290"
 
 
 def test_parse_details_ignores_indented_upgrade_line(winget):

@@ -156,6 +156,19 @@ class WinGet(PackageManager):
     ```
     """
 
+    start_failure_code = 0x8A150001
+    """The code of a `winget` that started in the same millisecond as another one.
+
+    winget opens its log file [before it reads its
+    arguments](https://github.com/microsoft/winget-cli/blob/4e875302f931552ca1314c38b14ed66814d6206b/src/AppInstallerCLICore/Core.cpp#L119-L146).
+    The name of that file ends on the millisecond of the start, and [no second
+    process can write to
+    it](https://github.com/microsoft/winget-cli/blob/4e875302f931552ca1314c38b14ed66814d6206b/src/AppInstallerCommonCore/FileLogger.cpp#L168-L188).
+    So the second `winget` [exits with `APPINSTALLER_CLI_ERROR_INTERNAL_ERROR` and
+    prints
+    nothing](https://github.com/microsoft/winget-cli/blob/4e875302f931552ca1314c38b14ed66814d6206b/src/AppInstallerCLICore/Core.cpp#L206-L211).
+    """
+
     windows_creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0)
     """Detach winget from the calling process's console.
 

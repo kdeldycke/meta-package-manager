@@ -57,6 +57,7 @@ import json
 import logging
 import math
 import os
+import random
 import re
 import shlex
 import shutil
@@ -124,6 +125,15 @@ if TYPE_CHECKING:
     from .sudo import Escalator
     from .version import TokenizedString
 
+BUSY_WINERROR: Final = 1920
+"""The Windows error code of a start that can pass a moment later.
+
+`ERROR_CANT_ACCESS_FILE`: Windows refuses to start `winget` with it while other
+processes start `winget`. It can also refuse for good, so the code is one of the
+{data}`UNRUNNABLE_WINERRORS` too, for a CLI refused at each of its
+{data}`START_ATTEMPTS`.
+"""
+
 DIAGNOSIS_HEAD_LINES: Final = 3
 """Leading lines of a failed command's report relayed at `WARNING`.
 
@@ -140,6 +150,25 @@ Most CLIs conclude with their actual error, so the tail is where the diagnosis
 lives; the cap keeps a verbose failure (a source build's compiler spew) from
 flooding the default view. The raw streams are always available in full, live,
 at `DEBUG`.
+"""
+
+START_ATTEMPTS: Final = 5
+"""How many times to start a CLI that another process keeps from starting.
+
+Windows can refuse the start ({data}`BUSY_WINERROR`), or the CLI can stop before
+it reads its command
+({attr}`~meta_package_manager.execution.CLIExecutor.start_failure_code`). Neither
+changes the system, so an install is as safe to start again as a query.
+
+Of 96 `winget` processes that started 24 at a time, all passed with five attempts.
+With two attempts 13 failed, and with one attempt 89 (winget `1.29.290`).
+"""
+
+START_PAUSE: Final = 0.2
+"""Longest pause between two of the {data}`START_ATTEMPTS`, in seconds.
+
+Each pause is random. After a fixed one, the processes that kept each other from
+starting would all start again at the same moment.
 """
 
 UNRUNNABLE_ERRNOS: Final[frozenset[int]] = frozenset({
@@ -177,9 +206,6 @@ UNRUNNABLE_WINERRORS: Final[frozenset[int]] = frozenset({
 
 CPython has no `errno` for them. It gives them all `EINVAL`, which it also gives to
 the codes that describe the machine, so the set holds the codes themselves.
-
-`1920` can pass: Windows refuses to start `winget` with it while other processes
-start `winget`, and accepts the same command a moment later.
 """
 
 WIN_DEFAULT_PATHEXT: Final = ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WS;.MSC"
@@ -927,6 +953,16 @@ class CLIExecutor:
     reads as a status, the way a silent `<stderr>` already does, and the
     diagnosis of a real failure keeps only the lines that explain it. The run
     snapshot keeps the whole stream. `None` keeps every line.
+    """
+
+    start_failure_code: int | None = None
+    """Exit code of a CLI that stopped before it read its command.
+
+    A run that ends on this code with no output did nothing, so
+    {meth}`~meta_package_manager.execution.CLIExecutor.run` starts it again, up to
+    {data}`~meta_package_manager.execution.START_ATTEMPTS` times in all. If the last
+    attempt ends the same way, the run is a failure, although its `<stderr>` is
+    empty. `None` names no such code.
     """
 
     stop_on_error: bool = False
@@ -2071,14 +2107,17 @@ class CLIExecutor:
         # non-zero exit is a genuine failure even when the tool reported it on
         # <stdout> and left <stderr> empty: steamcmd prints "not logged in to
         # Steam" this way on Windows, so a failed install was mistaken for a
-        # success. For them the <stderr> condition is dropped.
+        # success. For them the <stderr> condition is dropped. So it is for a
+        # CLI that stopped before it read its command: see `start_failure_code`.
         if error and self.stderr_noise:
             noise = self.stderr_noise
             error = "\n".join(
                 line for line in error.splitlines() if not noise.search(line)
             ).strip()
         strict = self.stop_on_error and not must_succeed
-        failed = bool(code) if strict else bool(code and error)
+        failed = bool(code) and (
+            strict or bool(error) or self._stopped_at_start(code, output, error)
+        )
         if failed:
             exception = CLIError(code, output, error)
             # The tool's own `sudo` stopped waiting for a password: the same
@@ -2201,7 +2240,7 @@ class CLIExecutor:
             start = time.monotonic()
             try:
                 with spinner:
-                    result = run_cli(
+                    result = self._start(
                         clean_args,
                         input=YES_ANSWERS if answer_yes else None,
                         extra_env={**FORCED_LOCALE_ENV, **(extra_env or {})},
@@ -2301,6 +2340,42 @@ class CLIExecutor:
             return None
         self._cleanup_windows_processes()
         return result.returncode, result.stdout or "", result.stderr or ""
+
+    def _start(
+        self,
+        clean_args: tuple[str, ...],
+        **options: Any,
+    ) -> subprocess.CompletedProcess[str]:
+        """Call {func}`~click_extra.execution.run_cli` until the CLI starts.
+
+        Starts it again while another process keeps it from starting, as
+        {data}`START_ATTEMPTS` describes. The last attempt returns or raises
+        whatever it meets.
+        """
+        for _ in range(START_ATTEMPTS - 1):
+            try:
+                result = run_cli(clean_args, **options)
+            except OSError as ex:
+                if getattr(ex, "winerror", None) != BUSY_WINERROR:
+                    raise
+            else:
+                if not self._stopped_at_start(
+                    result.returncode, result.stdout, result.stderr
+                ):
+                    return result
+            logging.debug(
+                f"{clean_args[0]} did not start. Start it again.",
+                extra={"label": self.subject},
+            )
+            time.sleep(random.uniform(0, START_PAUSE))
+        return run_cli(clean_args, **options)
+
+    def _stopped_at_start(self, code: int, output: str, error: str) -> bool:
+        """Did the CLI stop before it read its command?
+
+        See {attr}`start_failure_code`.
+        """
+        return code == self.start_failure_code and not (output or error)
 
     def _relay_failure(
         self,

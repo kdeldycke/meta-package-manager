@@ -1109,8 +1109,6 @@ def test_progress_events_leave_the_line_of_an_unanswered_prompt(
 @pytest.mark.parametrize("level", (logging.DEBUG, logging.INFO))
 def test_progress_events_leave_the_log_alone(monkeypatch, caplog, level):
     """A command logs the same records with and without the events."""
-    # Logged once per process, so by the first call alone.
-    execution._disclose_forced_locale()
 
     def records(enabled):
         monkeypatch.setattr(PROGRESS_EVENTS, "enabled", enabled)
@@ -1128,6 +1126,8 @@ def test_progress_events_leave_the_log_alone(monkeypatch, caplog, level):
             for record in caplog.records
         )
 
+    # The first command also logs the lines that mpm writes once per process.
+    records(False)
     silent = records(False)
     assert records(True) == silent
     assert any(message == "peeled" for *_, message in silent) is (

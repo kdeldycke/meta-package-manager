@@ -299,7 +299,7 @@ wheels = [
 
 [[package]]
 name = "click-extra"
-version = "10.6.0"
+version = "10.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
@@ -310,9 +310,9 @@ dependencies = [
     { name = "wcmatch", version = "13.0.2", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11.5'" },
     { name = "wcwidth" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/fa/c9/9df67fdca51e3bf6492d1052498fd1dddc72ba5c79d49109294f7b4c2e52/click_extra-10.6.0.tar.gz", hash = "sha256:441dbec809c19536250adb1a27e7c0d697fff00d85ef498ba505112d4aca8ed7", size = 2141504, upload-time = "2026-12-21T15:29:33.744Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/72/54/8ef81b53b1a7d507a55fc8481da01c01570fb31203fac251f85e6d775097/click_extra-10.6.1.tar.gz", hash = "sha256:28588c964a29c9e03432f01556059f1321c8454b31ff9e919a6c643d016c8a5a", size = 2145750, upload-time = "2026-12-23T19:44:28.977Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/a9/b0/3837744453e63c64b4e6b10c78b669736e58184447a28a44334d07c80fdb/click_extra-10.6.0-py3-none-any.whl", hash = "sha256:f5133a66d51f628cad8727d5a816bc0d165ad057886d2769f81d7bfe25748d7f", size = 816572, upload-time = "2026-12-21T15:29:31.978Z" },
+    { url = "https://files.pythonhosted.org/packages/12/7b/7aa2100e484a0a52624e57c25b4d117cb42091d6b16dcf541b95425ad86e/click_extra-10.6.1-py3-none-any.whl", hash = "sha256:9926870decc3a71b4e086534adeff97f830920ca11a757dbf90fb8941b16ba99", size = 818034, upload-time = "2026-12-23T19:44:26.766Z" },
 ]
 
 [package.optional-dependencies]

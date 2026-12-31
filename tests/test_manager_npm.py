@@ -13,7 +13,8 @@
 # You should have received a copy of the GNU General Public License
 # along with this program; if not, write to the Free Software
 # Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA  02111-1307, USA.
-"""`npm`-specific behaviors: the global folder that sets the lane of `npm`.
+"""`npm`-specific behaviors: the global folder that sets the lane of `npm`, and the
+JSON of a call that fails.
 
 `run_cli` is stubbed, so these tests never invoke `npm`.
 """
@@ -24,9 +25,48 @@ from pathlib import Path
 
 import pytest
 
+from meta_package_manager.execution import CLIError, CLIExecutor
 from meta_package_manager.managers.npm import NPM
 
 from .test_dispatch import StubManager, _lane_ids
+
+LISTING = '{"dependencies": {"papaya": {"version": "1.2.3"}}}'
+"""What `npm --json list` prints for one global package."""
+
+
+@pytest.fixture
+def full_disk(monkeypatch) -> NPM:
+    """An `npm` that lists one package, and fails to upgrade it or to compare it.
+
+    A failed `npm --json` call prints its error twice: on stderr, and as JSON.
+    """
+
+    def run_cli(manager, *args, **kwargs):
+        if "list" in args:
+            return LISTING
+        manager.cli_errors.append(CLIError(228, "", "npm error code ENOSPC"))
+        return '{"error": {"code": "ENOSPC"}}' if "--json" in args else ""
+
+    monkeypatch.setattr(CLIExecutor, "run_cli", run_cli)
+    return NPM()
+
+
+def test_a_failed_call_loses_its_json(full_disk):
+    """No package comes from the JSON that describes an error."""
+    assert full_disk.run_cli("--json", "outdated") == ""
+    assert list(full_disk.outdated) == []
+
+
+def test_a_listing_after_a_failed_call_keeps_its_json(full_disk):
+    """The packages stay listed after an upgrade that failed.
+
+    The change report compares the listings before and after an upgrade, so an
+    empty second one reports each package as removed.
+    """
+    before = list(full_disk.installed)
+    full_disk.run_cli("upgrade", "papaya")
+    assert [package.id for package in before] == ["papaya"]
+    assert list(full_disk.installed) == before
 
 
 @pytest.mark.parametrize(

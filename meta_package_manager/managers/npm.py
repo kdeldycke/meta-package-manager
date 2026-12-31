@@ -154,13 +154,16 @@ class NPM(PackageManager):
         }
         ```
         """
-        output = super().run_cli(*args, **kwargs)
+        # An error of an earlier call says nothing about the JSON of this one: the
+        # listing that follows a failed upgrade is complete.
+        with self.new_errors() as errors:
+            output = super().run_cli(*args, **kwargs)
 
         # NPM fatal errors are reported both in <stderr> output and as JSON. So we
         # silence the errors in JSON so they get reported in CLI output (as
         # they're already featured in self.cli_errors) without raising error
         # (unless the --stop-on-error option is provided).
-        if "--json" in args and output and self.cli_errors:
+        if "--json" in args and output and errors:
             output = ""
 
         return output

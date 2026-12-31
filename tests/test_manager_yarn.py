@@ -70,9 +70,8 @@ def yarn(monkeypatch):
     manager = YarnClassic()
     monkeypatch.setattr(manager, "cli_errors", [])
     monkeypatch.setattr(manager, "cli_path", Path("/usr/bin/yarn"), raising=False)
-    monkeypatch.setattr(
-        manager, "global_dir", "/home/user/.config/yarn/global", raising=False
-    )
+    # `monkeypatch.setattr` reads the old value first, which runs `yarn global dir`.
+    monkeypatch.setitem(vars(manager), "global_dir", "/home/user/.config/yarn/global")
     return manager
 
 

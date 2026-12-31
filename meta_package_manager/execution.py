@@ -151,16 +151,35 @@ UNRUNNABLE_ERRNOS: Final[frozenset[int]] = frozenset({
 })
 """`OSError` numbers meaning the CLI cannot be spawned, rather than that it failed.
 
-Each marks the manager unavailable and yields empty output, the same way `WinError`
-193 does on Windows: something was found at that path, and it is not a program this
-host can run. `ENOEXEC` is the POSIX twin of that Windows code, raised for a
+Each marks the manager unavailable and yields empty output: something was found at
+that path, and it is not a program this host can run. `ENOEXEC` is raised for a
 wrong-architecture binary, a truncated download, or a text file carrying the
-executable bit. GitHub's `ubuntu-26.04-arm` image ships one, an x86 `pnpm` at
-`/usr/local/bin/pnpm`, and the pool probes every manager it can see, so without
-this set that one binary aborts every `mpm` run on the host.
+executable bit, and CPython gives it to `WinError` 193 too. GitHub's
+`ubuntu-26.04-arm` image ships one, an x86 `pnpm` at `/usr/local/bin/pnpm`, and the
+pool probes every manager it can see, so without this set that one binary aborts
+every `mpm` run on the host.
 
-Anything outside this set (a file-descriptor ceiling, an out-of-memory refusal)
-describes the machine rather than the CLI, and still propagates.
+Anything outside this set and {data}`UNRUNNABLE_WINERRORS` (a file-descriptor
+ceiling, an out-of-memory refusal) describes the machine rather than the CLI, and
+still propagates.
+"""
+
+UNRUNNABLE_WINERRORS: Final[frozenset[int]] = frozenset({
+    216,  # ERROR_EXE_MACHINE_TYPE_MISMATCH.
+    225,  # ERROR_VIRUS_INFECTED.
+    740,  # ERROR_ELEVATION_REQUIRED.
+    1260,  # ERROR_ACCESS_DISABLED_BY_POLICY.
+    1920,  # ERROR_CANT_ACCESS_FILE.
+    4551,  # ERROR_SYSTEM_INTEGRITY_POLICY_VIOLATION.
+    14001,  # ERROR_SXS_CANT_GEN_ACTCTX.
+})
+"""The Windows error codes that mean the same as {data}`UNRUNNABLE_ERRNOS`.
+
+CPython has no `errno` for them. It gives them all `EINVAL`, which it also gives to
+the codes that describe the machine, so the set holds the codes themselves.
+
+`1920` can pass: Windows refuses to start `winget` with it while other processes
+start `winget`, and accepts the same command a moment later.
 """
 
 WIN_DEFAULT_PATHEXT: Final = ".COM;.EXE;.BAT;.CMD;.VBS;.JS;.WS;.MSC"
@@ -1185,7 +1204,8 @@ class CLIExecutor:
     "Could not list installed packages." and still scored the manager ✓, leaving
     it out of the closing count.
 
-    A failed {data}`VERSION_PROBE` stays out, and is the only thing that does.
+    A failed {data}`VERSION_PROBE` stays out, whether its binary answered with an
+    error or could not be spawned at all, and is the only thing that does.
     The probe is a liveness question about whatever binary {attr}`cli_path`
     resolved in `PATH`, not work the user asked for, and
     {attr}`~meta_package_manager.manager.PackageManager.unavailable_reason`
@@ -2094,9 +2114,11 @@ class CLIExecutor:
         The one place a child process is started. Returns `None` when the call
         produced no result {meth}`run` can gate: a binary that cannot be spawned
         (which also marks the manager as not {attr}`executable`), a timeout, or
-        a console interrupt. The last two are recorded in {attr}`cli_errors`
-        first, and a timeout raises when the caller asked for `must_succeed` or
-        the manager runs under {attr}`stop_on_error`.
+        a console interrupt. Each is recorded in {attr}`cli_errors` first, and
+        the first two raise when the caller asked for `must_succeed` or the
+        manager runs under {attr}`stop_on_error`. A {data}`VERSION_PROBE` whose
+        binary cannot be spawned does neither: it has its answer, that the
+        manager cannot run.
         """
         subject = self.subject
         # `id` is declared on the `PackageManager` subclass, not this mixin.
@@ -2225,28 +2247,28 @@ class CLIExecutor:
                         seconds=round(time.monotonic() - start, 3),
                     )
         except OSError as ex:
-            winerror = getattr(ex, "winerror", None)
-            # Windows shims trigger WinError 193 when spawned as a subprocess.
-            if winerror == 193:
-                logging.debug(
-                    f"{highlight_cli_name(self.cli_path, self.cli_names)} "
-                    "is not a valid Windows application.",
-                )
-                self.executable = False
-                return None
             # Something is at that path but cannot be spawned: it vanished
             # between the availability check and execution (only a .bat
             # wrapper found on Windows while the underlying binary is
             # absent), it is not executable by this user, or it is not a
-            # program this machine can run at all. See UNRUNNABLE_ERRNOS.
-            if ex.errno in UNRUNNABLE_ERRNOS:
-                logging.debug(
-                    f"{highlight_cli_name(self.cli_path, self.cli_names)} "
-                    f"cannot be executed: {ex.strerror}.",
-                )
-                self.executable = False
+            # program this machine can run at all. See UNRUNNABLE_ERRNOS and
+            # UNRUNNABLE_WINERRORS.
+            if (
+                ex.errno not in UNRUNNABLE_ERRNOS
+                and getattr(ex, "winerror", None) not in UNRUNNABLE_WINERRORS
+            ):
+                raise
+            self.executable = False
+            msg = f"{clean_args[0]} cannot be executed: {ex.strerror}."
+            if self._active_operation == VERSION_PROBE:
+                logging.debug(msg)
                 return None
-            raise
+            logging.warning(msg, extra={"label": subject})
+            exception = CLIError(None, "", msg)
+            self.cli_errors.append(exception)
+            if must_succeed or self.stop_on_error:
+                raise exception
+            return None
         except subprocess.TimeoutExpired:
             # The spinner was stopped by the `with` teardown as the exception
             # propagated, so the warning below lands on a clean line. run_cli

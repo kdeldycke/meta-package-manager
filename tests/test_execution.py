@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import threading
 import time
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -59,6 +60,7 @@ from meta_package_manager.execution import (
     READ_ONLY_TIMEOUT,
     SPINNER_DELAY,
     UNRUNNABLE_ERRNOS,
+    UNRUNNABLE_WINERRORS,
     VERSION_PROBE,
     WIN_DEFAULT_PATHEXT,
     CLIError,
@@ -2033,12 +2035,45 @@ def test_a_file_that_is_not_a_program_raises_enoexec(tmp_path):
     assert caught.value.errno == errno.ENOEXEC
 
 
+@pytest.mark.skipif(not is_any_windows(), reason="Windows error codes.")
+def test_a_text_named_like_a_windows_program_is_unrunnable(tmp_path):
+    """The premise {data}`~meta_package_manager.execution.UNRUNNABLE_WINERRORS`
+    rests on.
+
+    Windows 11 answers `WinError` 216 for this file, which CPython translates to
+    the `EINVAL` of any unknown code.
+    """
+    not_a_program = tmp_path / "pnpm.exe"
+    not_a_program.write_bytes(b"This is not how a program starts.")
+    with pytest.raises(OSError) as caught:
+        subprocess.run((str(not_a_program),), capture_output=True, check=False)
+    assert (
+        caught.value.errno in UNRUNNABLE_ERRNOS
+        or getattr(caught.value, "winerror", None) in UNRUNNABLE_WINERRORS
+    )
+
+
+def windows_error(code):
+    """The error CPython raises for a Windows code it has no `errno` for."""
+    error = OSError(errno.EINVAL, f"Windows error {code}")
+    error.winerror = code  # ty: ignore[missing-attribute]
+    return error
+
+
 @pytest.mark.parametrize(
-    "error_code",
-    tuple(sorted(UNRUNNABLE_ERRNOS)),
-    ids=lambda code: errno.errorcode[code],
+    "refusal",
+    (
+        *(
+            pytest.param(OSError(code, os.strerror(code)), id=errno.errorcode[code])
+            for code in sorted(UNRUNNABLE_ERRNOS)
+        ),
+        *(
+            pytest.param(windows_error(code), id=f"WinError-{code}")
+            for code in sorted(UNRUNNABLE_WINERRORS)
+        ),
+    ),
 )
-def test_unrunnable_cli_degrades_instead_of_crashing(error_code, caplog):
+def test_unrunnable_cli_degrades_instead_of_crashing(refusal, caplog):
     """A CLI that cannot be spawned marks its manager unavailable and yields "".
 
     mpm probes every manager it can see, so one unrunnable binary anywhere on
@@ -2047,12 +2082,61 @@ def test_unrunnable_cli_degrades_instead_of_crashing(error_code, caplog):
     carries an x86 `pnpm` at `/usr/local/bin/pnpm`.
     """
     manager = FakeManager()
-    refusal = OSError(error_code, os.strerror(error_code), "/usr/local/bin/pnpm")
     with (
         patch("meta_package_manager.execution.run_cli", side_effect=refusal),
         caplog.at_level(logging.DEBUG),
+        manager.acting_as(VERSION_PROBE),
     ):
         output = manager.run("--version")
     assert output == ""
     assert manager.executable is False
-    assert any("cannot be executed" in r.getMessage() for r in caplog.records)
+    assert manager.cli_errors == []
+    refused = [r for r in caplog.records if "cannot be executed" in r.getMessage()]
+    assert [r.levelno for r in refused] == [logging.DEBUG]
+
+
+@pytest.mark.parametrize(
+    ("must_succeed", "stop_on_error"),
+    (
+        pytest.param(True, False, id="must-succeed"),
+        pytest.param(False, True, id="stop-on-error"),
+        pytest.param(False, False, id="tolerant"),
+    ),
+)
+def test_a_command_that_cannot_start_fails(caplog, must_succeed, stop_on_error):
+    """A command that never ran is a failure, not a success with no output.
+
+    The version probe does not catch every refusal: Windows can start `winget` for
+    the probe and refuse the next start with `WinError` 1920.
+    """
+    manager = FakeManager()
+    raised = pytest.raises(CLIError) if must_succeed or stop_on_error else nullcontext()
+    with (
+        patch(
+            "meta_package_manager.execution.run_cli", side_effect=windows_error(1920)
+        ),
+        caplog.at_level(logging.WARNING),
+        manager.acting_as("install", stop_on_error=stop_on_error),
+        raised,
+    ):
+        assert manager.run("papaya", must_succeed=must_succeed) == ""
+    (error,) = manager.cli_errors
+    assert error.error == "papaya cannot be executed: Windows error 1920."
+    assert error.error in caplog.messages
+
+
+@pytest.mark.parametrize(
+    "error",
+    (
+        pytest.param(OSError(errno.ENOMEM, "Out of memory"), id="ENOMEM"),
+        pytest.param(windows_error(1455), id="WinError-1455"),
+    ),
+)
+def test_a_refusal_caused_by_the_machine_propagates(error):
+    """No manager is at fault when the machine is out of memory."""
+    with (
+        patch("meta_package_manager.execution.run_cli", side_effect=error),
+        pytest.raises(OSError) as caught,
+    ):
+        FakeManager().run("papaya")
+    assert caught.value is error

@@ -29,6 +29,9 @@ from __future__ import annotations
 
 import logging
 import os
+import shutil
+import subprocess
+from functools import partial
 from pathlib import Path
 from unittest.mock import patch
 
@@ -37,8 +40,10 @@ from extra_platforms import is_any_windows
 
 from meta_package_manager.execution import CLIError
 from meta_package_manager.managers.cpan import CPAN
+from meta_package_manager.pool import pool
 from meta_package_manager.version import parse_version
 
+from .fake_manager import ChangingFakeManager
 from .test_dispatch import StubManager, _lane_ids
 
 PATCH_ACCESS = "meta_package_manager.managers.cpan.os.access"
@@ -558,7 +563,43 @@ def test_unconfigured_cpan_pm_makes_cpan_unavailable(new_cpan, missing, unavaila
     assert (reason is not None) is unavailable
     if unavailable:
         assert reason.startswith("CPAN.pm has no configuration")
+    assert manager.runnable is not unavailable
     assert [kwargs["override_cli_path"] for _, kwargs in calls] == [manager._perl()]
+
+
+@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
+@pytest.mark.parametrize(
+    ("missing", "refused"),
+    (
+        pytest.param("auto_commit\nurllist\n", True, id="no-config"),
+        pytest.param("", False, id="configured"),
+    ),
+)
+def test_specifier_never_starts_an_unconfigured_cpan(
+    invoke, monkeypatch, new_cpan, request, started_commands, missing, refused, command
+):
+    """A package that names `cpan` fails with the reason, and `mpm` runs no `cpan`.
+
+    The inventory that the change report reads counts too: `cpan -l` starts the
+    first-run setup like any other `cpan` command.
+    """
+    manager, calls = new_cpan({"-MCPAN": missing})
+    vars(manager).update(executable=True, version=parse_version("2.38"))
+    monkeypatch.setitem(pool.register, manager.id, manager)
+    # A command needs a manager to select.
+    fake = ChangingFakeManager()
+    pool.add_manager(fake)
+    request.addfinalizer(partial(pool.remove_manager, fake.id))
+    monkeypatch.setitem(vars(pool), "default_manager_ids", (fake.id,))
+
+    result = invoke("--no-sudo", command, "pkg:cpan/papaya", color=False)
+    # The probe of the configuration asks `perl`.
+    runs = [args for args, kwargs in calls if "override_cli_path" not in kwargs]
+    assert bool(runs or started_commands) is not refused
+    reason = f"✘ cpan.{command}: papaya (CPAN.pm has no configuration"
+    assert (reason in result.stderr) is refused
+    if refused:
+        assert result.exit_code == 1
 
 
 def test_availability_never_runs_cpan(monkeypatch, tmp_path):
@@ -585,6 +626,45 @@ def test_availability_never_runs_cpan(monkeypatch, tmp_path):
     assert manager.available is False
     assert str(manager.version) == "2.38"
     assert cli_paths == [perl, perl]
+
+
+@pytest.mark.skipif(is_any_windows(), reason="Each perl reads PERL5LIB its own way.")
+def test_configuration_check_starts_no_setup(monkeypatch, tmp_path):
+    """The configuration check starts no first-run setup of CPAN.pm itself.
+
+    The `perl` of the host runs the real probe. Stand-ins replace three modules:
+
+    - `File::HomeDir`, which CPAN.pm uses where it is installed to find its
+      configuration files. To log that it loaded a module, CPAN.pm loads the
+      configuration first.
+    - `CPAN::Config`, the configuration that the host can have for all its users.
+    - `CPAN::FirstTime`, the setup, which writes to the home folder here too.
+    """
+    perl = shutil.which("perl")
+    if not perl or subprocess.run((perl, "-MCPAN", "-e", "1"), check=False).returncode:
+        pytest.skip("This host has no perl with CPAN.pm.")
+    home = tmp_path / "home"
+    home.mkdir()
+    for name, code in {
+        "File/HomeDir.pm": (
+            "package File::HomeDir; our $VERSION = '1.006';"
+            " sub my_data { $ENV{HOME} } sub my_home { $ENV{HOME} } 1;"
+        ),
+        "CPAN/Config.pm": "$CPAN::Config = {}; 1;",
+        "CPAN/FirstTime.pm": (
+            "package CPAN::FirstTime; sub init { mkdir qq{$ENV{HOME}/setup} } 1;"
+        ),
+    }.items():
+        module = tmp_path / "lib" / name
+        module.parent.mkdir(parents=True, exist_ok=True)
+        module.write_text(code, encoding="UTF-8")
+    monkeypatch.setenv("PERL5LIB", str(tmp_path / "lib"))
+    monkeypatch.setenv("HOME", str(home))
+
+    manager = CPAN()
+    monkeypatch.setattr(manager, "_perl", lambda: Path(perl))
+    assert "urllist" in manager._missing_settings
+    assert not list(home.iterdir())
 
 
 @pytest.mark.parametrize(

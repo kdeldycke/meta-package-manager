@@ -843,7 +843,9 @@ class PackageManager(CLIExecutor, metaclass=MetaPackageManager):
 
         The managers that a specifier like `pkg:dnf/papaya` names need no more. The
         user asked for that manager, so `mpm` runs it even when {attr}`available` is
-        `False` for its version, or for a condition that the manager adds itself.
+        `False` for its version, or for a condition that the manager adds itself. A
+        manager adds that condition here too when its commands would change more than
+        the package, like {class}`~meta_package_manager.managers.cpan.CPAN`.
         """
         return self.supported and self.executable
 

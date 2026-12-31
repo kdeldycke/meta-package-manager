@@ -155,7 +155,8 @@ class CPAN(PackageManager):
     """
 
     _CONFIG_STATE_PROBE = (
-        "CPAN::HandleConfig::require_myconfig_or_config();"
+        "$CPAN::Config_loaded = 1;"
+        " CPAN::HandleConfig::require_myconfig_or_config();"
         ' print "$_\\n" for CPAN::HandleConfig->missing_config_data'
     )
     """Perl one-liner printing the settings that the configuration of CPAN.pm lacks.
@@ -163,6 +164,11 @@ class CPAN(PackageManager):
     It runs with `-MCPAN`, and reads the configuration files the way
     `CPAN::HandleConfig->load` does, without the first-run setup that `load`
     starts for a missing setting.
+
+    `Config_loaded` tells CPAN.pm that `load` ran already. Without it, the probe
+    starts the setup itself on a host that has `File::HomeDir`, like an Ubuntu with
+    the `devscripts` package. CPAN.pm loads that module to find its configuration
+    files, and calls `load` before it logs that it loaded a module.
     """
 
     _SETTING_REGEXP = re.compile(r"^\w+$")
@@ -222,6 +228,16 @@ class CPAN(PackageManager):
         return self._perl() or super()._version_cli_path()
 
     @property
+    def runnable(self) -> bool:
+        """Add a configured CPAN.pm to the conditions of the base class.
+
+        A package that names the manager, like `pkg:cpan/papaya`, must not start the
+        first-run setup either. See
+        {attr}`~meta_package_manager.managers.cpan.CPAN.unavailable_reason`.
+        """
+        return super().runnable and not self._missing_settings
+
+    @property
     def unavailable_reason(self) -> str | None:
         """Add a configured CPAN.pm to the conditions of the base class.
 
@@ -254,7 +270,7 @@ class CPAN(PackageManager):
 
         ```{code-block} console
 
-        $ perl -MCPAN -e 'CPAN::HandleConfig::require_myconfig_or_config(); print "$_\n" for CPAN::HandleConfig->missing_config_data'
+        $ perl -MCPAN -e '$CPAN::Config_loaded = 1; CPAN::HandleConfig::require_myconfig_or_config(); print "$_\n" for CPAN::HandleConfig->missing_config_data'
         auto_commit
         build_cache
         build_dir

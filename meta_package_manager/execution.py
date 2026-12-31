@@ -2153,11 +2153,14 @@ class CLIExecutor:
         The one place a child process is started. Returns `None` when the call
         produced no result {meth}`run` can gate: a binary that cannot be spawned
         (which also marks the manager as not {attr}`executable`), a timeout, or
-        a console interrupt. Each is recorded in {attr}`cli_errors` first, and
+        an interrupt on Windows. Each is recorded in {attr}`cli_errors` first, and
         the first two raise when the caller asked for `must_succeed` or the
         manager runs under {attr}`stop_on_error`. A {data}`VERSION_PROBE` whose
         binary cannot be spawned does neither: it has its answer, that the
         manager cannot run.
+
+        Everywhere else, an interrupt is a Ctrl+C of the user. It propagates, so
+        that no command starts after it.
         """
         subject = self.subject
         # `id` is declared on the `PackageManager` subclass, not this mixin.
@@ -2332,8 +2335,13 @@ class CLIExecutor:
                 raise exception
             return None
         except KeyboardInterrupt:
-            # run_cli killed the child before re-raising; the spinner was
+            # run_cli stopped the child before re-raising; the spinner was
             # stopped by the `with` teardown.
+            if not is_any_windows():
+                raise
+            # An installer can broadcast a CTRL_C_EVENT to its whole console as
+            # it ends, and nothing tells it from a Ctrl+C. So the run goes on
+            # with the next command. See windows_creation_flags.
             msg = "Subprocess interrupted by a console signal."
             logging.warning(msg, extra={"label": subject})
             self.cli_errors.append(CLIError(None, "", msg))

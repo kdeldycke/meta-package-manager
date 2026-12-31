@@ -27,7 +27,7 @@ import shutil
 import subprocess
 import threading
 import time
-from contextlib import nullcontext
+from contextlib import nullcontext, suppress
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -1004,12 +1004,6 @@ def test_plan_ignores_force_exec(tmp_path):
     assert PLAN_RECORDER.render() == ()
 
 
-# Interrupt handling: the live-subprocess registry and the SIGINT handler live in
-# click_extra.execution (and are tested there). This checks mpm's side of the
-# contract: CLIExecutor.run() must route its subprocess through run_cli() so the
-# child lands in that registry for the duration of the call.
-
-
 def test_progress_events_of_a_command(capsys, progress_events):
     """A command prints an event when it starts, for each line, and when it ends."""
     manager = FakeManager()
@@ -1083,7 +1077,10 @@ def test_progress_events_close_a_command_without_an_exit_code(
 ):
     """Each command that starts also ends, so a program never waits for it."""
     manager = FakeManager()
-    with patch("meta_package_manager.execution.run_cli", side_effect=error):
+    with (
+        patch("meta_package_manager.execution.run_cli", side_effect=error),
+        suppress(KeyboardInterrupt),
+    ):
         manager.run_cli("-c", "pass")
     started, finished = progress_events(capsys.readouterr().err)
     assert (started["event"], finished["event"]) == ("started", "finished")
@@ -1148,6 +1145,35 @@ def test_progress_events_stop_when_nobody_reads_them(monkeypatch):
         assert manager.run_cli("-c", "print('peeled')") == "peeled"
     assert mocked_echo.call_count == 1
     assert not PROGRESS_EVENTS.enabled
+
+
+# Interrupt handling: the live-subprocess registry and the SIGINT handler live in
+# click_extra.execution (and are tested there). These check mpm's side of the
+# contract: CLIExecutor.run() must route its subprocess through run_cli() so the
+# child lands in that registry for the duration of the call, and let a Ctrl+C
+# through.
+
+
+def test_interrupt_ends_the_run(monkeypatch):
+    """A Ctrl+C is not an error of the manager, so the next command never starts."""
+    monkeypatch.setattr(execution, "is_any_windows", lambda: False)
+    manager = FakeManager()
+    with (
+        patch("meta_package_manager.execution.run_cli", side_effect=KeyboardInterrupt),
+        pytest.raises(KeyboardInterrupt),
+    ):
+        manager.run_cli("-c", "pass")
+    assert not manager.cli_errors
+
+
+def test_interrupt_on_windows_fails_the_command_alone(monkeypatch):
+    """The console signal of an installer does not end the run."""
+    monkeypatch.setattr(execution, "is_any_windows", lambda: True)
+    manager = FakeManager()
+    with patch("meta_package_manager.execution.run_cli", side_effect=KeyboardInterrupt):
+        assert manager.run_cli("-c", "pass") == ""
+    (error,) = manager.cli_errors
+    assert error.error == "Subprocess interrupted by a console signal."
 
 
 def test_run_registers_live_process_then_discards_it():

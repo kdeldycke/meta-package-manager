@@ -807,6 +807,15 @@ def dispatch(
     collapses to a sequential pass — preserving each manager's own per-call spinner —
     for a single lane, at `--jobs 1`, or at `DEBUG` verbosity.
 
+    A Ctrl+C stops the command of each lane. A sequential pass then ends at once. In a
+    concurrent one, each lane first runs the other commands of its current callable, as
+    Python raises {exc}`KeyboardInterrupt` in the main thread alone.
+
+    ```{todo}
+    Raise the `click-extra` floor to the first release after `10.6.1`, whose `run_cli`
+    also raises {exc}`KeyboardInterrupt` in each lane, and drop the last sentence above.
+    ```
+
     :param coverage: forwarded to {class}`OperationTrail`. Read commands set it (their
         result table is the output, so the sequential pass stays silent and the finisher
         reports coverage, ``{done_label} N {unit}``, always `✓`). Maintenance and

@@ -36,6 +36,7 @@
 - [mpm] Fix the commands that change packages, which reported a success when the system could not start the command of a manager.
 - [winget] Fix every command that runs while another program starts `winget`, which skipped `winget` or read an empty inventory without an error.
 - [mpm] Fix `upgrade --all`, `sync` and `cleanup`, which exited `0` instead of `1` after the command of a manager failed. `-0`/`--zero-exit` keeps the exit code at `0`. Closes [#2269](https://github.com/kdeldycke/meta-package-manager/issues/2269).
+- [mpm] Fix a Ctrl+C on macOS and Linux, after which the run of a single manager went on with its next package, instead of ending.
 - [mpm] Fix `install`, `upgrade` and `remove`, which ignored global options like `--dry-run` and `--cooldown` for a manager that only a specifier names, like `pkg:gem/papaya`.
 - [mpm] Fix `install`, `upgrade` and `remove`, which ran a broken command or crashed, instead of failing, for a specifier like `pkg:volta/papaya` on a host without that manager.
 - [mpm] Fix `install`, `upgrade` and `remove`, which crashed on a package type that no manager handles, like `pkg:swift/papaya`, instead of printing a usage error.

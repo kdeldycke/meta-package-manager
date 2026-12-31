@@ -851,6 +851,22 @@ def test_upgrade_all_selects_the_cooldown_columns(invoke, changing_fake_pool):
     assert header.split() == ["│", "Package", "ID", "│", "Eligible", "│"]
 
 
+def test_interrupt_upgrades_no_further_package(invoke, changing_fake_pool, monkeypatch):
+    """A Ctrl+C during the upgrade of a package leaves the next one alone."""
+    commands = []
+
+    def interrupted(args, **options):
+        commands.append(args)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr("meta_package_manager.execution.run_cli", interrupted)
+    monkeypatch.setattr("meta_package_manager.execution.is_any_windows", lambda: False)
+    result = invoke("upgrade", "fake-pkg-alpha", "fake-pkg-delta")
+    assert len(commands) == 1
+    assert result.exit_code == 1
+    assert "Aborted!" in result.stderr
+
+
 def test_upgrade_packages_reports_what_moved(invoke, changing_fake_pool):
     """Upgrading named packages reports each one moved or left behind."""
     result = invoke("upgrade", "fake-pkg-alpha", "fake-pkg-beta")

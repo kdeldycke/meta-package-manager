@@ -167,6 +167,11 @@ class WinGet(PackageManager):
     So the second `winget` [exits with `APPINSTALLER_CLI_ERROR_INTERNAL_ERROR` and
     prints
     nothing](https://github.com/microsoft/winget-cli/blob/4e875302f931552ca1314c38b14ed66814d6206b/src/AppInstallerCLICore/Core.cpp#L206-L211).
+
+    ```{todo}
+    Drop this code once the `requirement` floor rises to a release that fixes
+    [microsoft/winget-cli#6794](https://github.com/microsoft/winget-cli/issues/6794).
+    ```
     """
 
     windows_creation_flags = getattr(subprocess, "DETACHED_PROCESS", 0)

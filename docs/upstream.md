@@ -109,6 +109,10 @@ The SPDX documents [`brew`](managers/brew.md) generates point their `documentNam
 
 - [ScoopInstaller/Scoop#3936](https://github.com/ScoopInstaller/Scoop/issues/3936): a failed Scoop command exits `0`, so `mpm` cannot tell from the exit code that a [`scoop`](managers/scoop.md) operation failed. [A comment](https://github.com/ScoopInstaller/Scoop/issues/3936#issuecomment-5906054776) from this project traces the cause in Scoop `0.6.0`: `bin/scoop.ps1` never exits with the code of its subcommand.
 
+### `winget`
+
+- [microsoft/winget-cli#6794](https://github.com/microsoft/winget-cli/issues/6794): of two [`winget`](managers/winget.md) processes that start in the same millisecond, one exits with `0x8A150001` and prints nothing. `mpm` starts that one again.
+
 ### [Nuitka](https://github.com/Nuitka/Nuitka)
 
 - [Nuitka/Nuitka-website#125](https://github.com/Nuitka/Nuitka-website/issues/125): document how extras, wheel, onefile and standalone modes combine.

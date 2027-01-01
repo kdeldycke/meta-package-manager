@@ -492,13 +492,6 @@ def restore(ctx, toml_files):
             implements_operation=Operations.install, drop_aliases=False
         ),
     )
-    # The run also reads the inventory, for its report and to mark a dependency as
-    # explicit.
-    prime_sudo(
-        ctx,
-        selected_managers,
-        operations=(Operations.install, Operations.installed),
-    )
 
     # Collect every package a manager failed to install, to raise a non-zero exit code
     # at the end (matching install, remove and upgrade).
@@ -545,6 +538,19 @@ def restore(ctx, toml_files):
                 )
                 for package_id, version in doc[manager.id].items()
             )
+
+    # Authenticate sudo once up front, for the managers with a package to install. The
+    # run also reads the inventory, for its report and to mark a dependency as
+    # explicit.
+    prime_sudo(
+        ctx,
+        [
+            manager
+            for manager in selected_managers
+            if manager.id in packages_per_managers
+        ],
+        operations=(Operations.install, Operations.installed),
+    )
 
     # The tasks `install` builds for its tied packages, cooldown gate included.
     tasks, idle_tasks = cli_maintenance.tied_install_tasks(

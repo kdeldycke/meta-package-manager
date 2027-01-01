@@ -41,6 +41,7 @@
 - [mpm] Fix `install`, `upgrade` and `remove`, which ran a broken command or crashed, instead of failing, for a specifier like `pkg:volta/papaya` on a host without that manager.
 - [mpm] Fix `install`, `upgrade` and `remove`, which crashed on a package type that no manager handles, like `pkg:swift/papaya`, instead of printing a usage error.
 - [mpm] Fix `install`, `upgrade` and `remove`, which exited `0` instead of `1` for a package type that no selected manager handles, like `pkg:deb/papaya` on macOS.
+- [mpm] Fix the `sudo` prompt of `install`, `upgrade`, `remove` and `restore`, which covered the managers that no package can go to, like `apt` for `pkg:uv/papaya`.
 - [cpan] Fix every command that checks for `cpan`, like `installed`, which started the first-run setup of CPAN.pm where the Perl module `File::HomeDir` is installed.
 - [cpan] Fix `install`, `upgrade` and `remove`, which started the first-run setup of an unconfigured CPAN.pm, instead of failing, for a specifier like `pkg:cpan/papaya`.
 - [mpm] Fix the deprecated `[mpm] cooldown = "…"` setting, which crashed on a wrong value instead of printing a configuration error.

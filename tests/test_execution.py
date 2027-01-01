@@ -80,7 +80,7 @@ from meta_package_manager.sudo import (
     Escalator,
 )
 
-from .fake_manager import FakeManager
+from .fake_manager import ChangingFakeManager, FakeManager
 from .test_sudo import only_escalator
 
 # A UNIX and a non-UNIX platform, pinned so the tests read the same on every host:
@@ -1795,20 +1795,42 @@ def test_mutating_subcommands_prime_sudo(invoke, fake_pool, args):
 
 
 @pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
-def test_prime_sudo_covers_the_manager_of_a_specifier(invoke, fedora_host, command):
-    """A specifier like `pkg:yum/papaya` runs a manager outside the selection."""
+@pytest.mark.parametrize(
+    ("packages", "expected"),
+    (
+        pytest.param(("pkg:yum/papaya",), ["yum"], id="tied"),
+        pytest.param(("papaya",), ["dnf5"], id="untied"),
+        pytest.param(("pkg:yum/papaya", "mango"), ["dnf5", "yum"], id="both"),
+    ),
+)
+def test_prime_sudo_covers_the_managers_of_the_packages(
+    invoke, fedora_host, command, packages, expected
+):
+    """The password is asked for the managers that the packages can go to.
+
+    A specifier like `pkg:yum/papaya` goes to its manager alone, even one outside the
+    selection. A package that names no manager can go to each selected one.
+    """
     with patch("meta_package_manager.cli_maintenance.prime_sudo") as prime:
-        invoke("--dnf5", "--dry-run", command, "pkg:yum/papaya")
-    assert [manager.id for manager in prime.call_args.args[1]] == ["dnf5", "yum"]
+        invoke("--dnf5", "--dry-run", command, *packages)
+    assert [manager.id for manager in prime.call_args.args[1]] == expected
 
 
-def test_restore_primes_sudo(invoke, fake_pool, tmp_path):
-    """`restore` fans installs out too, so it also primes sudo up front."""
-    toml_file = tmp_path / "backup.toml"
-    toml_file.write_text("", encoding="UTF-8")
+def test_restore_primes_sudo(invoke, patch_pool_with, tmp_path):
+    """`restore` fans installs out too, so it also primes sudo up front.
+
+    The password is asked for the managers with a package in the file, not for the
+    whole selection. An empty section installs nothing.
+    """
+    idle, acting = FakeManager(), ChangingFakeManager()
+    patch_pool_with(idle, acting)
+    toml_file = tmp_path / "packages.toml"
+    toml_file.write_text(
+        f'[{idle.id}]\n\n[{acting.id}]\npapaya = "1.0.0"\n', encoding="UTF-8"
+    )
     with patch("meta_package_manager.cli_snapshots.prime_sudo") as prime:
         invoke("--dry-run", "restore", str(toml_file))
-    assert prime.called
+    assert list(prime.call_args.args[1]) == [acting]
 
 
 def test_read_subcommand_does_not_prime_sudo(invoke, fake_pool):

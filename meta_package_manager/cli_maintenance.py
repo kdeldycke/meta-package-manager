@@ -246,16 +246,25 @@ def _acting_managers(
 ) -> dict[str, PackageManager]:
     """Map the ID of each manager that a command can run to the manager.
 
-    These are the selected managers, then each one that a specifier names outside
-    the selection, like `gem` in `mpm --pip install pkg:gem/papaya`. A manager gets
-    the options of the run, like `--dry-run`, from the selection, so the named ones
-    go through a selection of their own. It drops none of them, as the user asked
-    for each one by name: the command fails the packages of a manager that the host
-    cannot run.
+    A package tied to no manager can go to each selected one. When every package is
+    tied, the command runs the managers that the specifiers name and no other, so
+    {func}`~meta_package_manager.sudo.prime_sudo` asks no password for the rest of
+    the selection.
+
+    A specifier can name a manager outside the selection, like `gem` in `mpm --pip
+    install pkg:gem/papaya`. A manager gets the options of the run, like
+    `--dry-run`, from the selection, so these go through a selection of their own.
+    It drops none of them, as the user asked for each one by name: the command fails
+    the packages of a manager that the host cannot run.
 
     :param tied_ids: the manager that each specifier names, or `None`.
     """
-    managers = {manager.id: manager for manager in selected_managers}
+    tied_ids = tuple(tied_ids)
+    managers = {
+        manager.id: manager
+        for manager in selected_managers
+        if manager.id in tied_ids or None in tied_ids
+    }
     named_ids = [mid for mid in tied_ids if mid and mid not in managers]
     if named_ids:
         for manager in ctx.obj.selected_managers(

@@ -1572,10 +1572,12 @@ def prime_sudo(
     notice naming the managers and the subcommand, then a single branded `sudo`
     password prompt.
 
-    `operations` lists every operation the run of the subcommand can reach, the
-    reads included. A manager escalates in this run only when one of them is in
-    its {attr}`~meta_package_manager.execution.CLIExecutor.privileged_operations`,
-    so no password is asked for a manager whose commands stay unprivileged.
+    `managers` lists the managers the run of the subcommand can start, which can be
+    fewer than the selected ones: `mpm remove pkg:uv/papaya` starts `uv` alone.
+    `operations` lists every operation that run can reach, the reads included. A
+    manager escalates in this run only when one of them is in its
+    {attr}`~meta_package_manager.execution.CLIExecutor.privileged_operations`, so no
+    password is asked for a manager whose commands stay unprivileged.
 
     Before probing, the binary of each manager that escalates in this run is
     audited with the same tamper test the config loader applies

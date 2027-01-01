@@ -1,9 +1,6 @@
 # Changelog
 
-## [`8.5.0.dev0` (unreleased)](https://github.com/kdeldycke/meta-package-manager/compare/v8.4.0...main)
-
-> [!WARNING]
-> This version is **not released yet** and is under active development.
+## [`8.5.0` (2027-01-01)](https://github.com/kdeldycke/meta-package-manager/compare/v8.4.0...v8.5.0)
 
 - **Breaking:** [aura,dkp-pacman,pacaur,pacman,paru,pikaur,trizen,yay] Remove `sync`, whose refresh of the sync databases without a full upgrade started a partial upgrade, which Arch Linux does not support.
 - **Breaking:** [mpm] Remove the Nix definition and the flake of the repository. Install the `meta-package-manager` package of an unstable nixpkgs channel instead.

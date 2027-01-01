@@ -21,8 +21,8 @@ resolution (`_resolved_sudo`), sudo-failure detection
 (`_is_sudo_auth_failure`), and the hidden-prompt stall watchdog
 (`_StallWatchdog`). The execution engine
 ({mod}`meta_package_manager.execution`) consumes the policy pieces to wrap and
-diagnose escalated commands; the CLI calls {func}`prime_sudo` at the top of
-each mutating subcommand.
+diagnose escalated commands; the CLI calls {func}`prime_sudo` before the
+fan-out of each mutating subcommand.
 
 Why priming exists: a concurrent state-changing command mutes per-manager output
 and feeds each child `stdin=/dev/null`, so a `sudo` password prompt raised
@@ -1586,8 +1586,8 @@ def prime_sudo(
     others can modify, handed to `sudo`, runs their code as root, so it draws one
     warning per manager (see `docs/security.md`).
 
-    Call at the top of each mutating subcommand, before the fan-out draws its
-    spinner. Never prompts when:
+    Call in each mutating subcommand once the managers that it starts are known, and
+    before the fan-out draws its spinner. Never prompts when:
 
     - the process is already root,
     - no selected manager escalates a command of this run, through mpm or

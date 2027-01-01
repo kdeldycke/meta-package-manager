@@ -299,6 +299,8 @@ def _dispatch_sourced_operation(
     host cannot run is such a failure, like a pURL whose type no selected manager
     handles, and `mpm` runs no command for it.
 
+    The `sudo` prompt comes between the two steps, for the managers that got a package.
+
     `apply_cooldown` gates each manager through {func}`cooldown_permits` first, so a
     release-introducing `upgrade` skips a manager that cannot honor an active cooldown;
     `remove` (which introduces nothing) leaves it `False`. The gate decides once per
@@ -322,15 +324,6 @@ def _dispatch_sourced_operation(
         (spec.manager_id for _package_id, spec in specs),
     )
 
-    # Authenticate sudo once up front if any of these managers will escalate, so a
-    # password prompt never stalls the concurrent fan-out below. The run reads the
-    # inventory to source the specs, and the outdated listing for a report naming
-    # what the command left behind.
-    reads = [Operations.installed]
-    if report_outdated:
-        reads.append(Operations.outdated)
-    prime_sudo(ctx, managers.values(), operations=(operation, *reads))
-
     # Subset of selected managers implementing `installed`, queried to discover which
     # manager(s) a spec untied to one was installed with. A manager with no inventory
     # (`sheldon`, `zeroinstall`) still acts on a spec tied to it.
@@ -339,6 +332,20 @@ def _dispatch_sourced_operation(
         for manager in selected_managers
         if implements(manager, Operations.installed)
     )
+
+    # The run reads the inventory to source the specs, and the outdated listing for a
+    # report naming what the command left behind.
+    operations = [operation, Operations.installed]
+    if report_outdated:
+        operations.append(Operations.outdated)
+    # The sudo prompt waits for the inventories, which tell who has the packages. A
+    # definition can mark its own as privileged: the prompt then comes first, for every
+    # manager that can act.
+    if any(
+        Operations.installed.name in manager.privileged_operations
+        for manager in sourcing_managers
+    ):
+        prime_sudo(ctx, managers.values(), operations=operations)
 
     # Collect every (package, manager) attempt that genuinely failed, to exit non-zero.
     # A pURL that no selected manager handles failed already.
@@ -436,6 +443,14 @@ def _dispatch_sourced_operation(
                     record_failure=lambda s: failures.append(package_label(s)),
                 ),
             ))
+
+    # Authenticate sudo once if any manager with a package to act on will escalate, so
+    # a password prompt never stalls the concurrent fan-out below.
+    prime_sudo(
+        ctx,
+        [managers[manager_id] for manager_id in requested],
+        operations=operations,
+    )
 
     report = ChangeReport()
     collect_per_package(

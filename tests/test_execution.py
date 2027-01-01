@@ -81,6 +81,7 @@ from meta_package_manager.sudo import (
 )
 
 from .fake_manager import ChangingFakeManager, FakeManager
+from .test_cli_upgrade import ProbedFakeManager
 from .test_sudo import only_escalator
 
 # A UNIX and a non-UNIX platform, pinned so the tests read the same on every host:
@@ -1794,13 +1795,16 @@ def test_mutating_subcommands_prime_sudo(invoke, fake_pool, args):
     assert prime.called, f"`mpm {args[0]}` did not call prime_sudo"
 
 
-@pytest.mark.parametrize("command", ("install", "remove", "upgrade"))
 @pytest.mark.parametrize(
-    ("packages", "expected"),
+    ("command", "packages", "expected"),
     (
-        pytest.param(("pkg:yum/papaya",), ["yum"], id="tied"),
-        pytest.param(("papaya",), ["dnf5"], id="untied"),
-        pytest.param(("pkg:yum/papaya", "mango"), ["dnf5", "yum"], id="both"),
+        pytest.param("install", ("pkg:yum/papaya",), ["yum"], id="install-tied"),
+        pytest.param("install", ("papaya",), ["dnf5"], id="install-untied"),
+        pytest.param(
+            "install", ("pkg:yum/papaya", "mango"), ["dnf5", "yum"], id="install-both"
+        ),
+        pytest.param("remove", ("pkg:yum/papaya",), ["yum"], id="remove-tied"),
+        pytest.param("upgrade", ("pkg:yum/papaya",), ["yum"], id="upgrade-tied"),
     ),
 )
 def test_prime_sudo_covers_the_managers_of_the_packages(
@@ -1809,11 +1813,65 @@ def test_prime_sudo_covers_the_managers_of_the_packages(
     """The password is asked for the managers that the packages can go to.
 
     A specifier like `pkg:yum/papaya` goes to its manager alone, even one outside the
-    selection. A package that names no manager can go to each selected one.
+    selection. `install` can hand a package that names no manager to each selected one.
     """
     with patch("meta_package_manager.cli_maintenance.prime_sudo") as prime:
         invoke("--dnf5", "--dry-run", command, *packages)
     assert [manager.id for manager in prime.call_args.args[1]] == expected
+
+
+@pytest.mark.parametrize("command", ("remove", "upgrade"))
+@pytest.mark.parametrize(
+    ("package", "expected"),
+    (
+        pytest.param("fake-pkg-delta", ["changingfakemanager"], id="one-manager"),
+        pytest.param(
+            "fake-pkg-alpha",
+            ["changingfakemanager", "probedfakemanager"],
+            id="both-managers",
+        ),
+        pytest.param("papaya", [], id="no-manager"),
+    ),
+)
+def test_prime_sudo_covers_the_managers_that_have_the_package(
+    invoke, patch_pool_with, command, package, expected
+):
+    """`remove` and `upgrade` look for a package before they ask for the password."""
+    owner, other = ChangingFakeManager(), ProbedFakeManager()
+    del other.inventory["fake-pkg-delta"]
+    patch_pool_with(owner, other)
+    with patch("meta_package_manager.cli_maintenance.prime_sudo") as prime:
+        invoke("--plan", command, package)
+    assert [manager.id for manager in prime.call_args.args[1]] == expected
+
+
+@pytest.mark.parametrize("command", ("remove", "upgrade"))
+@pytest.mark.parametrize(
+    ("privileged", "first"),
+    (
+        pytest.param(frozenset({"installed"}), "prompt", id="needs-root"),
+        pytest.param(frozenset(), "read", id="needs-no-root"),
+    ),
+)
+def test_prime_sudo_comes_before_an_inventory_that_needs_root(
+    invoke, changing_fake_pool, monkeypatch, command, privileged, first
+):
+    """A definition can mark `installed` as privileged, so its lookup needs root."""
+    events: list[str] = []
+    inventory = ChangingFakeManager.installed.fget
+
+    def read(manager):
+        events.append("read")
+        return inventory(manager)
+
+    monkeypatch.setattr(ChangingFakeManager, "installed", property(read))
+    monkeypatch.setattr(ChangingFakeManager, "privileged_operations", privileged)
+    with patch(
+        "meta_package_manager.cli_maintenance.prime_sudo",
+        side_effect=lambda *_args, **_kwargs: events.append("prompt"),
+    ):
+        invoke("--plan", command, "fake-pkg-alpha")
+    assert events[0] == first
 
 
 def test_restore_primes_sudo(invoke, patch_pool_with, tmp_path):

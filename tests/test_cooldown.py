@@ -24,7 +24,9 @@ import threading
 from datetime import UTC, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
+from subprocess import CompletedProcess
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from click_extra import Duration, strip_ansi
@@ -59,6 +61,7 @@ from meta_package_manager.version import parse_version
 
 from .fake_manager import ChangingFakeManager
 from .test_cli_upgrade import ProbedFakeManager
+from .test_sudo import prime_sudo_env
 
 """Test the supply-chain release-age cooldown feature.
 
@@ -1158,6 +1161,58 @@ def test_release_introducing_commands_warn_once_per_skipped_manager(
     assert f":{skipped.id}.{command[0]}: Skipped: cannot enforce" in result.stderr
 
 
+@pytest.mark.parametrize(
+    "args",
+    (
+        pytest.param(("install", "fake-pkg-theta"), id="install"),
+        pytest.param(
+            ("install", "pkg:{skipped}/fake-pkg-theta", "pkg:{gated}/fake-pkg-theta"),
+            id="install-tied",
+        ),
+        pytest.param(("restore", "{manifest}"), id="restore"),
+        pytest.param(("upgrade", "fake-pkg-alpha"), id="upgrade-packages"),
+        pytest.param(
+            ("upgrade", "pkg:{skipped}/fake-pkg-beta", "pkg:{gated}/fake-pkg-beta"),
+            id="upgrade-tied",
+        ),
+        pytest.param(("upgrade", "--all"), id="upgrade-all"),
+    ),
+)
+def test_release_introducing_commands_ask_no_password_for_a_skipped_manager(
+    invoke, patch_pool_with, monkeypatch, tmp_path, args
+):
+    """A manager the gate skips stays out of the password prompt, as it runs nothing.
+
+    Off a terminal, a warning names the managers that need the password.
+    """
+    monkeypatch.setattr(
+        ChangingFakeManager,
+        "privileged_operations",
+        frozenset(("install", "upgrade", "upgrade_all")),
+    )
+    skipped = ChangingFakeManager()
+    gated = ProbedFakeManager()
+    patch_pool_with(skipped, gated)
+    manifest = tmp_path / "packages.toml"
+    manifest.write_text(
+        "".join(f'[{m.id}]\nfake-pkg-theta = "2.0.0"\n' for m in (skipped, gated)),
+        encoding="UTF-8",
+    )
+    ids = {"skipped": skipped.id, "gated": gated.id}
+    command = tuple(arg.format(manifest=manifest, **ids) for arg in args)
+
+    with prime_sudo_env() as run:
+        # The credential cache is cold.
+        run.return_value = CompletedProcess((), 1)
+        windowed = invoke("--sudo", "--cooldown", "7 days", *command, color=False)
+        control = invoke("--sudo", *command, color=False)
+
+    assert f"warning: {gated.id} needs administrator rights" in windowed.stderr
+    # Without a window, the same command runs both managers.
+    both = f"{skipped.id}, {gated.id}"
+    assert f"warning: {both} need administrator rights" in control.stderr
+
+
 @pytest.mark.parametrize("command", ("install", "upgrade"))
 def test_cooldown_gates_the_manager_of_a_specifier(invoke, fedora_host, command):
     """A specifier like `pkg:yum/papaya` runs a manager outside the selection.
@@ -1206,6 +1261,31 @@ def test_cleanup_skips_sweep_that_upgrades(
     assert ("--update --newuse --deep @world" in result.stdout) is swept
     assert ("--depclean" in result.stdout) is swept
     assert trail in result.stderr
+
+
+@pytest.mark.parametrize(
+    ("args", "asked"),
+    (
+        pytest.param(("cleanup", "--orphans"), True, id="no-window"),
+        pytest.param(
+            ("--cooldown", "7 days", "cleanup", "--orphans"), False, id="sweep-alone"
+        ),
+        pytest.param(
+            ("--cooldown", "7 days", "cleanup", "--orphans", "--cache"),
+            True,
+            id="sweep-and-cache",
+        ),
+        pytest.param(("--cooldown", "7 days", "cleanup"), True, id="no-sweep"),
+    ),
+)
+def test_cleanup_asks_no_password_for_a_skipped_sweep(
+    invoke, patch_pool_with, args, asked
+):
+    """`emerge` needs no password when the cooldown skips the only step it has."""
+    manager = patch_pool_with(CannedEmerge())
+    with patch("meta_package_manager.cli_maintenance.prime_sudo") as prime:
+        invoke("--plan", *args)
+    assert list(prime.call_args.args[1]) == ([manager] if asked else [])
 
 
 def test_off_policy_suppresses_env_injection():

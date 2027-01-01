@@ -114,6 +114,7 @@ from typing import Final
 from click_extra import echo, env_copy
 from extra_platforms import is_any_windows
 
+from .cooldown import RELEASE_INTRODUCING_OPERATIONS
 from .shell_env import FORCED_LOCALE_ENV
 from .version import parse_version
 
@@ -1593,6 +1594,9 @@ def prime_sudo(
       internally,
     - the host cannot run the managers that would escalate, which a specifier can
       name, like `pkg:apt/papaya` on macOS,
+    - the cooldown skips the managers that would escalate, in a run that installs or
+      upgrades packages (see {attr}`CLIExecutor.skipped_by_cooldown
+      <meta_package_manager.execution.CLIExecutor.skipped_by_cooldown>`),
     - a dry run or a plan run (no state-changing CLI is executed),
     - already primed once this invocation (idempotent),
     - a forced policy names a manager that drops the cached credentials itself:
@@ -1612,7 +1616,13 @@ def prime_sudo(
       escalate, so the rare mid-run prompt is covered by the silent-call stall
       notice instead.
     """
-    managers = [manager for manager in managers if manager.runnable]
+    run_operations = frozenset(operation.name for operation in operations)
+    gated = not run_operations.isdisjoint(RELEASE_INTRODUCING_OPERATIONS)
+    managers = [
+        manager
+        for manager in managers
+        if manager.runnable and not (gated and manager.skipped_by_cooldown)
+    ]
     # Root has nothing to escalate. Windows passes this guard like any other
     # host, since `gsudo` gives it an escalator to probe and a cache to warm.
     # `choco` is the one manager escalating by default there: a run without it
@@ -1620,7 +1630,6 @@ def prime_sudo(
     # `[mpm.overrides.<id>] sudo = true` entry reaches the probe.
     if _running_as_root():
         return
-    run_operations = frozenset(operation.name for operation in operations)
     escalating_managers = [m for m in managers if _escalates_in(m, run_operations)]
     escalating = sorted({m.id for m in escalating_managers})
     # The verb and pronouns of the messages below, agreeing with the managers

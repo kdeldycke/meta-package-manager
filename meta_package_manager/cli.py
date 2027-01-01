@@ -142,6 +142,7 @@ from .config import (
     stale_overrides_section,
 )
 from .cooldown import (
+    RELEASE_INTRODUCING_OPERATIONS,
     Cooldown,
     CooldownPolicy,
     parse_cooldown_section,
@@ -324,16 +325,6 @@ of managers that actually enforce the window, whether through a native
 per-package {meth}`release_date
 <meta_package_manager.manager.PackageManager.release_date>` probe: adding
 cooldown support to a manager surfaces it here automatically.
-"""
-
-
-RELEASE_INTRODUCING_OPERATIONS = frozenset(("install", "upgrade"))
-"""Operation names that bring new package versions onto the system.
-
-The per-package cooldown hold of {meth}`cooldown_hold
-<meta_package_manager.manager.PackageManager.cooldown_hold>` only
-applies to these: `remove` introduces nothing, and read-only queries are never
-blocked. `restore` rides the `install` operation name, so it is covered.
 """
 
 

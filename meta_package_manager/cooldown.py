@@ -42,7 +42,7 @@ over both sources for that manager.
 The gate itself (per-manager environment injection, the fail-closed skips)
 lives in {mod}`meta_package_manager.execution` and
 {func}`meta_package_manager.cli_maintenance.cooldown_permits`; this module
-only owns the input grammar and the merge rules.
+only owns the input grammar, the merge rules and the names of the gated operations.
 """
 
 from __future__ import annotations
@@ -65,6 +65,18 @@ POLICY_CONFIG_KEYS = ("period", "policy")
 `period` carries the window as a duration string, `policy` one of the
 {class}`CooldownPolicy` keywords accepted in configuration files. Kept here
 as the single enumeration both the parser and the error messages read."""
+
+RELEASE_INTRODUCING_OPERATIONS = frozenset(("install", "upgrade", "upgrade_all"))
+"""Operation names that bring new package versions onto the system.
+
+The per-package cooldown hold of {meth}`cooldown_hold
+<meta_package_manager.manager.PackageManager.cooldown_hold>` only
+applies to these: `remove` introduces nothing, and read-only queries are never
+blocked. `restore` rides the `install` operation name, so it is covered.
+
+A run that reaches one of them leaves the managers that the cooldown skips out of
+the password prompt of {func}`~meta_package_manager.sudo.prime_sudo`.
+"""
 
 
 class CooldownPolicy(StrEnum):

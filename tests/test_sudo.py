@@ -37,6 +37,7 @@ import sys
 import threading
 import time
 from contextlib import ExitStack, contextmanager
+from datetime import timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -48,6 +49,7 @@ from extra_platforms import is_any_windows
 
 from meta_package_manager.capabilities import Operations
 from meta_package_manager.cli import package_task
+from meta_package_manager.cooldown import CooldownPolicy
 from meta_package_manager.definitions import OVERRIDABLE_FIELDS
 from meta_package_manager.execution import (
     STILL_CALL_HINT,
@@ -521,6 +523,41 @@ def test_prime_sudo_skips_a_manager_the_host_cannot_run(condition):
     with prime_sudo_env(stdin_tty=True, stderr_tty=True) as run:
         prime_sudo(ctx, [manager], operations=INSTALL_RUN)
     run.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("operation", "policy", "prompted"),
+    (
+        pytest.param(Operations.install, None, False, id="install"),
+        pytest.param(Operations.upgrade, None, False, id="upgrade"),
+        pytest.param(Operations.upgrade_all, None, False, id="upgrade-all"),
+        pytest.param(Operations.remove, None, True, id="remove"),
+        pytest.param(Operations.install, CooldownPolicy.enforce, False, id="enforce"),
+        pytest.param(
+            Operations.install, CooldownPolicy.best_effort, True, id="best-effort"
+        ),
+        pytest.param(Operations.install, CooldownPolicy.off, True, id="off"),
+    ),
+)
+def test_prime_sudo_skips_a_manager_that_the_cooldown_skips(
+    monkeypatch, operation, policy, prompted
+):
+    """A manager that cannot enforce the window runs no `install` and no `upgrade`.
+
+    `remove` brings no new release, and the other policies run the manager anyway.
+    """
+    ctx = click.Context(click.Command("mpm"))
+    manager = _escalating_manager()
+    monkeypatch.setattr(
+        type(manager), "privileged_operations", frozenset({operation.name})
+    )
+    manager.cooldown = timedelta(days=7)
+    manager.cooldown_policy = policy
+    with prime_sudo_env(stdin_tty=True, stderr_tty=True) as run:
+        run.return_value = subprocess.CompletedProcess((), 1)
+        prime_sudo(ctx, [manager], operations=(operation, Operations.installed))
+    asked = any("--prompt" in call.args[0] for call in run.call_args_list)
+    assert asked is prompted
 
 
 @pytest.mark.parametrize("simulation_flag", ("dry_run", "plan"))

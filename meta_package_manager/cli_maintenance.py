@@ -74,7 +74,6 @@ from .cli import (
     run_manager_action,
     serialized_errors,
 )
-from .cooldown import CooldownPolicy
 from .dispatch import (
     OperationTrail,
     TrailOutcome,
@@ -155,23 +154,21 @@ def cooldown_permits(manager: PackageManager) -> bool:
     persistent configuration key: opting out of a supply-chain safeguard is a
     standing policy decision, not something to re-type on every run.
     """
-    if manager.cooldown is None or manager.supports_cooldown:
-        return True
-    policy = manager.cooldown_policy or CooldownPolicy.enforce
-    if policy in (CooldownPolicy.best_effort, CooldownPolicy.off):
+    if manager.skipped_by_cooldown:
+        logging.warning(
+            "Skipped: cannot enforce the release-age cooldown. Run it anyway with "
+            "`--cooldown best-effort`, or set `[mpm.cooldown] policy = "
+            '"best-effort"` in your configuration file.',
+            extra={"label": manager.subject},
+        )
+        return False
+    if manager.cooldown is not None and not manager.supports_cooldown:
         logging.warning(
             "Cannot enforce the release-age cooldown; running without the "
             "supply-chain safeguard.",
             extra={"label": manager.subject},
         )
-        return True
-    logging.warning(
-        "Skipped: cannot enforce the release-age cooldown. Run it anyway with "
-        "`--cooldown best-effort`, or set `[mpm.cooldown] policy = "
-        '"best-effort"` in your configuration file.',
-        extra={"label": manager.subject},
-    )
-    return False
+    return True
 
 
 def _maintenance_work(
@@ -1227,11 +1224,17 @@ def cleanup(ctx, orphans, cache, repair):
     managers = [m for m in managers if _cleanup_steps(m, selected, explicit_orphans)]
 
     # The orphan sweep lists the orphans, removes them, and reads the inventory for
-    # its report.
+    # its report. The cooldown skips one that upgrades packages first, so its manager
+    # needs a password for its other steps alone.
     sweep = (Operations.orphans, Operations.remove, Operations.installed)
     prime_sudo(
         ctx,
-        managers,
+        [
+            manager
+            for manager in managers
+            if not (manager.cleanup_orphan_upgrades and manager.skipped_by_cooldown)
+            or _cleanup_steps(manager, selected - {"orphans"}, explicit_orphans)
+        ],
         operations=(Operations.cleanup, *(sweep if "orphans" in selected else ())),
     )
     report = ChangeReport(managers)

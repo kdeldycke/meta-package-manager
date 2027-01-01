@@ -1325,6 +1325,21 @@ class CLIExecutor:
         """
         return self.cooldown_env_var is not None or self._probes_release_date()
 
+    @property
+    def skipped_by_cooldown(self) -> bool:
+        """Whether the {attr}`cooldown` keeps this manager from any new release.
+
+        That is a manager that cannot enforce an active window (see
+        {attr}`supports_cooldown`), under the `enforce` policy, which is the default.
+        {func}`~meta_package_manager.cli_maintenance.cooldown_permits` logs the skip,
+        and {func}`~meta_package_manager.sudo.prime_sudo` asks no password for it.
+        """
+        return (
+            self.cooldown is not None
+            and not self.supports_cooldown
+            and self.cooldown_policy in (None, CooldownPolicy.enforce)
+        )
+
     def _probes_release_date(self) -> bool:
         """Whether a per-package release-date probe backs the {attr}`cooldown`.
 
